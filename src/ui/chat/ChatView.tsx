@@ -15,7 +15,7 @@ const Prose = ({ text, live }: { text: string; live?: boolean }) => (
 );
 
 /** "3 files changed +42 −7": opens the Diff section on this turn (agent K's page reads the hash). */
-function TurnDiffRow({ diff }: { diff: TurnDiff }) {
+export function TurnDiffRow({ diff }: { diff: TurnDiff }) {
   const added = diff.files.reduce((n, f) => n + f.added, 0);
   const removed = diff.files.reduce((n, f) => n + f.removed, 0);
   return (
@@ -33,7 +33,7 @@ function TurnDiffRow({ diff }: { diff: TurnDiff }) {
 }
 
 /** Text, notices and runs of consecutive tool calls (drawn as one compact list). */
-function Items({ items, folders }: { items: ChatItem[]; folders: Folder[] }) {
+export function Items({ items, folders }: { items: ChatItem[]; folders: Folder[] }) {
   const out: React.ReactNode[] = [];
   for (let i = 0; i < items.length; i++) {
     const item = items[i]!;

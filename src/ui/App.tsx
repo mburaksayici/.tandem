@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { subscribe } from "./lib/api";
 import { beep, notify } from "./lib/beep";
+import { Palette } from "./palette/Palette";
 import { PanelsContext, usePanels } from "./panels/usePanels";
 import { Rail } from "./shell/Rail";
 import { sections, type SectionId } from "./shell/sections";
@@ -62,6 +63,7 @@ export function App() {
       <main className="content">
         <PanelsContext.Provider value={panels}>
           <Page key={panels.active?.id} />
+          <Palette />
         </PanelsContext.Provider>
       </main>
     </div>

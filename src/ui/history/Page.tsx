@@ -1,13 +1,175 @@
-import { History } from "lucide-react";
+import type { Folder, HistoryHit, Panel } from "@shared/types";
+import { History, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api } from "../lib/api";
+import { FolderChips } from "../panels/Folders";
+import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
+import "./history.css";
+import { Age, Snippet, Status } from "./HitBits";
+import { pendingReadFor, useBringBack } from "./nav";
+import { ReadView } from "./ReadView";
+import { useHistorySearch } from "./useHistorySearch";
+
+const DAY = 864e5;
+const RANGES = [
+  { id: "any", label: "Any time", days: 0 }, { id: "7d", label: "7 days", days: 7 }, { id: "30d", label: "30 days", days: 30 },
+  { id: "6mo", label: "6 months", days: 182 }, { id: "1y", label: "1 year", days: 365 },
+] as const;
+
+/** Folders of every panel: history spans panels, the panels context only loads the active one's. */
+function useAllFolders(panels: Panel[]) {
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const ids = panels.map((p) => p.id).join();
+  useEffect(() => {
+    let stale = false;
+    Promise.all(panels.map((p) => api("GET /api/panels/:id/folders", { params: { id: p.id } }))).then(
+      (lists) => stale || setFolders(lists.flat()),
+      (err: Error) => console.error("[history] folders failed:", err),
+    );
+    return () => { stale = true; };
+  }, [ids]);
+  return folders;
+}
+
+function Chip(props: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return <button className="hchip" aria-pressed={props.on} onClick={props.onClick}>{props.children}</button>;
+}
 
 export default function HistoryPage() {
+  const { panels } = usePanelsContext();
+  const folders = useAllFolders(panels);
+  const [q, setQ] = useState("");
+  const [panelId, setPanelId] = useState<string>();
+  const [folderId, setFolderId] = useState<string>();
+  const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("any");
+  const from = useMemo(() => {
+    const days = RANGES.find((r) => r.id === range)!.days;
+    return days ? Date.now() - days * DAY : undefined;
+  }, [range]);
+  const { hits, error } = useHistorySearch(q.trim(), { panelId, folderId, from });
+  const [sel, setSel] = useState(0);
+  const [reading, setReading] = useState<HistoryHit | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const bringBack = useBringBack();
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  // the palette opens a read view through `#/history/<convId>`
+  useEffect(() => {
+    const onHash = () => {
+      const hit = pendingReadFor(location.hash.split("/")[2]);
+      if (!hit) return;
+      setReading(hit);
+      history.replaceState(null, "", "#/history");
+    };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => setSel(0), [hits]);
+  useEffect(() => list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }), [sel]);
+  useEffect(() => { if (!reading) input.current?.focus(); }, [reading]);
+
+  const restore = async (hit: HistoryHit) => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await bringBack(hit.conversation);
+    } catch (err) {
+      setActionError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (reading) {
+    return <ReadView hit={reading} folders={folders} busy={busy} error={actionError}
+      onBack={() => { setReading(null); setActionError(null); }} onBringBack={() => void restore(reading)} />;
+  }
+
+  const onKey = (e: React.KeyboardEvent) => {
+    const n = hits?.length ?? 0;
+    if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(s + 1, n - 1)); }
+    if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
+    if (e.key === "Enter" && hits?.[sel]) { e.preventDefault(); e.metaKey ? void restore(hits[sel]) : setReading(hits[sel]); }
+    if (e.key === "Escape" && q) { e.preventDefault(); setQ(""); }
+  };
+
+  const panelFolders = folders.filter((f) => !panelId || f.panelId === panelId);
+  const filtered = !!(panelId || folderId || from);
+  const query = q.trim();
+
   return (
-    <EmptyState
-      icon={History}
-      title="History"
-      text="Closed conversations are kept here. Search them to read old work or bring it back."
-      action="Search history"
-    />
+    <div className="history">
+      <div className="history-top">
+        <div className="hsearch">
+          <Search size={22} aria-hidden />
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoFocus spellCheck={false}
+            placeholder="Search every conversation, open or closed…" aria-label="Search history"
+            role="combobox" aria-expanded aria-controls="history-results" aria-activedescendant={hits?.length ? `hit-${sel}` : undefined} />
+          <span className="hsearch-keys" aria-hidden><span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> read</span><span><kbd>⌘↵</kbd> bring back</span></span>
+        </div>
+        <div className="hfilters">
+          <div className="hgroup" role="group" aria-label="Date range">
+            {RANGES.map((r) => <Chip key={r.id} on={range === r.id} onClick={() => setRange(r.id)}>{r.label}</Chip>)}
+          </div>
+          {panels.length > 1 && (
+            <div className="hgroup" role="group" aria-label="Panel">
+              <Chip on={!panelId} onClick={() => { setPanelId(undefined); setFolderId(undefined); }}>All panels</Chip>
+              {panels.map((p) => <Chip key={p.id} on={panelId === p.id} onClick={() => { setPanelId(p.id); setFolderId(undefined); }}>{p.name}</Chip>)}
+            </div>
+          )}
+          <select className="hselect" value={folderId ?? ""} onChange={(e) => setFolderId(e.target.value || undefined)} aria-label="Folder">
+            <option value="">All folders</option>
+            {panelFolders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div className="history-body">
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {actionError && <p className="form-error" role="alert">{actionError}</p>}
+        {hits && hits.length > 0 && (
+          <p className="hcount" aria-live="polite">
+            {query ? `${hits.length}${hits.length === 50 ? "+" : ""} conversation${hits.length === 1 ? "" : "s"} match “${query}”` : "Recent conversations"}
+          </p>
+        )}
+        {hits?.length === 0 && (query || filtered ? (
+          <div className="hnone">
+            <p>Nothing matches{query && ` “${query}”`}{filtered && " with these filters"}.</p>
+            {filtered && <button className="btn-ghost" onClick={() => { setPanelId(undefined); setFolderId(undefined); setRange("any"); }}>Clear filters</button>}
+          </div>
+        ) : (
+          <EmptyState icon={History} title="No conversations yet"
+            text="Every conversation lands here, open or closed, so you can find old work months later and bring it back."
+            action="Search" onAction={() => input.current?.focus()} />
+        ))}
+        <ul className="hits" id="history-results" role="listbox" aria-label="Conversations" ref={list}>
+          {hits?.map((hit, i) => {
+            const c = hit.conversation;
+            return (
+              <li key={c.id} id={`hit-${i}`} className="hit" role="option" aria-selected={i === sel}
+                onMouseMove={() => i !== sel && setSel(i)} onClick={() => setReading(hit)}>
+                <div className="hit-top">
+                  <span className="hit-title">{c.title || "Untitled conversation"}</span>
+                  <Status conv={c} />
+                  <span className="hit-fill" />
+                  <Age ts={c.updatedAt} />
+                </div>
+                {c.summary && <p className="hit-summary">{c.summary}</p>}
+                {hit.snippet && <p className="hit-snippet"><Snippet snippet={hit.snippet} /></p>}
+                <div className="hit-meta">
+                  <span className="hit-panel">{hit.panelName}</span>
+                  <FolderChips folders={c.folderIds.flatMap((id) => folders.filter((f) => f.id === id))} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }

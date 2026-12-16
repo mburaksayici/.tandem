@@ -1,0 +1,59 @@
+.pal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  animation: pal-in 120ms ease-out;
+}
+@keyframes pal-in { from { opacity: 0; } }
+.pal {
+  width: min(820px, 92vw);
+  max-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  background: var(--surface);
+  box-shadow: 0 24px 64px color-mix(in srgb, black 35%, transparent);
+  overflow: hidden;
+}
+.pal-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 60px;
+  padding: 0 var(--s4) 0 var(--s5);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.pal-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 20px; }
+.pal-search input::placeholder { color: var(--text-dim); }
+.pal-error { margin: var(--s3) var(--s4) 0; }
+
+.pal-list { flex: 1; min-height: 0; margin: 0; padding: var(--s2); list-style: none; overflow-y: auto; }
+.pal-head { padding: var(--s3) var(--s3) var(--s1); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+.pal-item { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r2); cursor: pointer; }
+.pal-item[aria-selected="true"] { background: var(--surface-2); }
+.pal-icon { flex: none; margin-top: 3px; color: var(--text-dim); }
+.pal-main { flex: 1; min-width: 0; }
+.pal-row { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.pal-title { min-width: 0; font-size: 17px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-fill { flex: 1; }
+.pal-panel { flex: none; font-size: 14px; color: var(--text-dim); }
+.pal-sub { margin-top: 2px; font-size: 15px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-sub mark { color: var(--text); }
+.pal-none { padding: var(--s5) var(--s3); text-align: center; font-size: 16px; color: var(--text-dim); }
+
+.pal-foot {
+  display: flex;
+  gap: var(--s5);
+  padding: var(--s2) var(--s5);
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.pal-foot kbd { margin-right: var(--s1); vertical-align: middle; }

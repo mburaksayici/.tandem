@@ -110,6 +110,20 @@ function Canvas() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // `#/canvas/<convId>` (History's "Bring back") expands that card once it is on the canvas
+  const [target, setTarget] = useState(() => location.hash.split("/")[2]);
+  useEffect(() => {
+    const onHash = () => setTarget(location.hash.split("/")[2]);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  useEffect(() => {
+    if (!target || !convs.some((c) => c.id === target)) return;
+    history.replaceState(null, "", "#/canvas");
+    setTarget(undefined);
+    openChat(target);
+  }, [target, convs]);
+
   const openConv = open && convs.find((c) => c.id === open.id);
   const nothingYet = loaded && convs.length === 0;
 
