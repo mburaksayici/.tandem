@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import type { ServerEvent } from "@shared/api";
 import type { AgentSdk } from "../agent/sdk";
@@ -51,5 +51,13 @@ test("flag-app saves Haiku's manifest and marks the conversation as an app", asy
 test("flag-app answers 422 when Haiku's cwd is outside the conversation's folders", async () => {
   const err = await Promise.resolve(flag(fakeSdk({ name: "x", cwd: "/etc", run: "ls", url: null, port: null }))).catch((e) => e);
   expect(err).toBeInstanceOf(HttpError);
+  expect((err as HttpError).status).toBe(422);
+});
+
+test("flag-app follows a symlinked cwd to where it really points", async () => {
+  const link = `${mkdtempSync(`${tmpdir()}/aide-link-`)}/escape`;
+  symlinkSync("/etc", link);
+  ctx.db.run("UPDATE folders SET path = ? WHERE id = 'f1'", [link.slice(0, link.lastIndexOf("/"))]);
+  const err = await Promise.resolve(flag(fakeSdk({ name: "x", cwd: link, run: "ls", url: null, port: null }))).catch((e) => e);
   expect((err as HttpError).status).toBe(422);
 });

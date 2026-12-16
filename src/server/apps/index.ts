@@ -1,5 +1,5 @@
 // Internal apps (M11): flag from a conversation (Haiku reads how to run it), run/stop, screenshot, edit.
-import { existsSync, mkdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { ZodType } from "zod";
 import { z } from "zod";
@@ -54,6 +54,9 @@ export function createApps(ctx: ServerCtx, opts: { sdk?: AgentSdk } = {}) {
   };
   /** Valid manifest whose cwd is inside `folders` and exists, else 422 with a message for the form. */
   const valid = (raw: unknown, folders: string[]): AppManifest => {
+    // compare real paths: folders are stored resolved (/tmp -> /private/tmp), and a symlink must not lead outside
+    const cwd = (raw as { cwd?: unknown } | null)?.cwd;
+    if (typeof cwd === "string" && cwd.startsWith("/") && existsSync(cwd)) raw = { ...(raw as object), cwd: realpathSync(cwd) };
     const r = checkManifest(raw, folders);
     if ("error" in r) throw new HttpError(422, r.error);
     if (!existsSync(r.manifest.cwd) || !statSync(r.manifest.cwd).isDirectory()) throw new HttpError(422, `cwd ${r.manifest.cwd} is not a directory`);
