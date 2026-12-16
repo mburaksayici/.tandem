@@ -50,9 +50,9 @@ async function ensureRepo(snap: string) {
   if (existsSync(join(snap, "HEAD"))) return;
   mkdirSync(snap, { recursive: true });
   await git(["init", "-q", "--bare", snap]);
-  for (const [k, v] of [["user.name", "AIDE"], ["user.email", "aide@localhost"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"]]) {
-    await git(["--git-dir", snap, "config", k!, v!]);
-  }
+  // looseCompression 1 is git's own default; a user's global core.compression=9 nearly doubles first-snapshot time.
+  const config = { "user.name": "AIDE", "user.email": "aide@localhost", "commit.gpgsign": "false", "core.autocrlf": "false", "core.looseCompression": "1" };
+  for (const [k, v] of Object.entries(config)) await git(["--git-dir", snap, "config", k, v]);
   mkdirSync(join(snap, "info"), { recursive: true });
   writeFileSync(join(snap, "info", "exclude"), DEFAULT_EXCLUDES.join("\n") + "\n");
   writeFileSync(join(snap, "info", "attributes"), ATTRIBUTES);
@@ -72,12 +72,12 @@ export function takeSnapshot(ctx: ServerCtx, folder: FolderRef): Promise<string>
     const tooBig = changed.filter((p) => (statSync(join(folder.path, p), { throwIfNoEntry: false })?.size ?? 0) > MAX_FILE_BYTES);
     await g("add", "-A", "--", ".", ...tooBig.map((p) => `:(exclude,literal)${p}`));
 
-    const tree = (await g("write-tree")).trim();
-    const head = await run(["--git-dir", snap, "rev-parse", "-q", "--verify", "HEAD^{commit}"]);
-    const parent = head.code === 0 ? new TextDecoder().decode(head.out).trim() : null;
-    if (parent && (await g("rev-parse", `${parent}^{tree}`)).trim() === tree) return parent;
+    const [tree, head] = await Promise.all([g("write-tree"), run(["--git-dir", snap, "rev-parse", "HEAD", "HEAD^{tree}"])]);
+    // A fresh repo has no HEAD yet, so rev-parse fails and the first commit has no parent.
+    const [parent, parentTree] = head.code === 0 ? new TextDecoder().decode(head.out).split("\n") : [];
+    if (parent && parentTree === tree.trim()) return parent;
 
-    const sha = (await g("commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", `snapshot ${new Date().toISOString()}`)).trim();
+    const sha = (await g("commit-tree", tree.trim(), ...(parent ? ["-p", parent] : []), "-m", `snapshot ${new Date().toISOString()}`)).trim();
     await g("update-ref", "HEAD", sha);
     return sha;
   });
