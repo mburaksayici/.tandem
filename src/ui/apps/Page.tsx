@@ -122,8 +122,8 @@ export default function AppsPage() {
                     <Camera size={16} aria-hidden className={busy[a.id] === "screenshot" ? "spin" : undefined} /> {busy[a.id] === "screenshot" ? "Capturing…" : "Screenshot"}
                   </button>
                   <span className="fill" />
-                  <button className="icon-btn" aria-label="Logs" title="Logs" onClick={() => setLogsFor(a)}><ScrollText size={18} aria-hidden /></button>
-                  <button className="icon-btn" aria-label="Edit" title="Edit" onClick={() => setForm({ app: a })}><Pencil size={18} aria-hidden /></button>
+                  <button className="btn-ghost with-icon" onClick={() => setLogsFor(a)}><ScrollText size={16} aria-hidden /> Logs</button>
+                  <button className="btn-ghost with-icon" onClick={() => setForm({ app: a })}><Pencil size={16} aria-hidden /> Edit</button>
                 </div>
               </div>
             </article>

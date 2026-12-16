@@ -46,7 +46,9 @@ export default function GitHubPage() {
       action="Refresh" onAction={load} />;
   }
 
-  const firstOther = groups.findIndex((g) => !g.inActivePanel);
+  // while the token form shows, repos that never loaded add nothing
+  const shown = groups.filter((g) => problem === null || g.status.fetchedAt > 0);
+  const firstOther = shown.findIndex((g) => !g.inActivePanel);
   return (
     <div className="gh">
       <header className="page-head">
@@ -66,10 +68,10 @@ export default function GitHubPage() {
       <div className="page-body">
         {error && <p className="form-error" role="alert">{error}</p>}
         {problem !== null && <TokenForm message={problem} repos={groups.map((g) => g.repo)} />}
-        {groups.map((g, i) => (
+        {shown.map((g, i) => (
           <div key={g.repo}>
             {i === firstOther && firstOther > 0 && <h2 className="gh-divider">Other panels</h2>}
-            {(problem === null || g.status.fetchedAt > 0) && <Repo group={g} />}
+            <Repo group={g} />
           </div>
         ))}
       </div>

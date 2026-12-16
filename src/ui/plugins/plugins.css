@@ -71,4 +71,4 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.plg-path { display: block; margin-top: var(--s2); font-family: var(--mono); font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.plg-path { display: block; margin-top: var(--s2); font-family: var(--mono); font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

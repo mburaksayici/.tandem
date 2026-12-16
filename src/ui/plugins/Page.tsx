@@ -83,7 +83,7 @@ function Item({ p }: { p: PluginInfo }) {
         <span className="badge" data-kind={p.enabled ? "ok" : undefined}>{p.enabled ? "Enabled" : "Disabled"}</span>
       </div>
       {p.description && <p className="plg-desc" title={p.description}>{p.description}</p>}
-      {p.path && <code className="plg-path" title={p.path}>{p.path}</code>}
+      {p.path && <code className="plg-path" title={p.path}>{p.path.replace(/^\/Users\/[^/]+/, "~")}</code>}
     </li>
   );
 }
