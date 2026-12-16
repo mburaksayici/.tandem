@@ -33,6 +33,7 @@ export function workspaceJson(folders: Pick<Folder, "path" | "name">[], theme: "
     settings: {
       "workbench.colorTheme": theme === "light" ? "Light Modern" : "Dark Modern", // AIDE's theme (VSCodium theme ids)
       "window.commandCenter": false,
+      "window.title": "${activeEditorMedium}", // the default shows the workspace file name, a panel uuid
       "editor.fontSize": 15,
       "editor.minimap.enabled": false,
       "workbench.startupEditor": "none",
