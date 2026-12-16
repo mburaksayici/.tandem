@@ -75,7 +75,7 @@ export function sameConversationLinks(placed: Placed[]): [Placed, Placed][] {
 }
 
 export type Scale = "months" | "weeks" | "days";
-export const scaleOf = (pxPerDay: number): Scale => (pxPerDay < 6 ? "months" : pxPerDay < 40 ? "weeks" : "days");
+export const scaleOf = (pxPerDay: number): Scale => (pxPerDay < 10 ? "months" : pxPerDay < 40 ? "weeks" : "days");
 
 export interface Tick { ts: Ms; label: string; major: boolean }
 
@@ -103,6 +103,6 @@ export function axisTicks(from: Ms, to: Ms, pxPerDay: number): Tick[] {
   }
   // a minor label too close after a month label would print over it
   const months = ticks.filter((t) => t.major);
-  return ticks.filter((t) => t.major || !months.some((m) => t.ts >= m.ts && ((t.ts - m.ts) / DAY) * pxPerDay < 80))
+  return ticks.filter((t) => t.major || !months.some((m) => t.ts >= m.ts && ((t.ts - m.ts) / DAY) * pxPerDay < 90))
     .sort((a, b) => a.ts - b.ts);
 }
