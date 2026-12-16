@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DiffPage from "./diff/Page";
 import { subscribe } from "./lib/api";
 import { beep, notify } from "./lib/beep";
 import { PanelsContext, usePanels } from "./panels/usePanels";
@@ -55,13 +56,17 @@ export function App() {
   }), []);
 
   const { Page } = sections.find((s) => s.id === section)!;
+  // Diff mode stays mounted once opened (hidden elsewhere): its VS Code iframe takes seconds to boot
+  const [diffOpened, setDiffOpened] = useState(false);
+  if (section === "diff" && !diffOpened) setDiffOpened(true);
   return (
     <div className="shell">
       <TopBar needsYouCount={needsYou.size} panels={panels} />
       <Rail active={section} onSelect={setSection} />
       <main className="content">
         <PanelsContext.Provider value={panels}>
-          <Page key={panels.active?.id} />
+          {section !== "diff" && <Page key={panels.active?.id} />}
+          {diffOpened && <div className="keep-mounted" hidden={section !== "diff"}><DiffPage key={panels.active?.id} /></div>}
         </PanelsContext.Provider>
       </main>
     </div>
