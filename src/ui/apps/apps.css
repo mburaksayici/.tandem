@@ -58,12 +58,13 @@
 /* ---- form ---- */
 .app-form { gap: var(--s4); }
 .app-form-note { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r2); background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--warn); font-size: 15px; }
-.field { display: flex; flex-direction: column; gap: var(--s1); flex: 1; min-width: 0; }
+.field { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.field-row > .field { flex: 1; }
 .field > span { font-size: 15px; font-weight: 550; }
 .field input { flex: none; }
 .field input.mono { font-family: var(--mono); font-size: 15px; }
 .field-row { display: flex; gap: var(--s3); }
-.field-port { flex: 0 0 140px; }
+.field-row > .field-port { flex: 0 0 140px; }
 .app-form .modal-foot .dim { font-size: 14px; }
 
 /* ---- suggestion toast ---- */

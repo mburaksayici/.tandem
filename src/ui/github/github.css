@@ -69,6 +69,7 @@
 .gh-divider { margin: var(--s7) 0 var(--s3); font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
 .gh-repo { padding: var(--s2) 0 var(--s6); }
 div + div > .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border); }
+div + div > .gh-divider + .gh-repo { padding-top: var(--s2); border-top: 0; }
 .gh-repo-head { display: flex; align-items: baseline; gap: var(--s4); font-size: 15px; }
 .gh-repo-head h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
 .gh-repo-head h2 a { color: var(--text); text-decoration: none; }
