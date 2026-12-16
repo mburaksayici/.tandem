@@ -1,0 +1,105 @@
+import { Plus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import "./panels.css";
+import { MAX_PANELS, type PanelsState } from "./usePanels";
+
+/** Panel tabs in the top bar. Cmd+1..4 switch, double-click renames, right-click or × removes (with an inline confirm). */
+export function PanelTabs({ state }: { state: PanelsState }) {
+  const { panels, active } = state;
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ id: string; left: number; confirm: boolean; error?: string } | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !/^Digit[1-4]$/.test(e.code)) return;
+      const target = panels[Number(e.code.slice(5)) - 1];
+      if (!target) return;
+      e.preventDefault();
+      state.select(target.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [panels, state.select]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as Element).closest(".tab-menu")) setMenu(null);
+    };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", close);
+    return () => { window.removeEventListener("pointerdown", close); window.removeEventListener("keydown", close); };
+  }, [menu]);
+
+  const openMenu = (id: string, el: Element, confirm: boolean) =>
+    setMenu({ id, left: el.closest(".tab")!.getBoundingClientRect().left, confirm });
+
+  const commitRename = (id: string, name: string) => {
+    setRenaming(null);
+    const trimmed = name.trim().slice(0, 80);
+    if (trimmed && trimmed !== panels.find((p) => p.id === id)?.name) state.rename(id, trimmed).catch((err: Error) => setAddError(err.message));
+  };
+
+  const remove = (id: string) =>
+    state.remove(id).then(() => setMenu(null), (err: Error) => setMenu((m) => m && { ...m, error: err.message }));
+
+  const menuPanel = panels.find((p) => p.id === menu?.id);
+
+  return (
+    <div className="tabs" role="tablist" aria-label="Panels">
+      {panels.map((p, i) => (
+        <div key={p.id} className="tab" role="tab" aria-selected={p.id === active?.id} tabIndex={0}
+          aria-keyshortcuts={`Meta+${i + 1}`} title={`${p.name}  ⌘${i + 1}`}
+          onClick={() => state.select(p.id)}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget === e.target && state.select(p.id)}
+          onDoubleClick={() => setRenaming(p.id)}
+          onContextMenu={(e) => { e.preventDefault(); openMenu(p.id, e.currentTarget, false); }}>
+          {renaming === p.id ? (
+            <input className="tab-rename" autoFocus defaultValue={p.name} aria-label="Panel name" maxLength={80}
+              onFocus={(e) => e.currentTarget.select()}
+              onBlur={(e) => commitRename(p.id, e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Escape") setRenaming(null);
+              }} />
+          ) : (
+            <span className="tab-name">{p.name}</span>
+          )}
+          {panels.length > 1 && renaming !== p.id && (
+            <button className="tab-close" aria-label={`Remove ${p.name}`}
+              onClick={(e) => { e.stopPropagation(); openMenu(p.id, e.currentTarget, true); }}>
+              <X size={14} aria-hidden />
+            </button>
+          )}
+        </div>
+      ))}
+      <button className="tab-add" aria-label="Add panel" title={panels.length >= MAX_PANELS ? `Up to ${MAX_PANELS} panels` : "Add panel"}
+        disabled={panels.length >= MAX_PANELS}
+        onClick={() => { setAddError(null); state.add().catch((err: Error) => setAddError(err.message)); }}>
+        <Plus size={18} aria-hidden />
+      </button>
+      {addError && <span className="tab-error" role="alert">{addError}</span>}
+
+      {menu && menuPanel && (
+        <div className="tab-menu" role="menu" style={{ left: menu.left }}>
+          {menu.confirm ? (
+            <>
+              <p>Remove <b>{menuPanel.name}</b>? Its folder list goes too. Your folders on disk are not touched.</p>
+              {menu.error && <p className="tab-menu-error" role="alert">{menu.error}</p>}
+              <div className="tab-menu-row">
+                <button className="btn-ghost" onClick={() => setMenu(null)}>Cancel</button>
+                <button className="btn-danger" autoFocus onClick={() => remove(menuPanel.id)}>Remove panel</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <button role="menuitem" onClick={() => { setMenu(null); setRenaming(menuPanel.id); }}>Rename</button>
+              <button role="menuitem" disabled={panels.length === 1} onClick={() => setMenu({ ...menu, confirm: true })}>Remove…</button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,221 @@
+/* Panel tabs, folder chips and drawer, plus the small shared controls the canvas and chat reuse. */
+
+/* ---- shared controls ---- */
+.btn-ghost,
+.btn-danger {
+  height: 40px;
+  padding: 0 var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: none;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 120ms ease-out;
+}
+.btn-ghost:hover { background: var(--surface-2); }
+.btn-danger { border-color: transparent; background: var(--err); color: var(--bg); font-weight: 600; }
+.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); }
+.btn-primary:disabled, .btn-ghost:disabled { opacity: 0.45; cursor: default; filter: none; }
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r2);
+  background: none;
+  color: var(--text-dim);
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  cursor: pointer;
+}
+.link-btn:hover { text-decoration: underline; }
+
+.form-error {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r2);
+  background: color-mix(in srgb, var(--err) 12%, transparent);
+  color: var(--err);
+  font-size: 15px;
+}
+
+.dim { color: var(--text-dim); }
+
+kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+/* ---- panel tabs ---- */
+.tabs .tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 0 var(--s2) 0 var(--s4);
+  cursor: default;
+  outline-offset: -2px;
+}
+.tabs .tab:hover { color: var(--text); }
+.tab-name { white-space: nowrap; }
+.tab-close {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--text-dim);
+  opacity: 0;
+}
+.tab:hover .tab-close, .tab:focus-within .tab-close { opacity: 1; }
+.tab-close:hover { background: var(--surface-2); color: var(--text); }
+.tab-rename {
+  width: 140px;
+  height: 28px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--accent);
+  border-radius: var(--r1);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.tab-add:not(:disabled):hover { background: var(--surface-2); color: var(--text); }
+.tab-error { font-size: 14px; color: var(--err); }
+
+.tab-menu {
+  position: fixed;
+  top: 48px;
+  z-index: 50;
+  min-width: 220px;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  font-size: 15px;
+}
+.tab-menu > button {
+  height: 36px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r2);
+  background: none;
+  text-align: left;
+}
+.tab-menu > button:hover:not(:disabled) { background: var(--surface-2); }
+.tab-menu > button:disabled { color: var(--text-dim); opacity: 0.6; }
+.tab-menu p { margin: var(--s1) var(--s2); line-height: 1.45; }
+.tab-menu-error { color: var(--err); }
+.tab-menu-row { display: flex; justify-content: flex-end; gap: var(--s2); padding: var(--s2); }
+
+/* ---- folder chips ---- */
+.chips { display: inline-flex; flex-wrap: wrap; gap: var(--s1); min-width: 0; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  max-width: 220px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  color: var(--text-dim);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip[data-primary] { color: var(--text); }
+.chip svg { flex: none; }
+
+/* ---- folder drawer ---- */
+.drawer {
+  position: absolute;
+  top: var(--s3);
+  left: var(--s3);
+  bottom: var(--s3);
+  z-index: 20;
+  width: min(440px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  padding: var(--s5);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
+  animation: drawer-in 160ms ease-out;
+}
+@keyframes drawer-in { from { opacity: 0; transform: translateX(-8px); } }
+.drawer-head { display: flex; align-items: flex-start; gap: var(--s3); }
+.drawer-head > div { flex: 1; }
+.drawer-head h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.drawer-head p { margin: var(--s1) 0 0; color: var(--text-dim); font-size: 15px; }
+
+.folder-list { flex: 1; margin: 0; padding: 0; list-style: none; overflow: auto; display: flex; flex-direction: column; gap: var(--s1); }
+.folder-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s3);
+  border-radius: var(--r2);
+  color: var(--text-dim);
+}
+.folder-row:hover { background: var(--surface-2); }
+.folder-row > svg { margin-top: 3px; flex: none; }
+.folder-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.folder-name { color: var(--text); font-size: 17px; font-weight: 550; }
+.folder-path { font-family: "JetBrains Mono Variable", ui-monospace, monospace; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-badges { display: flex; gap: var(--s1); margin-top: var(--s1); }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 var(--s2);
+  border-radius: var(--r1);
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.folder-row:hover .badge { background: var(--bg); }
+.folder-empty { padding: var(--s4) var(--s3); color: var(--text-dim); font-size: 16px; }
+
+.connect-form { display: flex; flex-direction: column; gap: var(--s2); }
+.connect-form label { font-size: 15px; color: var(--text-dim); }
+.connect-form textarea {
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--bg);
+  color: var(--text);
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+  font-size: 14px;
+  resize: vertical;
+}
+.drawer-cta { width: 100%; height: 44px; }
