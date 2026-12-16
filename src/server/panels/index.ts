@@ -1,4 +1,4 @@
-import { statSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { zAddFolders, zCreatePanel, zUpdatePanel } from "@shared/api";
 import type { Folder, Panel } from "@shared/types";
@@ -76,10 +76,11 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
 
     route("POST /api/panels/:id/folders", async ({ params, body }) => {
       const panel = getPanel(params.id!);
-      const paths = [...new Set(body.paths.map((p) => resolve(p)))];
-      for (const path of paths) {
+      for (const path of body.paths) {
         if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) throw new HttpError(400, `not a directory: ${path}`);
       }
+      // canonical paths (/tmp -> /private/tmp) so they match the paths the agent reports
+      const paths = [...new Set(body.paths.map((p) => realpathSync(resolve(p))))];
       const found = await Promise.all(paths.map(inspectFolder));
       const insert = db.query(`INSERT OR IGNORE INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES (?, ?, ?, ?, ?, ?)`);
       db.transaction(() => paths.forEach((path, i) =>

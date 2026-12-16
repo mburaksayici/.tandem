@@ -83,6 +83,9 @@
 .prose pre code { font-size: 14.5px; }
 .prose [data-streamdown="code-block"] { margin: 0 0 var(--s4); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); overflow: hidden; }
 .prose [data-streamdown="code-block"] pre { margin: 0; border: 0; border-radius: 0; }
+.prose [data-streamdown="code-block-body"] { padding: var(--s3) var(--s4); overflow: auto; font-family: var(--mono); }
+.prose [data-streamdown="code-block-body"] pre { padding: 0; background: none; overflow: visible; }
+.prose [data-streamdown="code-block-body"] code > span { display: block; white-space: pre; }
 .prose [data-streamdown="code-block-header"] { padding: var(--s1) var(--s4); border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-dim); font-family: var(--mono); }
 .prose table { border-collapse: collapse; font-size: 15px; }
 .prose th, .prose td { padding: var(--s1) var(--s3); border: 1px solid var(--border); text-align: left; }
@@ -192,7 +195,7 @@
 .perm-head > svg { color: var(--warn); flex: none; }
 .perm-head b { font-weight: 650; }
 .perm-arg { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
-.perm .code-box { background: var(--bg); }
+.perm .code-box { background: var(--bg); border: 1px solid var(--border); }
 .perm-question { margin: 0; font-size: 17px; font-weight: 550; }
 .perm-options { display: flex; flex-direction: column; gap: var(--s2); }
 .perm-option {
@@ -240,6 +243,7 @@
 .composer:focus-within { border-color: color-mix(in srgb, var(--accent) 70%, var(--border)); }
 .composer textarea {
   flex: 1;
+  box-sizing: border-box;
   min-height: 40px;
   padding: 8px 0;
   border: 0;
@@ -264,3 +268,4 @@
   color: var(--bg);
 }
 .composer-send:disabled { background: var(--surface-2); color: var(--text-dim); }
+.prose [data-streamdown="code-block-header"]:has(> span:empty) { display: none; }

@@ -47,7 +47,7 @@ export function PermissionCard(props: { request: PermissionRequest; folders: Fol
       <header className="perm-head">
         <Icon size={18} aria-hidden />
         <span>Claude wants to use <b>{toolName}</b></span>
-        <code className="perm-arg">{arg}</code>
+        {toolName !== "Bash" && <code className="perm-arg">{arg}</code>}
       </header>
       <ToolInput name={toolName} input={input} />
       <div className="perm-actions">

@@ -47,7 +47,7 @@ export function ToolRow({ item, folders }: { item: Extract<ChatItem, { kind: "to
       </button>
       {open && (
         <div className="tool-body">
-          <ToolInput name={item.name} input={item.input} />
+          {!(item.name === "Bash" && arg === item.input.command && arg.length <= 90) && <ToolInput name={item.name} input={item.input} />}
           {item.result && <pre className="code-box tool-out" data-error={item.result.isError || undefined}>{item.result.text || "(no output)"}</pre>}
         </div>
       )}

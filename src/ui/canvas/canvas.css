@@ -32,16 +32,6 @@
 .canvas .react-flow__controls-button + .react-flow__controls-button { border-top: 1px solid var(--border); }
 .canvas .react-flow__controls-button:hover { background: var(--surface-2); color: var(--text); }
 .canvas .react-flow__controls-button svg { width: 14px; height: 14px; fill: currentColor; }
-.canvas .react-flow__minimap {
-  margin: var(--s3);
-  border: 1px solid var(--border);
-  border-radius: var(--r2);
-  background: var(--surface);
-  overflow: hidden;
-  opacity: 0.8;
-  --xy-minimap-mask-background-color: color-mix(in srgb, var(--bg) 70%, transparent);
-  --xy-minimap-node-background-color: var(--surface-2);
-}
 
 /* ---- top-left bar: folders + new conversation ---- */
 .canvas-bar {
@@ -194,10 +184,16 @@
   position: absolute;
   inset: 0;
   z-index: 30;
+}
+/* the dim backdrop fades on its own layer, so the growing window itself stays opaque */
+.expanded::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
   animation: fade-in 200ms ease-out;
 }
-.expanded[data-closing] { animation: fade-out 200ms ease-out forwards; }
+.expanded[data-closing]::before { animation: fade-out 200ms ease-out forwards; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 .expanded-box {
@@ -280,3 +276,7 @@
 .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); }
 .modal-foot .dim { margin-right: auto; font-size: 14px; display: flex; gap: 3px; align-items: center; }
 .modal-foot .btn-primary { height: 44px; padding: 0 var(--s5); font-size: 16px; }
+
+/* React Flow's attribution (MIT, kept as the authors ask), made quiet */
+.canvas .react-flow__attribution { background: none; font-size: 11px; opacity: 0.45; }
+.canvas .react-flow__attribution a { color: var(--text-dim); }

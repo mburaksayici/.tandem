@@ -1,5 +1,5 @@
 import type { Conversation } from "@shared/types";
-import { Background, BackgroundVariant, Controls, MiniMap, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
+import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { FolderGit2, LayoutGrid, Plus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -32,7 +32,7 @@ function Expanded(props: { from: DOMRect | null; closing: DOMRect | null | false
     if (reducedMotion()) return Promise.resolve();
     const to = el.getBoundingClientRect();
     const frames: Keyframe[] = from
-      ? [{ clipPath: insetOf(from, to), opacity: 0.85 }, { clipPath: "inset(0px 0px 0px 0px round 12px)", opacity: 1 }]
+      ? [{ clipPath: insetOf(from, to) }, { clipPath: "inset(0px 0px 0px 0px round 12px)" }]
       : [{ opacity: 0, transform: "scale(0.98)" }, { opacity: 1, transform: "none" }];
     return el.animate(reverse ? frames.reverse() : frames, { duration: GROW_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" }).finished;
   };
@@ -127,11 +127,9 @@ function Canvas() {
         maxZoom={1.5}
         nodesConnectable={false}
         elementsSelectable={false}
-        proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.25} />
         <Controls showInteractive={false} position="bottom-left" />
-        {nodes.length > 3 && <MiniMap position="bottom-right" pannable zoomable nodeBorderRadius={8} />}
       </ReactFlow>
 
       <div className="canvas-bar">

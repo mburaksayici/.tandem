@@ -22,7 +22,7 @@ const convs = new Map<string, Conversation>();
 const messages = new Map<string, Message[]>();
 const perms = new Map<string, PermissionRequest>();
 const diffs = new Map<string, TurnDiff[]>();
-const seededPanels = new Set<string>();
+const seededPanels = new Map<string, Promise<void>>(); // one seed per panel, even when StrictMode asks twice
 let seq = 0;
 const uid = () => `fake-${++seq}`;
 const MIN = 60_000;
@@ -124,10 +124,9 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 
   if (area === "panels" && sub === "conversations") {
     if (seeded && !seededPanels.has(id!)) {
-      seededPanels.add(id!);
-      const folders: Folder[] = await (await realFetch(`${url.origin}/api/panels/${id}/folders`, { headers: init?.headers })).json();
-      seed(id!, folders);
+      seededPanels.set(id!, realFetch(`${url.origin}/api/panels/${id}/folders`, { headers: init?.headers }).then((r) => r.json()).then((f: Folder[]) => seed(id!, f)));
     }
+    await seededPanels.get(id!);
     return json([...convs.values()].filter((c) => c.panelId === id && c.status === "open"));
   }
   if (area === "conversations" && !id && method === "POST") {
