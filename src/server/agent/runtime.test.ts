@@ -1,0 +1,176 @@
+import { beforeEach, expect, test } from "bun:test";
+import type { Database } from "bun:sqlite";
+import type { CanUseTool, Options } from "@anthropic-ai/claude-agent-sdk";
+import type { ServerEvent } from "@shared/api";
+import { openDb } from "../store/db";
+import { createAgentRuntime, type TurnHooks } from "./runtime";
+import type { AgentSdk } from "./sdk";
+import { getConversation, insertConversation, listMessages } from "./store";
+
+// ---- a fake SDK: each user message runs `turn`, which yields SDK messages and may call canUseTool ----
+type Turn = (t: { text: string; options: Options; aborted: Promise<void> }) => AsyncGenerator<any>;
+const init = { type: "system", subtype: "init", session_id: "sess-1" };
+const say = (text: string) => ({ type: "assistant", message: { content: [{ type: "text", text }] } });
+const delta = (text: string) => ({ type: "stream_event", api_message_id: "m1", event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } } });
+const ok = (result: string) => ({ type: "result", subtype: "success", is_error: false, result });
+const stopped = { type: "result", subtype: "error_during_execution", is_error: true, terminal_reason: "aborted_tools", errors: [] };
+const failed = { type: "result", subtype: "error_during_execution", is_error: true, terminal_reason: "api_error", errors: ["overloaded"] };
+const ask = (o: Options, toolName: string, input: Record<string, unknown>, signal = new AbortController().signal) =>
+  (o.canUseTool as CanUseTool)(toolName, input, { signal, toolUseID: "tu1" } as never);
+
+let db: Database;
+let events: ServerEvent[];
+let mainCalls: { options: Options; prompts: string[] }[];
+let title: { title: string; summary: string } | null;
+let transcriptExists: boolean;
+
+function sdk(turn: Turn): AgentSdk {
+  return {
+    sessionExists: () => transcriptExists,
+    query: (({ prompt, options }: { prompt: any; options: Options }) => {
+      if (typeof prompt === "string") return (async function* () { yield { type: "result", subtype: "success", is_error: false, structured_output: title }; })();
+      const call = { options, prompts: [] as string[] };
+      mainCalls.push(call);
+      let abort = () => {};
+      const gen = (async function* () {
+        for await (const u of prompt) {
+          call.prompts.push(u.message.content);
+          yield init;
+          yield* turn({ text: u.message.content, options, aborted: new Promise<void>((r) => (abort = r)) });
+        }
+      })();
+      return Object.assign(gen, { interrupt: async () => abort() });
+    }) as never,
+  };
+}
+
+const until = async (pred: () => boolean) => {
+  for (let i = 0; i < 200 && !pred(); i++) await Bun.sleep(2);
+  expect(pred()).toBe(true);
+};
+const states = () => events.flatMap((e) => (e.type === "state.changed" ? [`${e.from}>${e.to}`] : []));
+const notifies = () => events.flatMap((e) => (e.type === "notify" ? [e.kind] : []));
+const conv0 = { panelId: "p1", folderIds: ["fa", "fb"], prompt: "add a README", x: 0, y: 0 };
+
+beforeEach(() => {
+  db = openDb(":memory:");
+  db.run("INSERT INTO panels VALUES ('p1', 'one', 0, 0)");
+  db.run("INSERT INTO folders VALUES ('fa', 'p1', '/a', 'a', 0, NULL), ('fb', 'p1', '/b', 'b', 0, NULL)");
+  events = [];
+  mainCalls = [];
+  title = { title: "Add README", summary: "Wrote a README in b." };
+  transcriptExists = true;
+});
+const runtime = (turn: Turn, hooks?: TurnHooks) => createAgentRuntime({ db, dataDir: "/tmp", emit: (e) => events.push(e) }, { sdk: sdk(turn), hooks });
+
+test("a turn that asks permission: needs-you, allow, done, title and summary", async () => {
+  let allowed: unknown;
+  const hookCalls: string[] = [];
+  const rt = runtime(async function* ({ options }) {
+    yield delta("Wri");
+    allowed = await ask(options, "Write", { file_path: "/b/README.md" });
+    yield say("Wrote README.md");
+    yield ok("Wrote README.md");
+  }, {
+    beforeTurn: async (_c, t) => void hookCalls.push(`before ${t}`),
+    afterTurn: async (_c, t) => void hookCalls.push(`after ${t}`),
+  });
+  const conv = await rt.create(conv0);
+  expect(conv.title).toBe("add a README");
+  await until(() => rt.pending(conv.id).length === 1);
+  expect(notifies()).toEqual(["needs-you"]);
+  expect(rt.answer(rt.pending(conv.id)[0]!.id, { allow: true })).toBe(true);
+  await until(() => getConversation(db, conv.id)!.summary !== "");
+
+  expect(allowed).toEqual({ behavior: "allow", updatedInput: { file_path: "/b/README.md" } });
+  expect(states()).toEqual(["idle>running", "running>needs-you", "needs-you>running", "running>done"]);
+  expect(notifies()).toEqual(["needs-you", "done"]);
+  expect(hookCalls).toEqual(["before 1", "after 1"]);
+  expect(events.find((e) => e.type === "message.delta")).toEqual({ type: "message.delta", convId: conv.id, messageId: "m1:0", text: "Wri" });
+  expect(getConversation(db, conv.id)).toMatchObject({ agentSessionId: "sess-1", title: "Add README", summary: "Wrote a README in b." });
+  expect(listMessages(db, conv.id).map((m) => [m.turn, m.role, m.text])).toEqual([[1, "user", "add a README"], [1, "assistant", "Wrote README.md"]]);
+  expect(mainCalls[0]!.options).toMatchObject({ cwd: "/a", additionalDirectories: ["/b"], permissionMode: "default" });
+});
+
+test("deny sends a neutral message with the user's note", async () => {
+  let denied: unknown;
+  const rt = runtime(async function* ({ options }) {
+    denied = await ask(options, "Bash", { command: "rm -rf x" });
+    yield ok("ok");
+  });
+  const conv = await rt.create(conv0);
+  await until(() => rt.pending(conv.id).length === 1);
+  rt.answer(rt.pending(conv.id)[0]!.id, { allow: false, message: "use git rm" });
+  await until(() => getConversation(db, conv.id)!.state === "done");
+  expect(denied).toEqual({ behavior: "deny", message: "The user denied this request in AIDE. Their note: use git rm" });
+});
+
+test("interrupt while a permission is pending goes idle without a done beep", async () => {
+  const rt = runtime(async function* ({ options, aborted }) {
+    const signal = new AbortController();
+    aborted.then(() => signal.abort());
+    await Promise.race([ask(options, "Edit", { file_path: "/a/x" }, signal.signal), aborted]);
+    yield { type: "user", message: { content: [{ type: "text", text: "[Request interrupted by user for tool use]" }] } };
+    yield stopped;
+  });
+  const conv = await rt.create(conv0);
+  await until(() => rt.pending(conv.id).length === 1);
+  await rt.interrupt(conv.id);
+  await until(() => getConversation(db, conv.id)!.state === "idle");
+  expect(rt.pending(conv.id)).toEqual([]);
+  expect(events.some((e) => e.type === "permission.resolved")).toBe(true);
+  expect(notifies()).toEqual(["needs-you"]);
+  expect(listMessages(db, conv.id).at(-1)!.text).toBe("Interrupted by user");
+});
+
+test("a failed turn is an error with a system message", async () => {
+  const rt = runtime(async function* () { yield failed; });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.state === "error");
+  expect(listMessages(db, conv.id).at(-1)).toMatchObject({ role: "system", text: "Turn failed (error_during_execution): overloaded" });
+  expect(notifies()).toEqual([]);
+});
+
+test("title query failure falls back to the last reply as summary", async () => {
+  title = null;
+  const rt = runtime(async function* () { yield say("All set."); yield ok("All set."); });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.summary === "All set.");
+  expect(getConversation(db, conv.id)!.title).toBe("add a README");
+});
+
+test("reopen resumes the old session when its transcript exists", async () => {
+  const rt = runtime(async function* () { yield ok("ok"); });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.state === "done");
+  await rt.close(conv.id);
+  expect(getConversation(db, conv.id)).toMatchObject({ status: "closed" });
+  rt.reopen(conv.id);
+  await rt.send(conv.id, "again");
+  await until(() => mainCalls[1]?.prompts.length === 1);
+  expect(mainCalls[1]!.options.resume).toBe("sess-1");
+  expect(mainCalls[1]!.prompts).toEqual(["again"]);
+});
+
+test("reopen without a transcript starts fresh with a context preamble", async () => {
+  const rt = runtime(async function* () { yield say("README written"); yield ok("ok"); });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.summary !== "");
+  await rt.close(conv.id);
+  rt.reopen(conv.id);
+  transcriptExists = false;
+  await rt.send(conv.id, "now add a licence");
+  await until(() => mainCalls[1]?.prompts.length === 1);
+  expect(mainCalls[1]!.options.resume).toBeUndefined();
+  expect(mainCalls[1]!.prompts[0]).toContain("Summary: Wrote a README in b.");
+  expect(mainCalls[1]!.prompts[0]).toContain("assistant: README written");
+  expect(mainCalls[1]!.prompts[0]).toEndWith("---\n\nnow add a licence");
+  expect(listMessages(db, conv.id).findLast((m) => m.role === "user")).toMatchObject({ turn: 2, text: "now add a licence" });
+});
+
+test("server start turns live conversations idle with a note", () => {
+  const c = insertConversation(db, { panelId: "p1", agent: "claude", agentSessionId: "s", title: "t", summary: "", state: "needs-you", status: "open", folderIds: ["fa"], x: 0, y: 0, isApp: false, closedAt: null });
+  runtime(async function* () {});
+  expect(getConversation(db, c.id)!.state).toBe("idle");
+  expect(listMessages(db, c.id).map((m) => m.text)).toEqual(["Stopped by app restart"]);
+});

@@ -67,6 +67,7 @@ export interface PermissionRequest {
 export interface ChangedFile {
   folderId: Id;
   path: string; // relative to the folder
+  oldPath?: string; // set for renames ("R"): the path before the turn
   status: "A" | "M" | "D" | "R";
   added: number;
   removed: number;

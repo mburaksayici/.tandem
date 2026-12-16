@@ -101,7 +101,9 @@ export type ServerEvent =
   | { type: "folders.updated"; panelId: Id; folders: Folder[] }
   | { type: "conversation.updated"; conversation: Conversation }
   | { type: "message.appended"; message: Message }
-  | { type: "message.delta"; convId: Id; messageId: Id; text: string } // streaming partial text
+  // streaming chunk: `text` is the NEW chunk (append it); `messageId` is "<api_message_id>:<block index>", not a stored Message.id —
+  // accumulate by key and drop the buffer when the matching assistant "message.appended" arrives.
+  | { type: "message.delta"; convId: Id; messageId: string; text: string }
   | { type: "permission.requested"; request: PermissionRequest }
   | { type: "permission.resolved"; id: Id; convId: Id }
   | { type: "turn.diff"; diff: TurnDiff }
