@@ -7,7 +7,7 @@ import { useHistorySearch } from "../history/useHistorySearch";
 import { sections } from "../shell/sections";
 import "./palette.css";
 
-const TOP = 6;
+const TOP = 6; // matches shown; recents are capped lower so "Go to" stays in view
 type Item = { kind: "hit"; hit: HistoryHit } | { kind: "go"; section: (typeof sections)[number] };
 
 function PaletteBox({ onClose }: { onClose: () => void }) {
@@ -20,7 +20,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
   const list = useRef<HTMLUListElement>(null);
 
   const items: Item[] = [
-    ...(hits ?? []).slice(0, TOP).map((hit) => ({ kind: "hit" as const, hit })),
+    ...(hits ?? []).slice(0, query ? TOP : 4).map((hit) => ({ kind: "hit" as const, hit })),
     ...sections.filter((s) => s.label.toLowerCase().includes(query.toLowerCase())).map((section) => ({ kind: "go" as const, section })),
   ];
   useEffect(() => setSel(0), [hits]);
