@@ -17,6 +17,7 @@ const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 /** "5 months ago", "yesterday", "just now". */
 export function ageLabel(ts: number, now = Date.now()): string {
   const diff = ts - now;
-  for (const [unit, ms] of UNITS) if (Math.abs(diff) >= ms) return rtf.format(Math.round(diff / ms), unit);
+  for (const [unit, ms] of UNITS) if (Math.abs(diff) >= ms * 0.9) // 23h reads as "yesterday", not "23 hours ago"
+    return rtf.format(Math.round(diff / ms), unit);
   return "just now";
 }

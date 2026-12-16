@@ -15,5 +15,6 @@ test("age reads like a person would say it", () => {
   const now = Date.UTC(2026, 11, 16);
   expect(ageLabel(now - 30_000, now)).toBe("just now");
   expect(ageLabel(now - 864e5, now)).toBe("yesterday");
+  expect(ageLabel(now - 23 * 36e5, now)).toBe("yesterday");
   expect(ageLabel(now - 150 * 864e5, now)).toBe("5 months ago");
 });

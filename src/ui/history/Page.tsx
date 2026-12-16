@@ -70,7 +70,7 @@ export default function HistoryPage() {
   }, []);
 
   useEffect(() => setSel(0), [hits]);
-  useEffect(() => list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }), [sel]);
+  useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel]); // newer Chrome returns a Promise here
   useEffect(() => { if (!reading) input.current?.focus(); }, [reading]);
 
   const restore = async (hit: HistoryHit) => {

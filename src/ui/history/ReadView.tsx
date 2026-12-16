@@ -32,7 +32,7 @@ export function ReadView(props: {
         <h1 className="chat-title" title={conv.title}>{conv.title || "Untitled conversation"}</h1>
         <Status conv={conv} />
         <span className="chat-head-fill" />
-        <button className="btn-primary read-bring" onClick={props.onBringBack} disabled={props.busy} aria-keyshortcuts="Meta+Enter" autoFocus>
+        <button className="btn-primary read-bring" onClick={props.onBringBack} disabled={props.busy} aria-keyshortcuts="Meta+Enter">
           <Undo2 size={18} aria-hidden /> {conv.status === "closed" ? "Bring back" : "Open on canvas"} <kbd>⌘↵</kbd>
         </button>
       </header>

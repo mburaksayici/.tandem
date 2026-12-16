@@ -112,6 +112,18 @@ const seeds: Seed[] = [
       "Failed renewals now get reminder emails on day 1, 4 and 10; on day 11 the subscription pauses instead of cancelling, so a card update resumes it."]] },
 ];
 
+/** "Edit src/a.ts" -> the SDK input that tool would have had. */
+function toolInput(tool: string, folder: string): Record<string, unknown> {
+  const [name, ...rest] = tool.split(" ");
+  const arg = rest.join(" ");
+  const file_path = join(dir!, "repos", folder, arg);
+  if (name === "Bash") return { command: arg };
+  if (name === "Grep") return { pattern: arg };
+  if (name === "Edit") return { file_path, old_string: "// before", new_string: "// after\n// fixed" };
+  if (name === "Write") return { file_path, content: "// new file\n" };
+  return { file_path };
+}
+
 let x = 0;
 for (const s of seeds) {
   const at = now - s.days * DAY;
@@ -122,8 +134,14 @@ for (const s of seeds) {
   s.turns.forEach(([prompt, tools, reply], i) => {
     const t = at + i * 600_000;
     insertMessage(db, { convId: c.id, turn: i + 1, role: "user", text: prompt, raw: null }, t);
-    tools.forEach((tool, j) => insertMessage(db, { convId: c.id, turn: i + 1, role: "tool", text: tool, raw: null }, t + (j + 1) * 20_000));
-    insertMessage(db, { convId: c.id, turn: i + 1, role: "assistant", text: reply, raw: null }, t + 300_000);
+    // stored the way the runtime stores SDK messages: one assistant message with tool_use blocks, one user message with results
+    const uses = tools.map((tool, j) => ({ type: "tool_use", id: `${c.id}-${i}-${j}`, name: tool.split(" ")[0]!, input: toolInput(tool, s.folders[0]!) }));
+    const asking = { type: "assistant", uuid: crypto.randomUUID(), message: { content: uses } };
+    const results = { type: "user", uuid: crypto.randomUUID(), message: { content: uses.map((u) => ({ type: "tool_result", tool_use_id: u.id, content: "OK" })) } };
+    tools.forEach((tool) => insertMessage(db, { convId: c.id, turn: i + 1, role: "tool", text: tool, raw: asking }, t + 20_000));
+    uses.forEach(() => insertMessage(db, { convId: c.id, turn: i + 1, role: "tool", text: "OK", raw: results }, t + 40_000));
+    const answer = { type: "assistant", uuid: crypto.randomUUID(), message: { content: [{ type: "text", text: reply }] } };
+    insertMessage(db, { convId: c.id, turn: i + 1, role: "assistant", text: reply, raw: answer }, t + 300_000);
   });
   const end = at + s.turns.length * 600_000;
   updateConversation(db, c.id, s.open ? {} : { status: "closed", closedAt: end }, end);

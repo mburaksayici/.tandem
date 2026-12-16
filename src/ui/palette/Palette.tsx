@@ -24,7 +24,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
     ...sections.filter((s) => s.label.toLowerCase().includes(query.toLowerCase())).map((section) => ({ kind: "go" as const, section })),
   ];
   useEffect(() => setSel(0), [hits]);
-  useEffect(() => list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }), [sel]);
+  useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel]); // newer Chrome returns a Promise here
 
   const run = async (item: Item, bring: boolean) => {
     if (item.kind === "go") go(`#/${item.section.id}`);

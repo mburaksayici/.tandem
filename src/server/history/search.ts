@@ -7,7 +7,7 @@ import { getConversation } from "../agent/store";
 import { toFtsQuery } from "./query";
 
 export const LIMIT = 50;
-const HALF_LIFE_MS = 180 * 24 * 3600_000; // a hit 6 months old counts half as much as one from today
+const HALF_LIFE_MS = 365 * 24 * 3600_000; // a year-old hit counts half; old work is what people come here for
 const OPEN = "\u0001", CLOSE = "\u0002"; // snippet markers that never survive escaping
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
