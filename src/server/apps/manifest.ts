@@ -16,7 +16,7 @@ export function checkManifest(raw: unknown, folders: string[]): { manifest: AppM
   const parsed = zAppManifest.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues.map((i) => `${i.path.join(".") || "manifest"}: ${i.message}`).join("; ") };
   const m = parsed.data;
-  if (!folders.some((f) => isInside(m.cwd, f))) return { error: `cwd ${m.cwd} is not inside this conversation's folders` };
+  if (!folders.some((f) => isInside(m.cwd, f))) return { error: `cwd ${m.cwd} is not inside the connected folders` };
   if (m.url && !/^https?:$/.test(new URL(m.url).protocol)) return { error: "url must be http or https" };
   return { manifest: { ...m, cwd: resolve(m.cwd) } };
 }
