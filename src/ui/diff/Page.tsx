@@ -3,7 +3,7 @@ import { FileDiff, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useConversations } from "../canvas/useConversations";
 import { ChatView } from "../chat/ChatView";
-import { api, subscribe } from "../lib/api";
+import { api, serverUrl, subscribe } from "../lib/api";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "./diff.css";
@@ -29,17 +29,31 @@ function useTurnDiffs(convId: string | undefined) {
   return { diffs, error };
 }
 
+const htmlTheme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+
 /** The VS Code workbench for the panel: started on first use, then kept (the page itself stays mounted, see App). */
 function useVscodeUrl(panelId: string | undefined, folderCount: number, enabled: boolean) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [theme, setTheme] = useState(htmlTheme);
+  useEffect(() => {
+    const watch = new MutationObserver(() => setTheme(htmlTheme()));
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => watch.disconnect();
+  }, []);
   useEffect(() => {
     if (!panelId || !enabled) return;
     let stale = false;
-    // re-asked when folders change: the server rewrites the workspace file and the open window follows it
-    api("GET /api/panels/:id/vscode", { params: { id: panelId } }).then((r) => stale || setUrl(r.url), (err: Error) => stale || setError(err.message));
+    // re-asked when folders or the theme change: the server rewrites the workspace file and the open window follows it
+    fetch(serverUrl(`/api/panels/${encodeURIComponent(panelId)}/vscode?theme=${theme}`))
+      .then(async (res) => {
+        const body = (await res.json()) as { url?: string; error?: string };
+        if (!body.url) throw new Error(body.error ?? `VS Code: ${res.status}`);
+        if (!stale) setUrl(body.url);
+      })
+      .catch((err: Error) => stale || setError(err.message));
     return () => { stale = true; };
-  }, [panelId, folderCount, enabled]);
+  }, [panelId, folderCount, enabled, theme]);
   return { url, error };
 }
 

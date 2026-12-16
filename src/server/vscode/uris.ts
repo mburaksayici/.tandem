@@ -27,14 +27,12 @@ export function diffTarget(diff: TurnDiff, folder: Pick<Folder, "id" | "path" | 
 }
 
 /** A `.code-workspace` for a panel. Settings trim VS Code's chrome so the code gets the room. */
-export function workspaceJson(folders: Pick<Folder, "path" | "name">[]) {
+export function workspaceJson(folders: Pick<Folder, "path" | "name">[], theme: "dark" | "light") {
   return {
     folders: folders.map((f) => ({ path: f.path, name: f.name })),
     settings: {
-      // the iframe inherits AIDE's `color-scheme`, so VS Code follows AIDE's light/dark theme
-      "window.autoDetectColorScheme": true,
-      "workbench.preferredDarkColorTheme": "Default Dark Modern",
-      "workbench.preferredLightColorTheme": "Default Light Modern",
+      "workbench.colorTheme": theme === "light" ? "Default Light Modern" : "Default Dark Modern", // AIDE's theme
+      "window.commandCenter": false,
       "editor.fontSize": 15,
       "editor.minimap.enabled": false,
       "workbench.startupEditor": "none",

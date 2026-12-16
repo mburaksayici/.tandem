@@ -55,7 +55,7 @@ async function trimChrome() {
   const global = vscode.ConfigurationTarget.Global; // web builds keep user settings in browser storage; set them from here
   const settings = {
     "workbench.startupEditor": "none", "workbench.secondarySideBar.defaultVisibility": "hidden", "chat.commandCenter.enabled": false,
-    "window.autoDetectColorScheme": true, "workbench.preferredDarkColorTheme": "Default Dark Modern", "workbench.preferredLightColorTheme": "Default Light Modern",
+    "window.commandCenter": false,
   };
   for (const [key, value] of Object.entries(settings)) {
     await vscode.workspace.getConfiguration().update(key, value, global).then(undefined, (err) => console.warn(`[aide-bridge] ${key}: ${err}`));
