@@ -7,7 +7,7 @@ export const OTHER_LANE = "other"; // entries whose folders are all gone from th
 export interface CardSize { w: number; h: number }
 /** Compact cards (title + meta) when zoomed out, full ones (with the paragraph) from this scale up. */
 export const FULL_FROM_PX_PER_DAY = 14;
-export const cardSize = (pxPerDay: number): CardSize => (pxPerDay < FULL_FROM_PX_PER_DAY ? { w: 248, h: 76 } : { w: 340, h: 156 });
+export const cardSize = (pxPerDay: number): CardSize => (pxPerDay < FULL_FROM_PX_PER_DAY ? { w: 260, h: 98 } : { w: 340, h: 156 });
 
 /** Vertical rhythm of a lane: the branch rail near its top, then rows ("tracks") of cards under it. */
 export const LANE = { rail: 36, firstTrack: 58, gap: 12, bottom: 24, cardLead: 14 } as const;
@@ -98,7 +98,7 @@ export function axisTicks(from: Ms, to: Ms, pxPerDay: number): Tick[] {
     if (day.getTime() < from || day.getDate() === 1) continue; // the month tick already marks the 1st
     const label = scale === "weeks"
       ? day.toLocaleDateString("en", { month: "short", day: "numeric" })
-      : day.toLocaleDateString("en", pxPerDay < 90 ? { day: "numeric" } : { weekday: "short", day: "numeric" });
+      : pxPerDay < 90 ? String(day.getDate()) : `${day.toLocaleDateString("en", { weekday: "short" })} ${day.getDate()}`;
     ticks.push({ ts: day.getTime(), label, major: false });
   }
   return ticks.sort((a, b) => a.ts - b.ts);

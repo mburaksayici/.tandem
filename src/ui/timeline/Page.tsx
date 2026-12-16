@@ -7,7 +7,7 @@ import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import { Detail } from "./Detail";
 import { count, Graph, laneColor, shortDate, type View } from "./Graph";
-import { axisTicks, DAY, layoutTimeline, OTHER_LANE, scaleOf, type Scale } from "./layout";
+import { axisTicks, cardSize, DAY, layoutTimeline, OTHER_LANE, scaleOf, type Scale } from "./layout";
 import "./timeline.css";
 import { useTimeline } from "./useTimeline";
 
@@ -77,6 +77,24 @@ export default function TimelinePage() {
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, [layout.height, entries !== null && entries.length > 0]);
+
+  /** Select (or unselect) an entry and scroll its card into the part of the view the detail panel leaves free. */
+  const select = (id: Id) => {
+    if (selected === id) return setSelected(null);
+    setSelected(id);
+    const p = layout.placed.find((x) => x.entry.id === id);
+    if (!p) return;
+    const card = cardSize(view.ppd);
+    const free = size.w - Math.min(520, innerWidth * 0.42); // the panel's width, as in timeline.css
+    setView((v) => {
+      const left = p.cardX - v.x, top = p.cardY - v.y;
+      return {
+        ...v,
+        x: left < 24 || left + card.w > free - 24 ? p.cardX - (free - card.w) / 2 : v.x,
+        y: top < 0 || top + card.h > size.h ? clampY(p.cardY - 96) : v.y,
+      };
+    });
+  };
 
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
@@ -173,7 +191,7 @@ export default function TimelinePage() {
           onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
           {entries && size.w > 0 && (
             <Graph layout={layout} view={view} width={size.w} height={size.h} ticks={ticks} laneIds={laneIds} folders={folders}
-              selected={selected} onSelect={(id) => setSelected((s) => (s === id ? null : id))} />
+              selected={selected} onSelect={select} />
           )}
         </div>
       </div>
