@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, symlinkSync } from "node:fs";
+import { mkdtempSync, realpathSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import type { ServerEvent } from "@shared/api";
 import type { AgentSdk } from "../agent/sdk";
@@ -9,7 +9,7 @@ import { HttpError } from "../route";
 import { openDb } from "../store/db";
 import { createApps, suggestApp } from "./index";
 
-const dir = mkdtempSync(`${tmpdir()}/aide-apps-`);
+const dir = realpathSync(mkdtempSync(`${tmpdir()}/aide-apps-`)); // folders are stored resolved
 let ctx: ServerCtx;
 let events: ServerEvent[];
 let convId: string;
