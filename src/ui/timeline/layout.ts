@@ -15,7 +15,7 @@ export const LANE = { rail: 36, firstTrack: 58, gap: 12, bottom: 24, cardLead: 1
 export interface LaneBox { id: Id; top: number; height: number; railY: number; tracks: number }
 export interface Placed {
   entry: TimelineEntry;
-  lane: Id; // the lane the card sits in
+  lane: Id; // the lane the card sits in: the lowest one it touches
   lanes: Id[]; // every lane it touches, in lane order (more than one = a merge node)
   x: number; // the dot, in px from `origin`
   cardX: number;
@@ -25,7 +25,7 @@ export interface Placed {
 export interface Layout { lanes: LaneBox[]; placed: Placed[]; height: number; origin: Ms }
 
 /**
- * Lanes in `laneIds` order (plus OTHER_LANE if needed). Each entry sits in the first of its folders that is a lane;
+ * Lanes in `laneIds` order (plus OTHER_LANE if needed). Each entry sits in the lowest lane it touches;
  * its card takes the lowest track of that lane that is free at its x, so cards never overlap.
  */
 export function layoutTimeline(entries: TimelineEntry[], laneIds: Id[], pxPerDay: number, origin: Ms): Layout {
@@ -36,7 +36,7 @@ export function layoutTimeline(entries: TimelineEntry[], laneIds: Id[], pxPerDay
   const rows = sorted.map((entry) => {
     const known = entry.folderIds.filter((id) => order.has(id)).sort((a, b) => order.get(a)! - order.get(b)!);
     const lanes = known.length ? known : [OTHER_LANE];
-    const home = entry.folderIds.find((id) => order.has(id)) ?? OTHER_LANE;
+    const home = lanes.at(-1)!; // the lowest lane: merge lines from the lanes above come down into the card's dot
     const x = ((entry.ts - origin) / DAY) * pxPerDay;
     const cardX = x - LANE.cardLead;
     const ends = trackEnds.get(home) ?? [];

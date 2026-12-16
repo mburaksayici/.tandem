@@ -1,13 +1,184 @@
-import { GitGraph } from "lucide-react";
+// Timeline: the panel's work drawn like a git graph. Time runs left to right, one lane per folder.
+import type { Id } from "@shared/types";
+import { FolderGit2, Folder as FolderIcon, GitGraph, Maximize2, Minus, Plus } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { go } from "../history/nav";
+import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
+import { Detail } from "./Detail";
+import { count, Graph, laneColor, shortDate, type View } from "./Graph";
+import { axisTicks, DAY, layoutTimeline, OTHER_LANE, scaleOf, type Scale } from "./layout";
+import "./timeline.css";
+import { useTimeline } from "./useTimeline";
+
+const MIN_PPD = 1.5, MAX_PPD = 480;
+const PRESETS: Record<Scale, number> = { months: 4, weeks: 22, days: 120 };
+const clampPpd = (ppd: number) => Math.min(MAX_PPD, Math.max(MIN_PPD, ppd));
 
 export default function TimelinePage() {
+  const { active, folders } = usePanelsContext();
+  const { entries, error } = useTimeline(active?.id);
+  const [selected, setSelected] = useState<Id | null>(null);
+  const [view, setView] = useState<View>({ ppd: 4, x: 0, y: 0 });
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const box = useRef<HTMLDivElement>(null);
+  const fitted = useRef(false);
+
+  const laneIds = useMemo(() => folders.map((f) => f.id), [folders]);
+  // origin: a fixed time for x = 0, so scrolling and zooming only move the view
+  const origin = useMemo(() => (entries?.[0]?.ts ?? Date.now()) - 30 * DAY, [entries?.[0]?.ts]);
+  const layout = useMemo(() => layoutTimeline(entries ?? [], laneIds, view.ppd, origin), [entries, laneIds, view.ppd, origin]);
+  const from = origin + ((view.x - 80) / view.ppd) * DAY;
+  const ticks = useMemo(() => axisTicks(from, from + ((size.w + 160) / view.ppd) * DAY, view.ppd), [Math.round(from / DAY), size.w, view.ppd]);
+  const tsX = (ts: number) => ((ts - origin) / DAY) * view.ppd - view.x;
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [entries !== null && entries.length > 0]);
+
+  const fit = () => {
+    if (!entries?.length || !size.w) return;
+    const start = entries[0]!.ts, end = Math.max(entries.at(-1)!.ts, Date.now());
+    const ppd = clampPpd((size.w - 320) / ((end - start) / DAY + 2));
+    setView({ ppd, x: ((start - origin) / DAY) * ppd - 48, y: 0 });
+  };
+  useEffect(() => {
+    if (!fitted.current && entries?.length && size.w) { fitted.current = true; fit(); }
+  }, [entries, size.w]);
+
+  /** Zoom keeping the time under screen x `at` in place. */
+  const zoomTo = (ppd: number, at = size.w / 2) => setView((v) => {
+    const next = clampPpd(ppd);
+    return { ...v, ppd: next, x: ((v.x + at) / v.ppd) * next - at };
+  });
+  const clampY = (y: number) => Math.max(0, Math.min(y, layout.height - size.h + 48));
+
+  // wheel: pinch / ⌘ / Ctrl zooms, otherwise pans; non-passive so the page itself never scrolls
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const at = e.clientX - el.getBoundingClientRect().left;
+        setView((v) => {
+          const next = clampPpd(v.ppd * Math.exp(-e.deltaY * 0.01));
+          return { ...v, ppd: next, x: ((v.x + at) / v.ppd) * next - at };
+        });
+      } else {
+        const [dx, dy] = e.shiftKey ? [e.deltaY, 0] : [e.deltaX, e.deltaY];
+        setView((v) => ({ ...v, x: v.x + dx, y: Math.max(0, Math.min(v.y + dy, layout.height - el.clientHeight + 48)) }));
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [layout.height, entries !== null && entries.length > 0]);
+
+  const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  const onPointerDown = (e: React.PointerEvent) => {
+    if ((e.target as Element).closest(".tl-card") || e.button !== 0) return;
+    drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (d) setView((v) => ({ ...v, x: d.vx - (e.clientX - d.x), y: clampY(d.vy - (e.clientY - d.y)) }));
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest("input, textarea, select")) return;
+      if (e.key === "Escape" && selected) { e.preventDefault(); setSelected(null); }
+      if (e.key === "+" || e.key === "=") zoomTo(view.ppd * 1.5);
+      if (e.key === "-") zoomTo(view.ppd / 1.5);
+      if (e.key === "0") fit();
+      if (e.key === "ArrowLeft") setView((v) => ({ ...v, x: v.x - 160 }));
+      if (e.key === "ArrowRight") setView((v) => ({ ...v, x: v.x + 160 }));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (!active) return null;
+  if (entries?.length === 0) {
+    return (
+      <EmptyState icon={GitGraph} title="No work logged yet"
+        text="Close a conversation and what it did lands here as a title and a paragraph, on a lane per folder, like a git graph."
+        action="Go to the canvas" onAction={() => go("#/canvas")} />
+    );
+  }
+
+  const entry = entries?.find((e) => e.id === selected) ?? null;
+  const commits = entries?.reduce((n, e) => n + e.commits.length, 0) ?? 0;
+  const scale = scaleOf(view.ppd);
+  const nowX = tsX(Date.now());
+  const laneStats = (id: Id) => layout.placed.filter((p) => p.lanes.includes(id));
+
   return (
-    <EmptyState
-      icon={GitGraph}
-      title="Timeline"
-      text="Every piece of work on this panel shows up here as a title and a paragraph, drawn like a git graph."
-      action="Log current work"
-    />
+    <div className="tl" data-detail={entry ? "" : undefined}>
+      <header className="tl-bar">
+        <div className="tl-heading">
+          <h1>{active.name}</h1>
+          {entries && (
+            <span className="tl-stats">
+              {count(entries.length, "entry", "entries")} · {count(commits, "commit")} · {count(folders.length, "folder")}
+              {entries[0] && <> · since {shortDate(entries[0].ts, true)}</>}
+            </span>
+          )}
+        </div>
+        <span className="tl-hint">Drag to pan · ⌘-scroll or pinch to zoom</span>
+        <div className="tl-seg" role="group" aria-label="Zoom level">
+          {(Object.keys(PRESETS) as Scale[]).map((s) => (
+            <button key={s} aria-pressed={scale === s} onClick={() => zoomTo(PRESETS[s])}>{s[0]!.toUpperCase() + s.slice(1)}</button>
+          ))}
+        </div>
+        <div className="tl-zoom">
+          <button className="icon-btn" aria-label="Zoom out (-)" title="Zoom out (-)" onClick={() => zoomTo(view.ppd / 1.5)}><Minus size={18} aria-hidden /></button>
+          <button className="icon-btn" aria-label="Zoom in (+)" title="Zoom in (+)" onClick={() => zoomTo(view.ppd * 1.5)}><Plus size={18} aria-hidden /></button>
+          <button className="bar-btn" onClick={fit} title="Fit all work (0)"><Maximize2 size={16} aria-hidden /> Fit</button>
+        </div>
+      </header>
+
+      {error && <p className="form-error tl-error" role="alert">{error}</p>}
+
+      <div className="tl-main">
+        <div className="tl-corner" />
+        <div className="tl-axis" aria-hidden>
+          {ticks.map((t) => (
+            <span key={t.ts} className="tl-tick" data-major={t.major || undefined} style={{ left: tsX(t.ts) }}>{t.label}</span>
+          ))}
+          {nowX > 0 && nowX < size.w && <span className="tl-now" style={{ left: nowX }}>Today</span>}
+        </div>
+        <div className="tl-heads">
+          {layout.lanes.map((l) => {
+            const f = folders.find((x) => x.id === l.id);
+            const stats = laneStats(l.id);
+            const Icon = f?.isGit ? FolderGit2 : FolderIcon;
+            return (
+              <div key={l.id} className="tl-head" style={{ top: l.top - view.y, height: l.height, ["--lane" as string]: laneColor(laneIds, l.id) }}>
+                <span className="tl-head-name" title={f?.path}><Icon size={18} aria-hidden />{l.id === OTHER_LANE ? "Removed folders" : f?.name}</span>
+                <span className="tl-head-kind">{f?.githubRepo ?? (f?.isGit ? "git" : "folder")}</span>
+                <span className="tl-head-stats">
+                  {count(stats.length, "entry", "entries")} · {count(stats.reduce((n, p) => n + p.entry.commits.filter((c) => c.folderId === l.id).length, 0), "commit")}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="tl-view" ref={box} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+          onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
+          {entries && size.w > 0 && (
+            <Graph layout={layout} view={view} width={size.w} height={size.h} ticks={ticks} laneIds={laneIds} folders={folders}
+              selected={selected} onSelect={(id) => setSelected((s) => (s === id ? null : id))} />
+          )}
+        </div>
+      </div>
+
+      {entry && <Detail key={entry.id} entry={entry} folders={folders} laneIds={laneIds} onClose={() => setSelected(null)} />}
+    </div>
   );
 }

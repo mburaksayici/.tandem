@@ -6,8 +6,8 @@ const T0 = new Date(2026, 5, 1).getTime();
 const e = (id: string, day: number, folderIds: string[], convId: string | null = id): TimelineEntry =>
   ({ id, panelId: "p", convId, ts: T0 + day * DAY, title: id, paragraph: "", folderIds, commits: [] });
 
-test("x follows time and each entry sits in its first known folder's lane", () => {
-  const { placed, lanes } = layoutTimeline([e("a", 10, ["b", "a"])], ["a", "b"], 5, T0);
+test("x follows time and each entry sits in the lowest lane it touches", () => {
+  const { placed, lanes } = layoutTimeline([e("a", 10, ["b", "gone", "a"])], ["a", "b"], 5, T0);
   expect(placed[0]).toMatchObject({ x: 50, lane: "b", lanes: ["a", "b"] });
   expect(lanes.map((l) => l.id)).toEqual(["a", "b"]);
 });
