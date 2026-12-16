@@ -82,7 +82,10 @@ function Composer({ running, onSend, onStop }: { running: boolean; onSend: (text
 }
 
 /** A conversation in full: header, turns with tool calls and turn diffs, pending permissions, composer. */
-export function ChatView(props: { conv: Conversation; folders: Folder[]; onCollapse: () => void; onClose: () => void }) {
+export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
+  | { compact?: false; onCollapse: () => void; onClose: () => void }
+  | { compact: true } // a side column (Diff mode): no header, tighter spacing; the host draws its own
+)) {
   const { conv } = props;
   const chat = useChat(conv.id);
   const turns = useMemo(() => toTurns(chat.messages), [chat.messages]);
@@ -97,15 +100,15 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; onColla
   }, [turns, chat.streaming, chat.permissions]);
 
   return (
-    <div className="chat">
-      <header className="chat-head">
+    <div className="chat" data-compact={props.compact || undefined}>
+      {!props.compact && <header className="chat-head">
         <StateBadge state={conv.state} />
         <h1 className="chat-title" title={conv.title}>{conv.title || "New conversation"}</h1>
         <FolderChips folders={convFolders} />
         <span className="chat-head-fill" />
         <button className="icon-btn" aria-label="Back to canvas" title="Back to canvas (Esc)" onClick={props.onCollapse}><Minimize2 size={18} aria-hidden /></button>
         <button className="icon-btn" aria-label="Close conversation" title="Close: moves it to History (⌘W)" onClick={props.onClose}><X size={20} aria-hidden /></button>
-      </header>
+      </header>}
 
       <div className="chat-scroll" ref={scroller}
         onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>

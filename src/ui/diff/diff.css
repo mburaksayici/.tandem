@@ -1,0 +1,139 @@
+/* Diff mode: changed files | VS Code | chat. VS Code gets every pixel the two slim columns leave. */
+.diff {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr) auto;
+}
+.diff-empty { height: 100%; }
+
+/* ---- changed files ---- */
+.diff-files {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s3) var(--s2) var(--s4);
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+.diff-files ul { margin: 0; padding: 0; list-style: none; }
+.diff-turn {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 var(--s2) var(--s3);
+  font-size: 15px;
+  color: var(--text-dim);
+}
+.diff-turn select {
+  flex: 1;
+  height: 36px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+.diff-folder {
+  margin: var(--s3) var(--s2) var(--s1);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.diff-file {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 36px;
+  padding: var(--s1) var(--s2);
+  border: 0;
+  border-radius: var(--r2);
+  background: none;
+  text-align: left;
+  font-size: 15px;
+}
+.diff-file:hover { background: var(--surface-2); }
+.diff-file[aria-current] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.diff-status {
+  flex: none;
+  width: 18px;
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--warn);
+}
+.diff-status[data-status="A"] { color: var(--ok); }
+.diff-status[data-status="D"] { color: var(--err); }
+.diff-status[data-status="R"] { color: var(--accent); }
+.diff-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diff-dir { margin-left: var(--s2); font-size: 13px; color: var(--text-dim); }
+.diff-num { flex: none; font-family: "JetBrains Mono Variable", ui-monospace, monospace; font-size: 13px; color: var(--text-dim); }
+
+/* ---- VS Code ---- */
+.diff-code { position: relative; min-width: 0; min-height: 0; }
+.diff-code iframe { display: block; width: 100%; height: 100%; border: 0; }
+.diff-status-bar {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s5);
+  transform: translateX(-50%);
+  max-width: 80%;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface-2);
+  font-size: 15px;
+}
+.diff-status-bar[data-overlay] {
+  inset: 0;
+  bottom: auto;
+  left: 0;
+  transform: none;
+  max-width: none;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--text-dim);
+  font-size: 17px;
+}
+.diff-status-bar[data-error] { color: var(--err); }
+
+/* ---- chat ---- */
+.diff-chat {
+  width: 380px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+.diff-chat-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 52px;
+  padding: 0 var(--s2) 0 var(--s4);
+  border-bottom: 1px solid var(--border);
+}
+.diff-chat-head h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.diff-chat > .chat { flex: 1; min-height: 0; height: auto; }
+.diff-chat-none { margin: 0; padding: var(--s4); font-size: 16px; color: var(--text-dim); }
+.diff-chat-show { margin: var(--s2); }
+.keep-mounted { height: 100%; }
+.keep-mounted[hidden] { display: none; }
