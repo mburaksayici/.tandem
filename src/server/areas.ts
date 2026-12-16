@@ -1,0 +1,5 @@
+import { routes as health } from "./health";
+import type { AreaRoutes } from "./route";
+
+/** Every server area's routes. Append your area here. */
+export const areas: AreaRoutes[] = [health];
