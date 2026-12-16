@@ -18,7 +18,7 @@ export function AppSuggestions() {
           <AppWindow size={20} aria-hidden className="app-toast-icon" />
           <div className="app-toast-text">
             <strong>This conversation started a dev server.</strong>
-            <span>It {i.reason}. Save it as an internal app?</span>
+            <span>It {i.reason.split("`").map((part, n) => (n % 2 ? <code key={n}>{part}</code> : part))}. Save it as an internal app?</span>
           </div>
           <button className="btn-primary" onClick={() => { dismiss(i.convId); location.hash = `#/apps/flag/${i.convId}`; }}>Save app</button>
           <button className="icon-btn" aria-label="Dismiss" onClick={() => dismiss(i.convId)}><X size={18} aria-hidden /></button>
