@@ -57,6 +57,7 @@ export interface Api {
   // conversations
   "GET /api/panels/:id/conversations": { body: void; res: Conversation[] }; // open ones
   "POST /api/conversations": { body: B<typeof zCreateConversation>; res: Conversation };
+  "GET /api/conversations/:id": { body: void; res: Conversation }; // open or closed
   "PATCH /api/conversations/:id": { body: B<typeof zUpdateConversation>; res: Conversation };
   "GET /api/conversations/:id/messages": { body: void; res: Message[] };
   "POST /api/conversations/:id/messages": { body: B<typeof zSendMessage>; res: { ok: true } };
