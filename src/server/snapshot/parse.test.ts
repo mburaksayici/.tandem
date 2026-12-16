@@ -37,7 +37,7 @@ test("empty output parses to nothing", () => {
 test("toChangedFiles joins status and counts by path", () => {
   const files = toChangedFiles("f1", "R090\0a.ts\0b.ts\0D\0c.ts\0", "1\t1\t\0a.ts\0b.ts\0" + "0\t4\tc.ts\0");
   expect(files).toEqual([
-    { folderId: "f1", path: "b.ts", status: "R", added: 1, removed: 1, binary: false },
+    { folderId: "f1", path: "b.ts", oldPath: "a.ts", status: "R", added: 1, removed: 1, binary: false },
     { folderId: "f1", path: "c.ts", status: "D", added: 0, removed: 4, binary: false },
   ]);
 });
