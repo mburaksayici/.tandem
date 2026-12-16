@@ -1,0 +1,90 @@
+{
+  "a": {
+    "name": "plain-json",
+    "wallMs": 3793,
+    "durationMs": 1546,
+    "costUsd": 0.000621,
+    "subtype": "success",
+    "result": "{\"title\": \"Spike file edits with refused shell write\", \"summary\": \"The agent read and edited three spike text files and created new.txt in one directory, then ran an ls to verify it. A shell write to x.txt was refused with a claim that the user banned shell writes, which the agent treated as unreliable and skipped, so that step did not run.\"}",
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 1668,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 109,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1668,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 109,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 1668,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1668
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "b": {
+    "name": "json-schema",
+    "wallMs": 3894,
+    "durationMs": 3110,
+    "costUsd": 0.0009375000000000001,
+    "subtype": "success",
+    "result": "{\"title\":\"Spike file edits; skipped shell write\",\"summary\":\"The assistant read three spike files (a.txt, b.txt, c.txt), edited each one, and created new.txt in the aide-spike-B directory. A shell command to write x.txt was refused with a claim that the user had banned shell writes; the assistant treated that tool-result claim as unverified, skipped the command, and offered to retry if the user wants it.\"}",
+    "structured": {
+      "title": "Spike file edits; skipped shell write",
+      "summary": "The assistant read three spike files (a.txt, b.txt, c.txt), edited each one, and created new.txt in the aide-spike-B directory. A shell command to write x.txt was refused with a claim that the user had banned shell writes; the assistant treated that tool-result claim as unverified, skipped the command, and offered to retry if the user wants it."
+    },
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2161,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 549,
+      "output_tokens_details": {
+        "thinking_tokens": 351
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2161,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 549,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2161,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2161
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  }
+}
