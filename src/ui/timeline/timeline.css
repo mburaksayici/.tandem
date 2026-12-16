@@ -92,6 +92,7 @@
   font-variant-numeric: tabular-nums;
 }
 .tl-tick[data-major] { font-size: 15px; font-weight: 600; color: var(--text); border-left-color: var(--text-dim); }
+.tl-tick-pin { left: 0; z-index: 1; padding-right: var(--s3); border-left: 0; background: var(--surface); }
 .tl-now {
   position: absolute;
   bottom: 5px;

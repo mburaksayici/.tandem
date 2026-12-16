@@ -166,6 +166,10 @@ export default function TimelinePage() {
       <div className="tl-main">
         <div className="tl-corner" />
         <div className="tl-axis" aria-hidden>
+          {!ticks.some((t) => t.major && tsX(t.ts) > -40 && tsX(t.ts) < 140) && (
+            // zoomed in between month ticks: still say which month this is
+            <span className="tl-tick tl-tick-pin" data-major>{new Date(origin + (view.x / view.ppd) * DAY).toLocaleDateString("en", { month: "short", year: "numeric" })}</span>
+          )}
           {ticks.map((t) => (
             <span key={t.ts} className="tl-tick" data-major={t.major || undefined} style={{ left: tsX(t.ts) }}>{t.label}</span>
           ))}
