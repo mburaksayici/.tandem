@@ -1,4 +1,4 @@
-import type { Deployment, Folder, GitHubRepoStatus, PullRequest, ReviewComment } from "@shared/types";
+import type { Deployment, GitHubRepoStatus, PullRequest, ReviewComment } from "@shared/types";
 import { Bot, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, ExternalLink as LinkIcon, GitPullRequest, KeyRound, RefreshCw, Rocket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Streamdown } from "streamdown";
@@ -8,27 +8,12 @@ import "../panels/panels.css";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import { ExternalLink } from "./ExternalLink";
+import { useAllFolders } from "./useAllFolders";
 import "./github.css";
 import { checkSummary, groupRepos, since, tokenProblem, type RepoGroup } from "./model";
 
 // dev only: `?ghfake=1` serves fixture data (a failing check, bot reviews, deployments); `?ghfake=token` the no-token state
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("ghfake")) await import("./fake");
-
-/** Folders of every panel: repos come from all panels, the panels context only loads the active one's. */
-export function useAllFolders() {
-  const { panels } = usePanelsContext();
-  const [folders, setFolders] = useState<Folder[]>([]);
-  const ids = panels.map((p) => p.id).join();
-  useEffect(() => {
-    let stale = false;
-    Promise.all(panels.map((p) => api("GET /api/panels/:id/folders", { params: { id: p.id } }))).then(
-      (lists) => stale || setFolders(lists.flat()),
-      (err: Error) => console.error("[github] folders failed:", err),
-    );
-    return () => { stale = true; };
-  }, [ids]);
-  return folders;
-}
 
 function useGitHub() {
   const [statuses, setStatuses] = useState<GitHubRepoStatus[] | null>(null);
