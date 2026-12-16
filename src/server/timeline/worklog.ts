@@ -19,7 +19,8 @@ const options: Options = {
   persistSession: false, // no transcript in ~/.claude/projects
   cwd: tmpdir(),
   env: cleanEnv(),
-  systemPrompt: "You write an engineer's work log from a coding-agent conversation. Past tense, concrete, factual. No fluff, no markdown.",
+  systemPrompt: "You write an engineer's work log from a coding-agent conversation. Past tense, concrete, factual. No fluff, no markdown. " +
+    "Describe only the conversation you are given; your own working directory and environment are unrelated to it.",
   outputFormat: {
     type: "json_schema",
     schema: { type: "object", properties: { title: { type: "string" }, paragraph: { type: "string" } }, required: ["title", "paragraph"], additionalProperties: false },
