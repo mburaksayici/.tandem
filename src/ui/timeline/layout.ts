@@ -95,11 +95,14 @@ export function axisTicks(from: Ms, to: Ms, pxPerDay: number): Tick[] {
   const day = startOfDay(from);
   if (scale === "weeks") day.setDate(day.getDate() - ((day.getDay() + 6) % 7)); // back to Monday
   for (; day.getTime() <= to; day.setDate(day.getDate() + (scale === "weeks" ? 7 : 1))) {
-    if (day.getTime() < from || day.getDate() === 1) continue; // the month tick already marks the 1st
+    if (day.getTime() < from) continue;
     const label = scale === "weeks"
       ? day.toLocaleDateString("en", { month: "short", day: "numeric" })
       : pxPerDay < 90 ? String(day.getDate()) : `${day.toLocaleDateString("en", { weekday: "short" })} ${day.getDate()}`;
     ticks.push({ ts: day.getTime(), label, major: false });
   }
-  return ticks.sort((a, b) => a.ts - b.ts);
+  // a minor label too close after a month label would print over it
+  const months = ticks.filter((t) => t.major);
+  return ticks.filter((t) => t.major || !months.some((m) => t.ts >= m.ts && ((t.ts - m.ts) / DAY) * pxPerDay < 80))
+    .sort((a, b) => a.ts - b.ts);
 }

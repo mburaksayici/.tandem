@@ -54,5 +54,11 @@ test("axis ticks: months when zoomed out, then Mondays, then every day", () => {
   expect(months.map((t) => t.label)).toEqual(["Jun", "Jul", "Aug"]);
   const weeks = axisTicks(T0, T0 + 20 * DAY, 20);
   expect(weeks.filter((t) => !t.major).every((t) => new Date(t.ts).getDay() === 1)).toBe(true);
-  expect(axisTicks(T0, T0 + 6.5 * DAY, 60)).toHaveLength(7); // Jun 2026 + 6 days
+  expect(axisTicks(T0, T0 + 6.5 * DAY, 60).map((t) => t.label)).toEqual(["Jun 2026", "3", "4", "5", "6", "7"]); // the 2nd would crowd the month
+});
+
+test("a week tick right after a month tick is dropped so labels never overlap", () => {
+  const ticks = axisTicks(new Date(2026, 9, 20).getTime(), new Date(2026, 10, 20).getTime(), 20); // Mon Nov 2 is 1 day after Nov 1
+  expect(ticks.some((t) => !t.major && new Date(t.ts).getMonth() === 10 && new Date(t.ts).getDate() === 2)).toBe(false);
+  expect(ticks.some((t) => !t.major && new Date(t.ts).getDate() === 9)).toBe(true);
 });
