@@ -6,20 +6,24 @@
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
-use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use std::path::Path;
+use tauri::menu::{Menu, PredefinedMenuItem, Submenu};
+use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 struct Sidecar(Mutex<Option<Child>>);
 
 /// Where the server listens: `bun run dev` in dev, else the sidecar, which picks a free port and a
 /// token itself (AIDE_PORT=0, no AIDE_TOKEN) and prints them on its `AIDE_READY {...}` line.
-fn start_server() -> Result<(serde_json::Value, Option<Child>), String> {
+fn start_server(resources: &Path) -> Result<(serde_json::Value, Option<Child>), String> {
     if cfg!(debug_assertions) {
         return Ok((serde_json::json!({ "port": 7420, "token": "dev" }), None));
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("aide-server");
     let mut child = Command::new(&exe)
         .env("AIDE_PORT", "0")
+        .env("AIDE_PACKAGED", "1")
+        .env("AIDE_RESOURCES", resources)
         .env_remove("AIDE_TOKEN")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -40,12 +44,33 @@ fn start_server() -> Result<(serde_json::Value, Option<Child>), String> {
     Err("The AIDE server exited before it was ready.".into())
 }
 
+/// macOS menu without "Close Window": Cmd+W must reach the UI (it closes a conversation), not quit AIDE.
+fn app_menu(h: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let sep = || PredefinedMenuItem::separator(h);
+    Menu::with_items(h, &[
+        &Submenu::with_items(h, "AIDE", true, &[
+            &PredefinedMenuItem::about(h, None, None)?, &sep()?,
+            &PredefinedMenuItem::hide(h, None)?, &PredefinedMenuItem::hide_others(h, None)?, &PredefinedMenuItem::show_all(h, None)?, &sep()?,
+            &PredefinedMenuItem::quit(h, None)?,
+        ])?,
+        &Submenu::with_items(h, "Edit", true, &[
+            &PredefinedMenuItem::undo(h, None)?, &PredefinedMenuItem::redo(h, None)?, &sep()?,
+            &PredefinedMenuItem::cut(h, None)?, &PredefinedMenuItem::copy(h, None)?, &PredefinedMenuItem::paste(h, None)?,
+            &PredefinedMenuItem::select_all(h, None)?,
+        ])?,
+        &Submenu::with_items(h, "View", true, &[&PredefinedMenuItem::fullscreen(h, None)?])?,
+        &Submenu::with_items(h, "Window", true, &[&PredefinedMenuItem::minimize(h, None)?, &PredefinedMenuItem::maximize(h, None)?])?,
+    ])
+}
+
 fn main() {
     let app = tauri::Builder::default()
+        .menu(app_menu)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
-            let (boot, child) = match start_server() {
+            let resources = app.path().resource_dir()?;
+            let (boot, child) = match start_server(&resources) {
                 Ok(started) => started,
                 Err(why) => {
                     let handle = app.handle().clone();

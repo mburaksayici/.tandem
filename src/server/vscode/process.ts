@@ -6,8 +6,10 @@ import { HttpError } from "../route";
 
 // shortcut: the server is installed by hand (spikes/vscode/README.md has the URL); download + sha256 check on first use before shipping
 const ROOT = process.env.AIDE_VSCODE_ROOT || join(homedir(), ".aide/vscode/1.143.17232");
-// shortcut: read from the source tree; the compiled sidecar must ship this folder as a Tauri resource
-const EXTENSION = join(import.meta.dir, "../../../vscode-extension");
+// packaged: shipped as a Tauri resource (AIDE_RESOURCES); dev: the source tree
+const EXTENSION = process.env.AIDE_RESOURCES
+  ? join(process.env.AIDE_RESOURCES, "vscode-extension")
+  : join(import.meta.dir, "../../../vscode-extension");
 
 export interface VscodeProcess { proc: Bun.Subprocess; socket: string }
 
