@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
 import { subscribe } from "./lib/api";
 import { beep, notify } from "./lib/beep";
+import { PanelsContext, usePanels } from "./panels/usePanels";
 import { Rail } from "./shell/Rail";
 import { sections, type SectionId } from "./shell/sections";
 import { TopBar } from "./shell/TopBar";
 
+// dev only: `?fake=1` (or `?fake=empty`) fakes the conversation routes until the agent runtime lands
+if (import.meta.env.DEV && new URLSearchParams(location.search).has("fake")) await import("./chat/fake");
+
 export function App() {
   const [section, setSection] = useState<SectionId>("canvas");
+  const panels = usePanels();
   // shortcut: counts only conversations that entered needs-you since launch; seed from the server once conversations exist
   const [needsYou, setNeedsYou] = useState<ReadonlySet<string>>(new Set());
 
@@ -21,6 +26,17 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // `#/<section>/...` navigates between sections (e.g. a turn diff opens `#/diff/<convId>/<turn>`); the page reads the rest
+  useEffect(() => {
+    const onHash = () => {
+      const target = sections.find((s) => s.id === location.hash.split("/")[1]);
+      if (target) setSection(target.id);
+    };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   useEffect(() => subscribe((event) => {
@@ -41,10 +57,12 @@ export function App() {
   const { Page } = sections.find((s) => s.id === section)!;
   return (
     <div className="shell">
-      <TopBar needsYouCount={needsYou.size} />
+      <TopBar needsYouCount={needsYou.size} panels={panels} />
       <Rail active={section} onSelect={setSection} />
       <main className="content">
-        <Page />
+        <PanelsContext.Provider value={panels}>
+          <Page key={panels.active?.id} />
+        </PanelsContext.Provider>
       </main>
     </div>
   );
