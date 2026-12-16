@@ -1,4 +1,4 @@
-import type { Server } from "bun";
+import type { Server, ServerWebSocket } from "bun";
 import { HttpError, type RouteDef } from "./route";
 
 export const EVENTS_TOPIC = "events";
@@ -44,8 +44,21 @@ async function run(def: RouteDef, token: string, req: ParamRequest): Promise<Res
   }
 }
 
+/**
+ * Served before token auth because it does its own (a capability path, a bridge token): VS Code's iframe
+ * subrequests can't carry our token. Returns null for requests that aren't its own. Owns WebSockets that have `data`.
+ */
+export interface Mount {
+  fetch(req: Request, server: Server<any>): Promise<Response | "upgraded" | null>;
+  websocket: {
+    open(ws: ServerWebSocket<any>): void | Promise<void>;
+    message(ws: ServerWebSocket<any>, msg: string | Buffer<ArrayBuffer>): void;
+    close(ws: ServerWebSocket<any>): void;
+  };
+}
+
 /** Bun.serve on 127.0.0.1 with the route table, CORS, token auth and the events WebSocket. */
-export function startServer(opts: { port: number; token: string; routes: RouteDef<any>[] }): Server<undefined> {
+export function startServer(opts: { port: number; token: string; routes: RouteDef<any>[]; mount?: Mount }): Server<any> {
   // Bun's router does the matching: "/api/panels/:id" -> { GET, PATCH, ... }; static paths win over params
   const table: Record<string, Record<string, (req: ParamRequest) => Promise<Response>>> = {};
   for (const def of opts.routes) {
@@ -57,7 +70,10 @@ export function startServer(opts: { port: number; token: string; routes: RouteDe
     hostname: "127.0.0.1",
     port: opts.port,
     routes: table,
-    fetch(req, server) {
+    async fetch(req, server) {
+      const mounted = await opts.mount?.fetch(req, server);
+      if (mounted === "upgraded") return;
+      if (mounted) return mounted;
       const url = new URL(req.url);
       if (req.method === "OPTIONS") return withCors(req, new Response(null, { status: 204 }));
       if (req.method === "GET" && url.pathname === "/api/events") {
@@ -68,8 +84,9 @@ export function startServer(opts: { port: number; token: string; routes: RouteDe
       return withCors(req, errorJson(404, `no route ${req.method} ${url.pathname}`));
     },
     websocket: {
-      open(ws) { ws.subscribe(EVENTS_TOPIC); },
-      message() {}, // UI -> server goes over HTTP; nothing to read here
+      open(ws) { if (ws.data) return opts.mount!.websocket.open(ws); ws.subscribe(EVENTS_TOPIC); },
+      message(ws, msg) { if (ws.data) opts.mount!.websocket.message(ws, msg); }, // UI -> server goes over HTTP
+      close(ws) { if (ws.data) opts.mount!.websocket.close(ws); },
     },
   });
 }

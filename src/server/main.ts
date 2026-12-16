@@ -8,16 +8,18 @@ import { areas } from "./areas";
 import type { ServerCtx } from "./ctx";
 import { EVENTS_TOPIC, startServer } from "./server";
 import { openDb } from "./store/db";
+import { createVscode } from "./vscode";
 
 const dataDir = process.env.AIDE_DATA_DIR || join(homedir(), ".aide");
 const token = process.env.AIDE_TOKEN || Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url");
 mkdirSync(dataDir, { recursive: true });
 
-let server: Server<undefined> | undefined;
+let server: Server<any> | undefined;
 const ctx: ServerCtx = {
   db: openDb(join(dataDir, "aide.db")),
   dataDir,
   emit: (event) => server?.publish(EVENTS_TOPIC, JSON.stringify(event)),
 };
-server = startServer({ port: Number(process.env.AIDE_PORT ?? 0), token, routes: areas.flatMap((area) => area(ctx)) });
+const vscode = createVscode(ctx);
+server = startServer({ port: Number(process.env.AIDE_PORT ?? 0), token, routes: [...areas.flatMap((area) => area(ctx)), ...vscode.routes], mount: vscode.mount });
 console.log(`AIDE_READY ${JSON.stringify({ port: server.port, token })}`);
