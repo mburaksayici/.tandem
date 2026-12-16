@@ -46,6 +46,10 @@ test("rejects a missing or wrong token with 401", async () => {
   expect((await call("GET", "/api/health", { token: "wrong" })).status).toBe(401);
 });
 
+test("accepts the token as ?token= for img and iframe loads", async () => {
+  expect((await fetch(base + "/api/health?token=t0k")).status).toBe(200);
+});
+
 test("invalid body is 400 with the zod message", async () => {
   const res = await call("POST", "/api/panels", { body: { name: "" } });
   expect(res.status).toBe(400);

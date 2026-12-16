@@ -19,9 +19,14 @@ function withCors(req: Request, res: Response): Response {
 
 const errorJson = (status: number, error: string) => Response.json({ error }, { status });
 
+/** `Authorization: Bearer <token>`, or `?token=` where the browser can't set headers (WebSocket, img, iframe). */
+const isAuthorized = (req: Request, url: URL, token: string) =>
+  req.headers.get("authorization") === `Bearer ${token}` || url.searchParams.get("token") === token;
+
 /** Auth, body validation and error mapping around one route handler. */
 async function run(def: RouteDef, token: string, req: ParamRequest): Promise<Response> {
-  if (req.headers.get("authorization") !== `Bearer ${token}`) return errorJson(401, "unauthorized");
+  const url = new URL(req.url);
+  if (!isAuthorized(req, url, token)) return errorJson(401, "unauthorized");
   try {
     let body: unknown;
     if (def.schema) {
@@ -30,7 +35,7 @@ async function run(def: RouteDef, token: string, req: ParamRequest): Promise<Res
       if (!parsed.success) throw new HttpError(400, parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
       body = parsed.data;
     }
-    const res = await def.handler({ params: req.params, body: body as never, url: new URL(req.url) });
+    const res = await def.handler({ params: req.params, body: body as never, url });
     return res instanceof Response ? res : Response.json(res);
   } catch (err) {
     if (err instanceof HttpError) return errorJson(err.status, err.message);
@@ -56,7 +61,7 @@ export function startServer(opts: { port: number; token: string; routes: RouteDe
       const url = new URL(req.url);
       if (req.method === "OPTIONS") return withCors(req, new Response(null, { status: 204 }));
       if (req.method === "GET" && url.pathname === "/api/events") {
-        if (url.searchParams.get("token") !== opts.token) return errorJson(401, "unauthorized");
+        if (!isAuthorized(req, url, opts.token)) return errorJson(401, "unauthorized");
         if (server.upgrade(req)) return;
         return errorJson(400, "expected a WebSocket upgrade");
       }
