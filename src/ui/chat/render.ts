@@ -1,0 +1,104 @@
+// Stored messages -> what the chat view draws. Pure; rendering components stay dumb.
+// Message.raw is the SDK message (see spikes/agent/map.ts). One SDK message may be stored as several
+// Messages that share the same raw, so raw messages are drawn once, keyed by their uuid.
+import type { Message } from "@shared/types";
+
+export type ToolResult = { text: string; isError: boolean };
+export type ChatItem =
+  | { kind: "user"; id: string; text: string }
+  | { kind: "text"; id: string; text: string }
+  | { kind: "tool"; id: string; name: string; input: Record<string, unknown>; result: ToolResult | null }
+  | { kind: "notice"; id: string; text: string };
+export interface ChatTurn { turn: number; items: ChatItem[] }
+
+type Block = { type: string; text?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
+type SdkLike = { type?: string; uuid?: string; isSynthetic?: boolean; error?: string; message?: { content?: unknown } };
+
+const INTERRUPTED = "[Request interrupted by user";
+
+function resultText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) return content.map((b: Block) => (b?.type === "text" ? b.text : `[${b?.type}]`)).join("\n");
+  return "";
+}
+
+/** Group a conversation's messages into turns of user / text / tool / notice items, pairing tool results with their calls. */
+export function toTurns(messages: Message[]): ChatTurn[] {
+  const turns: ChatTurn[] = [];
+  const tools = new Map<string, Extract<ChatItem, { kind: "tool" }>>();
+  const seenRaw = new Set<string>();
+
+  for (const m of messages) {
+    let turn = turns.at(-1);
+    if (!turn || turn.turn !== m.turn) turns.push((turn = { turn: m.turn, items: [] }));
+    const push = (item: ChatItem) => turn!.items.push(item);
+    const raw = (m.raw ?? {}) as SdkLike;
+    const blocks = Array.isArray(raw.message?.content) ? (raw.message!.content as Block[]) : null;
+
+    if ((raw.type === "assistant" || raw.type === "user") && blocks) {
+      const key = raw.uuid ?? m.id;
+      if (seenRaw.has(key)) continue;
+      seenRaw.add(key);
+      if (raw.type === "user" && raw.isSynthetic) continue; // injected by Claude Code, not typed by anyone
+      blocks.forEach((b, i) => {
+        const id = `${key}:${i}`;
+        if (b.type === "text" && b.text?.startsWith(INTERRUPTED)) push({ kind: "notice", id, text: "Interrupted by you" });
+        else if (b.type === "text" && b.text?.trim()) push({ kind: raw.type === "user" ? "user" : "text", id, text: b.text });
+        else if (b.type === "tool_use" && b.id) {
+          const tool = { kind: "tool" as const, id: b.id, name: b.name ?? "tool", input: (b.input ?? {}) as Record<string, unknown>, result: null };
+          tools.set(b.id, tool);
+          push(tool);
+        } else if (b.type === "tool_result" && b.tool_use_id) {
+          const tool = tools.get(b.tool_use_id);
+          if (tool) tool.result = { text: resultText(b.content), isError: !!b.is_error };
+        }
+      });
+      if (raw.error) push({ kind: "notice", id: `${key}:error`, text: `API error: ${raw.error}` });
+      continue;
+    }
+
+    // our own user prompts and system notes; tool text without a raw SDK message falls back to a plain row
+    if (m.role === "user") push({ kind: "user", id: m.id, text: m.text });
+    else if (m.role === "assistant") push({ kind: "text", id: m.id, text: m.text });
+    else if (m.role === "system") push({ kind: "notice", id: m.id, text: m.text });
+    else {
+      const [name = "tool", ...rest] = m.text.split(" ");
+      push({ kind: "tool", id: m.id, name, input: { description: rest.join(" ") }, result: null });
+    }
+  }
+  return turns;
+}
+
+const lines = (s: unknown) => (typeof s === "string" && s ? s.split("\n").length : 0);
+
+/** A path shown relative to the connected folder it lives in: "billing-api/src/app.ts". */
+export function shortPath(path: string, folders: { path: string; name: string }[]): string {
+  const root = folders.find((f) => path === f.path || path.startsWith(f.path.replace(/\/$/, "") + "/"));
+  return root ? root.name + path.slice(root.path.replace(/\/$/, "").length) : path;
+}
+
+/** The one thing a tool call is about (command, path, pattern...) plus a change stat for edits. */
+export function toolSummary(name: string, input: Record<string, unknown>, folders: { path: string; name: string }[] = []): { arg: string; added?: number; removed?: number } {
+  const str = (k: string) => (typeof input[k] === "string" ? (input[k] as string) : "");
+  const path = str("file_path") || str("notebook_path");
+  switch (name) {
+    case "Bash": return { arg: str("command").split("\n")[0]! };
+    case "Edit": return { arg: shortPath(path, folders), added: lines(input.new_string), removed: lines(input.old_string) };
+    case "MultiEdit": {
+      const edits = Array.isArray(input.edits) ? (input.edits as Record<string, unknown>[]) : [];
+      return { arg: shortPath(path, folders), added: edits.reduce((n, e) => n + lines(e.new_string), 0), removed: edits.reduce((n, e) => n + lines(e.old_string), 0) };
+    }
+    case "Write": return { arg: shortPath(path, folders), added: lines(input.content) };
+    case "Grep": case "Glob": return { arg: str("pattern") + (str("path") ? `  in ${shortPath(str("path"), folders)}` : "") };
+    case "TodoWrite": return { arg: `${Array.isArray(input.todos) ? input.todos.length : 0} todos` };
+    case "AskUserQuestion": {
+      const q = Array.isArray(input.questions) ? (input.questions[0] as { question?: string } | undefined) : undefined;
+      return { arg: q?.question ?? "" };
+    }
+    default: {
+      if (path) return { arg: shortPath(path, folders) };
+      const first = str("url") || str("query") || str("description") || str("prompt") || Object.values(input).find((v) => typeof v === "string");
+      return { arg: typeof first === "string" ? first.split("\n")[0]! : "" };
+    }
+  }
+}
