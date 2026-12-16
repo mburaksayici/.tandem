@@ -29,10 +29,8 @@ test("a folder the turn did not snapshot is an error", () => {
   expect(() => diffTarget(diff, { ...folder, id: "f2" }, file({ folderId: "f2" }), false)).toThrow("no snapshot");
 });
 
-test("workspace lists the folders and follows the theme", () => {
-  const ws = workspaceJson([folder], "light");
-  expect(ws.folders).toEqual([{ path: "/work/my api", name: "api" }]);
-  expect(ws.settings["workbench.colorTheme"]).toBe("Default Light Modern");
+test("workspace lists the panel's folders", () => {
+  expect(workspaceJson([folder]).folders).toEqual([{ path: "/work/my api", name: "api" }]);
 });
 
 test("a window's panel comes from its workspace file, only inside our workspaces dir", () => {

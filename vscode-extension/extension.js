@@ -53,11 +53,15 @@ function toUri(s) {
 /** Give the code the room: no Welcome tab, no chat side bar (AIDE's chat is beside the editor). */
 async function trimChrome() {
   const global = vscode.ConfigurationTarget.Global; // web builds keep user settings in browser storage; set them from here
-  const settings = { "workbench.startupEditor": "none", "workbench.secondarySideBar.defaultVisibility": "hidden", "chat.commandCenter.enabled": false };
+  const settings = {
+    "workbench.startupEditor": "none", "workbench.secondarySideBar.defaultVisibility": "hidden", "chat.commandCenter.enabled": false,
+    "window.autoDetectColorScheme": true, "workbench.preferredDarkColorTheme": "Default Dark Modern", "workbench.preferredLightColorTheme": "Default Light Modern",
+  };
   for (const [key, value] of Object.entries(settings)) {
     await vscode.workspace.getConfiguration().update(key, value, global).then(undefined, (err) => console.warn(`[aide-bridge] ${key}: ${err}`));
   }
   await vscode.commands.executeCommand("workbench.action.closeAuxiliaryBar");
+  await vscode.commands.executeCommand("workbench.action.closeSidebar"); // AIDE lists the changed files; Cmd+B brings it back
   const welcome = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => !t.input && /^Welcome|Walkthrough/.test(t.label));
   if (welcome.length) await vscode.window.tabGroups.close(welcome);
 }
