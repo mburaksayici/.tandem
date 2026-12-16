@@ -1,0 +1,104 @@
+import { statSync } from "node:fs";
+import { basename, resolve } from "node:path";
+import { zAddFolders, zCreatePanel, zUpdatePanel } from "@shared/api";
+import type { Folder, Panel } from "@shared/types";
+import type { ServerCtx } from "../ctx";
+import { HttpError, route, type AreaRoutes } from "../route";
+import { parseGitHubRemote } from "./remote";
+
+/** 1 default panel + up to 3 more (MOTTOS: "1 panel default, 2-3 addable"). */
+export const MAX_PANELS = 4;
+
+type FolderRow = { id: string; panel_id: string; path: string; name: string; is_git: number; github_repo: string | null };
+
+const toPanel = (r: { id: string; name: string; order: number; created_at: number }): Panel => ({ id: r.id, name: r.name, order: r.order, createdAt: r.created_at });
+const toFolder = (r: FolderRow): Folder => ({ id: r.id, panelId: r.panel_id, path: r.path, name: r.name, isGit: !!r.is_git, githubRepo: r.github_repo });
+
+async function git(dir: string, args: string[]): Promise<string | null> {
+  const proc = Bun.spawn(["git", "-C", dir, ...args], { stdout: "pipe", stderr: "ignore" });
+  const out = await new Response(proc.stdout).text();
+  return (await proc.exited) === 0 ? out.trim() : null;
+}
+
+/** Is `dir` inside a git work tree, and is its origin on GitHub? */
+async function inspectFolder(dir: string): Promise<{ isGit: boolean; githubRepo: string | null }> {
+  if ((await git(dir, ["rev-parse", "--show-toplevel"])) === null) return { isGit: false, githubRepo: null };
+  const origin = await git(dir, ["remote", "get-url", "origin"]);
+  return { isGit: true, githubRepo: origin ? parseGitHubRemote(origin) : null };
+}
+
+export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
+  const getPanel = (id: string) => {
+    const row = db.query<Parameters<typeof toPanel>[0], [string]>(`SELECT * FROM panels WHERE id = ?`).get(id);
+    if (!row) throw new HttpError(404, `no panel ${id}`);
+    return toPanel(row);
+  };
+  const listFolders = (panelId: string) =>
+    db.query<FolderRow, [string]>(`SELECT * FROM folders WHERE panel_id = ? ORDER BY rowid`).all(panelId).map(toFolder);
+  const insertPanel = (name: string) => {
+    const { next } = db.query<{ next: number }, []>(`SELECT COALESCE(MAX("order") + 1, 0) AS next FROM panels`).get()!;
+    const panel: Panel = { id: crypto.randomUUID(), name, order: next, createdAt: Date.now() };
+    db.query(`INSERT INTO panels (id, name, "order", created_at) VALUES (?, ?, ?, ?)`).run(panel.id, panel.name, panel.order, panel.createdAt);
+    emit({ type: "panel.updated", panel });
+    return panel;
+  };
+  const panelCount = () => db.query<{ n: number }, []>(`SELECT COUNT(*) AS n FROM panels`).get()!.n;
+
+  return [
+    route("GET /api/panels", () => {
+      if (panelCount() === 0) insertPanel("Panel 1");
+      return db.query<Parameters<typeof toPanel>[0], []>(`SELECT * FROM panels ORDER BY "order", created_at`).all().map(toPanel);
+    }),
+
+    route("POST /api/panels", ({ body }) => {
+      if (panelCount() >= MAX_PANELS) throw new HttpError(400, `at most ${MAX_PANELS} panels`);
+      return insertPanel(body.name);
+    }, zCreatePanel),
+
+    route("PATCH /api/panels/:id", ({ params, body }) => {
+      const panel = { ...getPanel(params.id!), ...body };
+      db.query(`UPDATE panels SET name = ?, "order" = ? WHERE id = ?`).run(panel.name, panel.order, panel.id);
+      emit({ type: "panel.updated", panel });
+      return panel;
+    }, zUpdatePanel),
+
+    route("DELETE /api/panels/:id", ({ params }) => {
+      const panel = getPanel(params.id!);
+      if (panelCount() === 1) throw new HttpError(400, "the last panel can't be removed");
+      // conversations cascade with the panel; refuse so history is never lost by removing a tab
+      const { n } = db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM conversations WHERE panel_id = ?`).get(panel.id)!;
+      if (n > 0) throw new HttpError(400, `"${panel.name}" has ${n} conversation${n === 1 ? "" : "s"} in its history; removing it would erase them`);
+      db.query(`DELETE FROM panels WHERE id = ?`).run(panel.id);
+      return { ok: true as const };
+    }),
+
+    route("GET /api/panels/:id/folders", ({ params }) => listFolders(getPanel(params.id!).id)),
+
+    route("POST /api/panels/:id/folders", async ({ params, body }) => {
+      const panel = getPanel(params.id!);
+      const paths = [...new Set(body.paths.map((p) => resolve(p)))];
+      for (const path of paths) {
+        if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) throw new HttpError(400, `not a directory: ${path}`);
+      }
+      const found = await Promise.all(paths.map(inspectFolder));
+      const insert = db.query(`INSERT OR IGNORE INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES (?, ?, ?, ?, ?, ?)`);
+      db.transaction(() => paths.forEach((path, i) =>
+        insert.run(crypto.randomUUID(), panel.id, path, basename(path) || path, found[i]!.isGit ? 1 : 0, found[i]!.githubRepo)))();
+      const folders = listFolders(panel.id);
+      emit({ type: "folders.updated", panelId: panel.id, folders });
+      return folders;
+    }, zAddFolders),
+
+    route("DELETE /api/folders/:id", ({ params }) => {
+      const row = db.query<{ panel_id: string }, [string]>(`SELECT panel_id FROM folders WHERE id = ?`).get(params.id!);
+      if (!row) throw new HttpError(404, `no folder ${params.id}`);
+      const { n } = db.query<{ n: number }, [string]>(
+        `SELECT COUNT(*) AS n FROM conversation_folders cf JOIN conversations c ON c.id = cf.conv_id WHERE cf.folder_id = ? AND c.status = 'open'`,
+      ).get(params.id!)!;
+      if (n > 0) throw new HttpError(400, `folder is used by ${n} open conversation${n === 1 ? "" : "s"}; close them first`);
+      db.query(`DELETE FROM folders WHERE id = ?`).run(params.id!);
+      emit({ type: "folders.updated", panelId: row.panel_id, folders: listFolders(row.panel_id) });
+      return { ok: true as const };
+    }),
+  ];
+};
