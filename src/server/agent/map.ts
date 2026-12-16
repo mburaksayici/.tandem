@@ -1,7 +1,7 @@
 // SDK message -> AIDE plain messages (role + text), for display fallback and full-text search.
 // Pure. The raw SDK message is stored alongside (Message.raw) for rich rendering.
 import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { MessageRole } from "../../src/shared/types";
+import type { MessageRole } from "@shared/types";
 
 export interface AideText {
   role: MessageRole;

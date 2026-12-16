@@ -2,7 +2,7 @@
 
 Answers how `src/server/agent/` should use the SDK. Every claim below was observed live on SDK
 0.3.348 (it runs its own bundled CLI, 2.1.348) with `model: "haiku"` (resolves to `claude-haiku-5-5`).
-All runs together cost about $0.04. Raw messages are in `samples/` (home path redacted).
+All runs together cost about $0.04. Raw messages are in `samples/` (home path redacted). Samples 1, 2, 4 and 6 moved to `src/server/agent/fixtures/` with `map.ts`.
 
 | Script | Question | Sample |
 |---|---|---|
@@ -12,7 +12,7 @@ All runs together cost about $0.04. Raw messages are in `samples/` (home path re
 | `4-settings.ts` | Q6 settingSources, plugins, skills, CLAUDE.md, init | `samples/4-settings.json` |
 | `5-title.ts` | Q8 title + summary side query | `samples/5-title.json` |
 | `6-pending.ts` | Q2: AskUserQuestion, Stop while a permission is pending | `samples/6-pending.json` |
-| `map.ts`, `map.test.ts` | Q7 `toAideMessages` | `bun test ./spikes/agent/map.test.ts` |
+| `map.ts`, `map.test.ts` | Q7 `toAideMessages` | moved to `src/server/agent/` |
 
 Run any script with `bun spikes/agent/<file>`. **Auth:** no API key is needed. The SDK uses the machine's
 Claude Code login (`system/init.apiKeySource: "none"` means the claude.ai OAuth login).

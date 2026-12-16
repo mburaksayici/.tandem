@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { toAideMessages } from "./map";
-import folders from "./samples/1-folders-permissions.json";
-import streaming from "./samples/2-streaming.json";
-import settings from "./samples/4-settings.json";
-import pending from "./samples/6-pending.json";
+import folders from "./fixtures/1-folders-permissions.json";
+import streaming from "./fixtures/2-streaming.json";
+import settings from "./fixtures/4-settings.json";
+import pending from "./fixtures/6-pending.json";
 
 const q1 = folders.messages as any[];
 const q2 = (streaming as any[]).map((x) => x.m);
