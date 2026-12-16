@@ -269,3 +269,10 @@
 }
 .composer-send:disabled { background: var(--surface-2); color: var(--text-dim); }
 .prose [data-streamdown="code-block-header"]:has(> span:empty) { display: none; }
+
+/* ---- compact: the chat as a side column (Diff mode) ---- */
+.chat[data-compact] .chat-col { padding: var(--s4) var(--s4) var(--s5); gap: var(--s4); }
+.chat[data-compact] .chat-foot { padding: var(--s2) var(--s3) var(--s3); }
+.chat[data-compact] .chat-scroll { scrollbar-gutter: stable; }
+.chat[data-compact] .prose, .chat[data-compact] .msg-user { font-size: 16px; }
+.chat[data-compact] .perm { padding: var(--s3) var(--s4) var(--s4); }
