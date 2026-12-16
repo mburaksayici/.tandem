@@ -1,5 +1,5 @@
 // The VS Code server (VSCodium reh-web) as a child process on a unix socket. See spikes/vscode/README.md.
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { HttpError } from "../route";
@@ -29,6 +29,7 @@ export async function startVscode(opts: { dataDir: string; basePath: string; env
   const socket = join(run, "vscode.sock");
   const pidFile = join(run, "vscode.pid");
   killStale(pidFile, socket);
+  rmSync(socket, { force: true }); // a killed server leaves its socket file, and listen() then fails with EADDRINUSE
   cpSync(EXTENSION, join(dir, "extensions/aide.aide-bridge-0.1.0"), { recursive: true, force: true });
 
   // Drop VSCODE_* vars inherited from whatever launched us, else the server attaches to that editor's IPC.
