@@ -64,6 +64,7 @@
 .gh-token-row input { font-family: var(--mono); font-size: 15px; }
 .gh-token-row input:focus { outline: 0; border-color: var(--accent); }
 .gh-token-row .btn-primary { height: 44px; }
+.gh-token-body > .form-error { max-width: 640px; }
 
 /* ---- repo ---- */
 .gh-divider { margin: var(--s7) 0 var(--s3); font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
