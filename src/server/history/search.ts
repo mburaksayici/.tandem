@@ -33,16 +33,17 @@ export function searchHistory(db: Database, query: z.infer<typeof zHistoryQuery>
        WHERE 1${filters} ORDER BY c.updated_at DESC LIMIT ${LIMIT}`).all(...params)
     : db.query<{ id: string; panel_name: string; snip: string }, (string | number)[]>(
       `WITH hits AS (
-         SELECT conv_id, snippet(search_index, 2, '${OPEN}', '${CLOSE}', '…', 16) AS snip,
+         SELECT conv_id, kind, snippet(search_index, 2, '${OPEN}', '${CLOSE}', '…', 16) AS snip,
                 bm25(search_index) * (CASE kind WHEN 'conv' THEN 2.0 ELSE 1.0 END) AS rank
          FROM search_index WHERE search_index MATCH ?
-       ), best AS (
-         SELECT conv_id, snip, rank, ROW_NUMBER() OVER (PARTITION BY conv_id ORDER BY rank) AS rn FROM hits
+       ), best AS ( -- rank by the best row; show the best message row (title and summary are on screen already)
+         SELECT conv_id, snip, MIN(rank) OVER (PARTITION BY conv_id) AS top,
+                ROW_NUMBER() OVER (PARTITION BY conv_id ORDER BY kind = 'conv', rank) AS rn FROM hits
        )
        SELECT c.id, p.name AS panel_name, b.snip FROM best b
        JOIN conversations c ON c.id = b.conv_id JOIN panels p ON p.id = c.panel_id
        WHERE b.rn = 1${filters}
-       ORDER BY b.rank / (1.0 + MAX(0, ? - c.updated_at) / ${HALF_LIFE_MS}.0) LIMIT ${LIMIT}`).all(match, ...params, now);
+       ORDER BY b.top / (1.0 + MAX(0, ? - c.updated_at) / ${HALF_LIFE_MS}.0) LIMIT ${LIMIT}`).all(match, ...params, now);
 
   return rows.map((r) => ({ conversation: getConversation(db, r.id)!, panelName: r.panel_name, snippet: toSnippet(r.snip) }));
 }

@@ -43,6 +43,11 @@ test("toSnippet never lets a tag through", () => {
   expect(toSnippet("<script>\u0001x\u0002</script>")).toBe("&#60;script&#62;<mark>x</mark>&#60;/script&#62;");
 });
 
+test("the snippet comes from a message even when the title matched better", () => {
+  say(conv("terraform state split"), "moved the terraform backend to s3");
+  expect(searchHistory(db, { q: "terraform" }, NOW)[0]!.snippet).toBe("moved the <mark>terraform</mark> backend to s3");
+});
+
 test("a title hit outranks a passing mention in a long message", () => {
   say(conv("chatty"), "we talked about many things today including lots of unrelated work and then terraform briefly");
   conv("terraform state split");
