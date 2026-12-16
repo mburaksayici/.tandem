@@ -1,0 +1,11 @@
+{
+  "name": "aide-bridge",
+  "publisher": "aide",
+  "version": "0.0.1",
+  "description": "AIDE: read shadow-git snapshots (aide-snap:) and open diffs on request",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "extensionKind": ["workspace"],
+  "activationEvents": ["onStartupFinished", "onFileSystem:aide-snap"]
+}
