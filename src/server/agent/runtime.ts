@@ -17,6 +17,7 @@ import { clip, contextPreamble, generateTitle, lastAssistantText } from "./title
 export interface TurnHooks {
   beforeTurn?(conv: Conversation, turn: number): Promise<void>; // a user message is about to start `turn`
   afterTurn?(conv: Conversation, turn: number): Promise<void>; // `turn` ended (ok, interrupted or failed)
+  afterClose?(conv: Conversation): Promise<void>; // the conversation was closed; not awaited by close()
 }
 
 // shortcut: fixed 10 min; make it a setting if live CLI processes pile up or restarts feel slow
@@ -243,7 +244,9 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
       sessions.delete(convId);
     }
     if (live) move(convId, "interrupted");
-    return patch(convId, { status: "closed", closedAt: Date.now() });
+    const conv = patch(convId, { status: "closed", closedAt: Date.now() });
+    hooks.afterClose?.(conv).catch((err) => console.error(`[agent] afterClose hook failed for ${convId}:`, err));
+    return conv;
   }
 
   // the next send resumes via agentSessionId, or starts fresh with a context preamble if the transcript is gone

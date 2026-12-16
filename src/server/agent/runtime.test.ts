@@ -152,6 +152,18 @@ test("reopen resumes the old session when its transcript exists", async () => {
   expect(mainCalls[1]!.prompts).toEqual(["again"]);
 });
 
+test("close calls afterClose with the closed conversation, and a failing hook does not fail close", async () => {
+  const seen: string[] = [];
+  const rt = runtime(async function* () { yield ok("ok"); }, {
+    afterClose: async (c) => { seen.push(c.status); throw new Error("boom"); },
+  });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.state === "done");
+  expect((await rt.close(conv.id)).status).toBe("closed");
+  await until(() => seen.length === 1);
+  expect(seen).toEqual(["closed"]);
+});
+
 test("reopen without a transcript starts fresh with a context preamble", async () => {
   const rt = runtime(async function* () { yield say("README written"); yield ok("ok"); });
   const conv = await rt.create(conv0);
