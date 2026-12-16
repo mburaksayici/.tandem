@@ -19,7 +19,8 @@ function killGroup(proc: Subprocess, signal: NodeJS.Signals) {
   try {
     process.kill(-proc.pid, signal);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ESRCH") throw err; // already gone is fine
+    // already gone is fine; macOS says EPERM when only zombies are left in the group
+    if (!["ESRCH", "EPERM"].includes((err as NodeJS.ErrnoException).code ?? "")) throw err;
   }
 }
 
