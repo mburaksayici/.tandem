@@ -1,0 +1,97 @@
+/* ---- grid of app tiles ---- */
+.app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: var(--s5); }
+.app-tile { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: var(--r3); background: var(--surface); overflow: hidden; }
+.app-shot {
+  display: block;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  overflow: hidden;
+}
+.app-shot:not(:disabled) { cursor: pointer; }
+.app-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.app-shot-none { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); font-size: 16px; }
+.app-info { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4) var(--s5) var(--s4); }
+.app-top { display: flex; align-items: center; gap: var(--s3); min-width: 0; font-size: 15px; }
+.app-top h2 { margin: 0; min-width: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-run {
+  display: block;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r2);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-meta { display: flex; align-items: baseline; gap: var(--s4); min-width: 0; font-size: 15px; color: var(--text-dim); }
+.app-meta code { min-width: 0; font-family: var(--mono); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-url { flex: none; color: var(--accent); }
+.app-actions { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s2); }
+.app-actions .btn-primary { height: 40px; padding: 0 var(--s4); }
+.app-flagging { display: flex; align-items: center; gap: var(--s3); margin: 0 auto var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r2); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); font-size: 16px; }
+.spin-dot { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 900ms linear infinite; }
+
+/* ---- logs drawer ---- */
+.app-logs {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  width: min(720px, 60%);
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: -16px 0 48px rgb(0 0 0 / 0.25);
+}
+.app-logs header { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s3) var(--s3) var(--s5); border-bottom: 1px solid var(--border); }
+.app-logs h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.app-logs pre { flex: 1; min-height: 0; margin: 0; padding: var(--s4) var(--s5); overflow: auto; background: var(--bg); font-family: var(--mono); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-logs .form-error { margin: var(--s3) var(--s5); }
+
+/* ---- form ---- */
+.app-form { gap: var(--s4); }
+.app-form-note { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r2); background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--warn); font-size: 15px; }
+.field { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.field-row > .field { flex: 1; }
+.field > span { font-size: 15px; font-weight: 550; }
+.field input {
+  height: 44px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.field input:focus { outline: 0; border-color: var(--accent); }
+.field input.mono { font-family: var(--mono); font-size: 15px; }
+.field-row { display: flex; gap: var(--s3); }
+.field-row > .field-port { flex: 0 0 140px; }
+.app-form .modal-foot .dim { font-size: 14px; }
+
+/* ---- suggestion toast ---- */
+.app-toasts { position: absolute; right: var(--s5); bottom: var(--s5); z-index: 20; display: flex; flex-direction: column; gap: var(--s2); }
+.app-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  max-width: 640px;
+  padding: var(--s3) var(--s3) var(--s3) var(--s4);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: var(--r3);
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
+}
+.app-toast-icon { flex: none; color: var(--accent); }
+.app-toast-text { display: flex; flex-direction: column; font-size: 15px; }
+.app-toast-text span { color: var(--text-dim); }
+.app-toast-text code { font-size: 14px; color: var(--text); }
+.app-toast .btn-primary { flex: none; }

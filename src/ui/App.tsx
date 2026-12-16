@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AppSuggestions } from "./apps/Suggestion";
 import DiffPage from "./diff/Page";
 import { subscribe } from "./lib/api";
 import { beep, notify } from "./lib/beep";
@@ -69,6 +70,7 @@ export function App() {
           {section !== "diff" && <Page key={panels.active?.id} />}
           {diffOpened && <div className="keep-mounted" hidden={section !== "diff"}><DiffPage key={panels.active?.id} /></div>}
           <Palette />
+          <AppSuggestions />
         </PanelsContext.Provider>
       </main>
     </div>

@@ -1,5 +1,5 @@
 import type { Conversation, Folder, TurnDiff } from "@shared/types";
-import { ArrowUp, FileDiff, Minimize2, Square, X } from "lucide-react";
+import { AppWindow, ArrowUp, FileDiff, Minimize2, Square, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Streamdown } from "streamdown";
 import { StateBadge } from "../canvas/StateBadge";
@@ -106,6 +106,8 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
         <h1 className="chat-title" title={conv.title}>{conv.title || "New conversation"}</h1>
         <FolderChips folders={convFolders} />
         <span className="chat-head-fill" />
+        <button className="icon-btn" aria-label={conv.isApp ? "Show in Apps" : "Save as internal app"} title={conv.isApp ? "Show in Apps" : "Save as internal app"}
+          onClick={() => { location.hash = conv.isApp ? "#/apps" : `#/apps/flag/${conv.id}`; }}><AppWindow size={18} aria-hidden /></button>
         <button className="icon-btn" aria-label="Back to canvas" title="Back to canvas (Esc)" onClick={props.onCollapse}><Minimize2 size={18} aria-hidden /></button>
         <button className="icon-btn" aria-label="Close conversation" title="Close: moves it to History (⌘W)" onClick={props.onClose}><X size={20} aria-hidden /></button>
       </header>}

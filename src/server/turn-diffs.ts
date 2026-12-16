@@ -1,11 +1,12 @@
 import type { Conversation } from "@shared/types";
 import { agentRoutes, createAgentRuntime } from "./agent";
+import { suggestApp } from "./apps";
 import type { ServerCtx } from "./ctx";
 import type { AreaRoutes } from "./route";
 import { beforeTurnSnapshots, recordTurnDiff } from "./snapshot";
 import { logClosed } from "./timeline";
 
-/** Agent routes with shadow-git snapshots around every turn, so each turn gets a TurnDiff, and a timeline entry on close. */
+/** Agent routes with shadow-git snapshots around every turn, so each turn gets a TurnDiff, a timeline entry on close, and an internal-app suggestion when a turn started a dev server. */
 export const agentWithDiffs: AreaRoutes = (ctx: ServerCtx) => {
   const before = new Map<string, Record<string, string>>(); // `${convId}:${turn}` -> folderId -> sha
   const folders = (conv: Conversation) =>
@@ -22,6 +23,7 @@ export const agentWithDiffs: AreaRoutes = (ctx: ServerCtx) => {
         const key = `${conv.id}:${turn}`;
         const b = before.get(key);
         before.delete(key);
+        suggestApp(ctx, conv, turn);
         if (b) await recordTurnDiff(ctx, conv.id, turn, folders(conv), b);
       },
       afterClose: logClosed(ctx),
