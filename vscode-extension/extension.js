@@ -50,6 +50,13 @@ function toUri(s) {
   return uri;
 }
 
+/** AIDE writes its theme into the workspace file, but the web workbench only applies a user-level colorTheme. */
+async function followAideTheme() {
+  const cfg = vscode.workspace.getConfiguration();
+  const want = cfg.inspect("workbench.colorTheme")?.workspaceValue;
+  if (want && cfg.inspect("workbench.colorTheme")?.globalValue !== want) await cfg.update("workbench.colorTheme", want, vscode.ConfigurationTarget.Global);
+}
+
 /** Give the code the room: no Welcome tab, no chat side bar (AIDE's chat is beside the editor). */
 async function trimChrome() {
   const global = vscode.ConfigurationTarget.Global; // web builds keep user settings in browser storage; set them from here
@@ -75,6 +82,8 @@ function activate(context) {
   context.subscriptions.push(scm, group);
   const diffCommand = (f) => ({ title: "Open diff", command: "vscode.diff", arguments: [toUri(f.left), toUri(f.right), String(f.title ?? ""), { preview: false }] });
 
+  followAideTheme();
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration("workbench.colorTheme") && followAideTheme()));
   // The Welcome tab can open after we activate; try again once the workbench settles.
   trimChrome();
   setTimeout(trimChrome, 1500);

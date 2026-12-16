@@ -31,7 +31,7 @@ export function workspaceJson(folders: Pick<Folder, "path" | "name">[], theme: "
   return {
     folders: folders.map((f) => ({ path: f.path, name: f.name })),
     settings: {
-      "workbench.colorTheme": theme === "light" ? "Default Light Modern" : "Default Dark Modern", // AIDE's theme
+      "workbench.colorTheme": theme === "light" ? "Light Modern" : "Dark Modern", // AIDE's theme (VSCodium theme ids)
       "window.commandCenter": false,
       "editor.fontSize": 15,
       "editor.minimap.enabled": false,
