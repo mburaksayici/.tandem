@@ -61,7 +61,17 @@
 .field { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .field-row > .field { flex: 1; }
 .field > span { font-size: 15px; font-weight: 550; }
-.field input { flex: none; }
+.field input {
+  height: 44px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.field input:focus { outline: 0; border-color: var(--accent); }
 .field input.mono { font-family: var(--mono); font-size: 15px; }
 .field-row { display: flex; gap: var(--s3); }
 .field-row > .field-port { flex: 0 0 140px; }

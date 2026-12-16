@@ -49,7 +49,7 @@
 .gh-token-body > p:not(.form-error) { margin: 0; max-width: 760px; font-size: 16px; color: var(--text-dim); }
 .gh-token p strong { color: var(--text); font-weight: 550; }
 .gh-token-row { display: flex; gap: var(--s3); max-width: 640px; }
-.gh-token-row input, .field input, .field select {
+.gh-token-row input {
   flex: 1;
   min-width: 0;
   height: 44px;
@@ -62,7 +62,7 @@
   font-size: 16px;
 }
 .gh-token-row input { font-family: var(--mono); font-size: 15px; }
-.gh-token-row input:focus, .field input:focus, .field select:focus { outline: 0; border-color: var(--accent); }
+.gh-token-row input:focus { outline: 0; border-color: var(--accent); }
 .gh-token-row .btn-primary { height: 44px; }
 
 /* ---- repo ---- */
