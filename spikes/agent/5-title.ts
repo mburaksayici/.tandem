@@ -3,10 +3,10 @@
 import { query, type Options } from "@anthropic-ai/claude-agent-sdk";
 import { tmpdir } from "node:os";
 import { cleanEnv, MODEL, save } from "./lib";
-import { toAideMessages } from "./map";
+import { toAideMessages } from "../../src/server/agent/map";
 
 // a real conversation from the Q1 sample, flattened the way AIDE will store it
-const sample = await Bun.file(`${import.meta.dir}/samples/1-folders-permissions.json`).json();
+const sample = await Bun.file(`${import.meta.dir}/../../src/server/agent/fixtures/1-folders-permissions.json`).json();
 const transcript = sample.messages.flatMap(toAideMessages).map((m: any) => `${m.role}: ${m.text}`).join("\n").slice(0, 6000);
 
 const base: Options = {
