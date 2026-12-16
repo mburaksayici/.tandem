@@ -1,0 +1,10 @@
+node_modules/
+out/
+dist/
+refs/
+target/
+.DS_Store
+*.log
+.aide-dev/
+src-tauri/target/
+src-tauri/binaries/

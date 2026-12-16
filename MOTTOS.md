@@ -1,0 +1,130 @@
+# MOTTOS
+
+## A. In the user's own words (verbatim — never edit, only append)
+
+### 1
+```
+i ll write ide. like codeg. like infinitary. reasons: 
+
+
+people, and i, lost in chat windows. 
+
+not everyone slops. grouping is must. 
+
+managing 5-6 chat sessions, waiting for others. switching screens is slowing us. 
+
+codeg has infinite canvas. which is good. but not good in terms of creating sessions with multiple folders and grouping. 
+
+think about corporates or startup. what do they have? they have multiple repos, multiple folders. temporary works. non git folders, internal tool apps. want to review mds etc. 
+
+but still, its not only a sessions. we still inspect code if neede.d probably on corporate or bigger systems, we still be.  
+
+heres my blog. 
+
+https://mburaksayici.com/blog/2026/12/13/agentic-coding-setups-hn.html 
+
+i like codeg's infinite canvas and infinitary is also good. both not having coding native setup. 
+
+Not sure what solution should be. 
+
+but i see there s no settled ide for startups, corporates on serioues commercial big projetcs. slops, tons of ides. 
+
+research what people complaint and create an md. single md enough. create subagents for your resarch
+```
+
+### 2
+```
+- i like infinite canvas from codeg. 
+
+- agent coding communations stuff i like. 
+
+- I want people to define panels. a panel = project. within project, there may be multi repos, multi folders connected to chat. or indiiviadual per repo. or one system that reads 2 microservices+terraform folders+repos, which actually when i develop specific feature i connect to that. 
+
+- 1 panel default, 2-3 addable. 
+
+- i want full screen as much as possible always. i want texts to be big.
+
+- be able to connect multiple folders. 
+
+- i want notifiications may be a beep sound if a conversation requires me. or if work is done, another beep.
+
+- i want page for internal apps, somehow we need to flag internal apps from convo and read it and save how to run and screenshot it and keep them on a section on app. 
+
+- i want conversations to be title+ summari as a modal, when mouse is on them it should be bigger and if clicked, it should be growing with chat window. 
+
+- codegs conversation view is good.
+
+- 
+- i want non toy, professional looking, best for eyes and UX, in the age of ai swe best but minimalistic UI. 
+
+
+you can get read inspired or modify infinite amount of code from codeg obeya infinitary vscode. 
+
+- before anything starting to task, this is for you not for ide, add lots of skills on good swe principles and write lean code. 
+
+- any code change on convo, we should show diffs in short, if user clicks to diff page it should use vscode somehow, it being full screen with chat window becomes right hand side small just like cursor having small chat window, and code is bigger, we ctrl f, search, use plugings etc. also during that we want to also have a  feature showing changed files, when user clicks they go to the diff of file. 
+
+- another inportant thing is also  github ci cds, comment to prs. code review bots wrting to github. we need section for this, per repo, we should track deployments, or pr reviews, or ci cd failures. 
+
+
+- we need section for inspecting plugins of ai agents. like in claude, what do i use?ponytail context-mode etc. may be add plugin easily thru there.
+
+
+save this mottos to mottos md. create a plan in prototyping this, in which order you need. and your end goal is to prototype this shell app.
+```
+
+### 3
+```
+- your motto misses what i require you for the task . 
+
+- codeg s canvas dont directly copy of course. 
+
+- add your plan and motto that convos should be closed. all go to history to be seacrhable  later . add to the motto as well, engineers work so much they forgot. they want to retrieve, and retrieve conversation thing allow read old convos and  bring you the covnersation back if needed. because works happening 5 months ago is just a sentence in mind. 
+
+- also have a git kind of history of what being done. summary title and paragraph, timelined, for each panel, may be project, so engineers track what they do as if they are using git graph tool. not minimalistic, but canvas way again. add to your plan and motto. 
+
+- also, what i write to you, write to motto without chaging but ok to extend/add.
+```
+
+### 4
+```
+Claude Code only for now. will extend later. 
+obeya, search github . you ll see. 
+
+stack. idk, tauri seems good.
+```
+
+### 5
+```
+you can run swarm of agents to accomplish that.
+```
+
+---
+
+## B. Product mottos (extended)
+
+- People are lost in chat windows. **Grouping is a must.**
+- Switching screens slows us down. **Full screen, always. Big text.**
+- **A panel is a project**: many repos and folders, git or not, connected to the conversations that need them. One panel by default; 2–3 when you need them.
+- **The human is the bottleneck.** Beep when I'm needed. A different beep when work is done.
+- **Conversations are cards** (title + summary). Hover to grow, click to grow into the chat.
+- **Conversations get closed. Closed is not gone.** Everything goes to history and can be searched.
+- **Engineers forget.** Work from 5 months ago is one sentence in your head. Retrieval brings it back: read the old conversation, or reopen it and continue.
+- **Know what you did.** Every panel has a timeline of work, each entry a title + paragraph, drawn on a canvas like a git graph. Rich, not minimal.
+- **We still read code.** Diffs are short in the chat; clicking one opens a real VS Code full screen, with the chat small on the right and the changed files listed.
+- **CI, PR reviews, review bots and deployments are part of the work**, so they get a section per repo.
+- **Know your agent's tools.** Plugins and skills are visible and easy to add.
+- **Internal apps are first-class**: how to run them, what they look like.
+- **Professional, minimal, easy on the eyes. Not a toy.** Built for software engineering in the age of AI.
+
+## C. How I build it (mottos for the builder, human or agent)
+
+- **The best code is the code never written.** Reuse first: the platform, then installed libraries, then a few lines of our own.
+- **Inspired by codeg, Infinitary, obeya and VS Code, never a copy of them.** Learn their patterns; write our own UI.
+- **Pure core, edges do the I/O.** Logic is testable without a server, a window or a network.
+- **Validate at every trust boundary**: HTTP and WebSocket input, agent output, GitHub responses, the file system.
+- **Fail loudly.** Never swallow an error. Never lose user data. The user's folders are read-only to us; only the agent edits them.
+- **Every parser and state machine gets a small test.**
+- **Each milestone runs and is shown working** (with a screenshot) before the next one starts.
+- **Small, owned surface.** Each module owns its own directory and talks through `src/shared/` contracts.
+- **Say what you skipped.** Known limits get a `shortcut:` comment and go in the report.
