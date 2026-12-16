@@ -5,6 +5,7 @@ import type { z } from "zod";
 import type { zAnswerPermission, zCreateConversation } from "@shared/api";
 import type { Conversation, Id, MessageRole, PermissionRequest } from "@shared/types";
 import type { ServerCtx } from "../ctx";
+import { HttpError } from "../route";
 import { isInterrupt, toAideMessages } from "./map";
 import { cleanEnv, realSdk, type AgentSdk } from "./sdk";
 import { transition, type AgentEvent } from "./state";
@@ -132,9 +133,15 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
 
   async function endTurn(convId: Id, s: Session, m: SDKResultMessage) {
     await runHook("afterTurn", convId, s.turn);
+    // every result arms the idle close (also after Stop or a failure, or the CLI lingers); unregister first so a
+    // send racing the timer starts a fresh session instead of pushing into a closed inbox
+    clearTimeout(s.idleTimer);
+    s.idleTimer = setTimeout(() => {
+      if (sessions.get(convId) === s) sessions.delete(convId);
+      s.inbox.close();
+    }, IDLE_CLOSE_MS);
     if (!m.is_error) {
       move(convId, "result-ok", m.subtype === "success" ? clip(m.result, 140) : "");
-      s.idleTimer = setTimeout(() => s.inbox.close(), IDLE_CLOSE_MS);
       void summarize(convId);
     } else move(convId, isInterrupt(m) ? "interrupted" : "failed");
   }
@@ -164,7 +171,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     } finally {
       clearTimeout(s.idleTimer);
       if (sessions.get(convId) === s) sessions.delete(convId);
-      dropPending(convId);
+      if (!sessions.has(convId)) dropPending(convId); // a newer session owns any pending permissions
     }
   }
 
@@ -195,14 +202,30 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
 
   async function send(convId: Id, prompt: string) {
     const conv = mustGet(convId);
+    const live = sessions.get(convId);
+    if (live && (conv.state === "running" || conv.state === "needs-you")) {
+      // mid-turn: the CLI folds it into the current turn, so keep that turn's number, snapshot and state
+      append(convId, live.turn, "user", prompt, null);
+      clearTimeout(live.idleTimer);
+      live.inbox.push(prompt);
+      return;
+    }
+    if (!conv.folderIds.length) throw new HttpError(409, "This conversation has no connected folders left; connect one first.");
     const turn = lastTurn(db, convId) + 1;
     const earlier = listMessages(db, convId);
     append(convId, turn, "user", prompt, null); // the SDK never echoes the prompt
     if (!conv.title) patch(convId, { title: clip(prompt, 60) });
     move(convId, "send");
     await runHook("beforeTurn", convId, turn);
-    const live = sessions.get(convId);
-    const { session, resumed } = live ? { session: live, resumed: true } : startSession(mustGet(convId), turn);
+    let started: { session: Session; resumed: boolean };
+    try {
+      started = live ? { session: live, resumed: true } : startSession(mustGet(convId), turn);
+    } catch (err) {
+      append(convId, turn, "system", `Agent could not start: ${err instanceof Error ? err.message : String(err)}`, null);
+      move(convId, "failed");
+      throw err;
+    }
+    const { session, resumed } = started;
     clearTimeout(session.idleTimer);
     session.turn = turn;
     // no transcript to resume (deleted, or never started): hand the model the gist instead

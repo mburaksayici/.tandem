@@ -44,6 +44,18 @@ fn start_server(resources: &Path) -> Result<(serde_json::Value, Option<Child>), 
     Err("The AIDE server exited before it was ready.".into())
 }
 
+/// SIGTERM first so the server runs its cleanup (VS Code, running apps, agent CLIs); SIGKILL only if it hangs.
+fn stop_server(mut child: Child) {
+    let _ = Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
+    for _ in 0..30 {
+        if matches!(child.try_wait(), Ok(Some(_))) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let _ = child.kill();
+}
+
 /// macOS menu without "Close Window": Cmd+W must reach the UI (it closes a conversation), not quit AIDE.
 fn app_menu(h: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let sep = || PredefinedMenuItem::separator(h);
@@ -98,8 +110,8 @@ fn main() {
         .expect("AIDE could not start");
     app.run(|app, event| {
         if let RunEvent::Exit = event {
-            if let Some(mut child) = app.try_state::<Sidecar>().and_then(|s| s.0.lock().unwrap().take()) {
-                let _ = child.kill();
+            if let Some(child) = app.try_state::<Sidecar>().and_then(|s| s.0.lock().unwrap().take()) {
+                stop_server(child);
             }
         }
     });

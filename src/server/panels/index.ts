@@ -68,6 +68,8 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
       // conversations cascade with the panel; refuse so history is never lost by removing a tab
       const { n } = db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM conversations WHERE panel_id = ?`).get(panel.id)!;
       if (n > 0) throw new HttpError(400, `"${panel.name}" has ${n} conversation${n === 1 ? "" : "s"} in its history; removing it would erase them`);
+      const apps = db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM apps WHERE panel_id = ?`).get(panel.id)!.n;
+      if (apps > 0) throw new HttpError(400, `"${panel.name}" has ${apps} internal app${apps === 1 ? "" : "s"}; removing it would erase them`);
       db.query(`DELETE FROM panels WHERE id = ?`).run(panel.id);
       return { ok: true as const };
     }),

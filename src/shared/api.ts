@@ -28,7 +28,7 @@ export const zHistoryQuery = z.object({
   to: z.number().optional(),
 });
 export const zOpenDiff = z.object({ convId: z.string(), turn: z.number().int(), folderId: z.string(), path: z.string() });
-export const zInstallPlugin = z.object({ name: z.string().regex(/^[\w.-]+@[\w.-]+$/) });
+export const zInstallPlugin = z.object({ name: z.string().regex(/^\w[\w.-]*@\w[\w.-]*$/) });
 export const zAppManifest = z.object({
   name: z.string().min(1).max(80),
   cwd: z.string().startsWith("/"),

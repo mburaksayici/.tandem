@@ -186,3 +186,31 @@ test("server start turns live conversations idle with a note", () => {
   expect(getConversation(db, c.id)!.state).toBe("idle");
   expect(listMessages(db, c.id).map((m) => m.text)).toEqual(["Stopped by app restart"]);
 });
+
+test("a send while Claude works joins the current turn: same number, no second beforeTurn", async () => {
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  const turns: number[] = [];
+  const rt = runtime(async function* ({ text }) {
+    if (text === "add a README") await gate; // first turn still running when the second prompt arrives
+    yield ok(`did: ${text}`);
+  }, { beforeTurn: async (_c, t) => void turns.push(t) });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.state === "running");
+  await rt.send(conv.id, "also add a LICENSE");
+  release();
+  await until(() => getConversation(db, conv.id)!.state === "done");
+  expect(turns).toEqual([1]);
+  expect(listMessages(db, conv.id).filter((m) => m.role === "user").map((m) => m.turn)).toEqual([1, 1]);
+});
+
+test("send with no connected folders left is refused before any state change", async () => {
+  const rt = runtime(async function* () { yield ok("x"); });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.state === "done");
+  db.run("DELETE FROM conversation_folders WHERE conv_id = ?", [conv.id]);
+  await rt.close(conv.id);
+  await rt.reopen(conv.id);
+  await expect(rt.send(conv.id, "again")).rejects.toThrow("no connected folders");
+  expect(getConversation(db, conv.id)!.state).not.toBe("running");
+});
