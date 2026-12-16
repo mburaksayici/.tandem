@@ -1,0 +1,121 @@
+import { afterEach, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { ServerEvent } from "@shared/api";
+import type { ServerCtx } from "../ctx";
+import { openDb } from "../store/db";
+import { diffSnapshots, readSnapshotFile, recordTurnDiff, snapshots, takeSnapshot } from "./index";
+
+const tmps: string[] = [];
+afterEach(() => { for (const d of tmps.splice(0)) rmSync(d, { recursive: true, force: true }); });
+
+function setup() {
+  const root = mkdtempSync(join(tmpdir(), "aide-snap-"));
+  tmps.push(root);
+  const dir = join(root, "work");
+  mkdirSync(dir);
+  const events: ServerEvent[] = [];
+  const ctx: ServerCtx = { db: openDb(":memory:"), dataDir: join(root, "data"), emit: (e) => events.push(e) };
+  const folder = { id: "f1", path: dir };
+  const write = (p: string, data: string | Uint8Array) => { mkdirSync(join(dir, p, ".."), { recursive: true }); writeFileSync(join(dir, p), data); };
+  const text = async (sha: string, p: string) => { const b = await readSnapshotFile(ctx, "f1", sha, p); return b && new TextDecoder().decode(b); };
+  return { ctx, dir, folder, events, write, text };
+}
+
+const sh = (cwd: string, ...args: string[]) => Bun.spawnSync(["git", ...args], { cwd }).stdout.toString();
+const lines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i}`).join("\n") + "\n";
+
+test("non-git folder: diff reports added, modified, deleted, renamed and binary files", async () => {
+  const { ctx, folder, write, dir } = setup();
+  write("keep.ts", "a\nb\n");
+  write("gone.ts", "x\n");
+  write("old.ts", lines(20));
+  const before = await takeSnapshot(ctx, folder);
+
+  write("keep.ts", "a\nB\nc\n");
+  unlinkSync(join(dir, "gone.ts"));
+  renameSync(join(dir, "old.ts"), join(dir, "new.ts"));
+  write("img.png", new Uint8Array([0x89, 0x50, 0, 1, 2, 0]));
+  write("src/added.ts", "1\n2\n");
+  const after = await takeSnapshot(ctx, folder);
+
+  const files = await diffSnapshots(ctx, folder, before, after);
+  const byPath = Object.fromEntries(files.map((f) => [f.path, f]));
+  expect(byPath["keep.ts"]).toMatchObject({ status: "M", added: 2, removed: 1 });
+  expect(byPath["gone.ts"]).toMatchObject({ status: "D", removed: 1 });
+  expect(byPath["new.ts"]).toMatchObject({ status: "R", added: 0, removed: 0 });
+  expect(byPath["img.png"]).toMatchObject({ status: "A", binary: true, added: 0, removed: 0 });
+  expect(byPath["src/added.ts"]).toMatchObject({ folderId: "f1", status: "A", added: 2 });
+  expect(files).toHaveLength(5);
+});
+
+test("unchanged tree returns the same sha", async () => {
+  const { ctx, folder, write } = setup();
+  write("a.txt", "hi\n");
+  const first = await takeSnapshot(ctx, folder);
+  expect(await takeSnapshot(ctx, folder)).toBe(first);
+});
+
+test("an empty folder snapshots fine", async () => {
+  const { ctx, folder } = setup();
+  expect(await takeSnapshot(ctx, folder)).toMatch(/^[0-9a-f]{40}$/);
+});
+
+test("git folder: its .git and git status are untouched, its .gitignore is honoured", async () => {
+  const { ctx, folder, dir, write, text } = setup();
+  sh(dir, "init", "-q");
+  write(".gitignore", "secret.txt\n");
+  write("a.ts", "1\n");
+  write("secret.txt", "pw\n");
+  sh(dir, "add", "-A");
+  sh(dir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init");
+  write("a.ts", "2\n"); // an uncommitted user edit
+  const gitFiles = () => readdirSync(join(dir, ".git"), { recursive: true }).map(String).sort()
+    .map((p) => { const s = statSync(join(dir, ".git", p)); return `${p}:${s.size}:${s.mtimeMs}`; });
+  const status = () => sh(dir, "--no-optional-locks", "status", "--porcelain");
+  const [filesBefore, statusBefore] = [gitFiles(), status()];
+
+  const sha = await takeSnapshot(ctx, folder);
+
+  expect(gitFiles()).toEqual(filesBefore);
+  expect(status()).toBe(statusBefore);
+  expect(await text(sha, "a.ts")).toBe("2\n");
+  expect(await text(sha, "secret.txt")).toBeNull();
+  expect(await text(sha, ".git/HEAD")).toBeNull();
+});
+
+test("default excludes and files over 5 MB are left out", async () => {
+  const { ctx, folder, write, text } = setup();
+  write("src/a.ts", "ok\n");
+  write("node_modules/x/index.js", "dep\n");
+  write("app/dist/bundle.js", "built\n");
+  write("debug.log", "log\n");
+  write("huge.bin", new Uint8Array(5 * 1024 * 1024 + 1));
+  const sha = await takeSnapshot(ctx, folder);
+  expect(await text(sha, "src/a.ts")).toBe("ok\n");
+  for (const p of ["node_modules/x/index.js", "app/dist/bundle.js", "debug.log", "huge.bin"]) expect(await text(sha, p)).toBeNull();
+});
+
+test("concurrent snapshots of one folder are serialized", async () => {
+  const { ctx, folder, write } = setup();
+  for (let i = 0; i < 50; i++) write(`f${i}.txt`, `${i}\n`);
+  const shas = await Promise.all(Array.from({ length: 6 }, () => takeSnapshot(ctx, folder)));
+  expect(new Set(shas).size).toBe(1);
+});
+
+test("recordTurnDiff stores, emits and serves the turn's diff", async () => {
+  const { ctx, folder, write, events } = setup();
+  ctx.db.run("INSERT INTO panels (id, name, \"order\", created_at) VALUES ('p', 'P', 0, 0)");
+  ctx.db.run("INSERT INTO conversations (id, panel_id, created_at, updated_at) VALUES ('c', 'p', 0, 0)");
+  write("a.ts", "1\n");
+  const before = { f1: await takeSnapshot(ctx, folder) };
+  write("a.ts", "2\n");
+
+  const diff = await recordTurnDiff(ctx, "c", 1, [folder], before);
+
+  expect(diff.files).toEqual([{ folderId: "f1", path: "a.ts", status: "M", added: 1, removed: 1, binary: false }]);
+  expect(events).toEqual([{ type: "turn.diff", diff }]);
+  const handler = snapshots(ctx)[0]!.handler;
+  expect(await handler({ params: { id: "c" }, body: undefined as never, url: new URL("http://x") })).toEqual([diff]);
+});
