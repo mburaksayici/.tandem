@@ -1,0 +1,37 @@
+// Pure helpers for the Tasks page: filter, group, sort, due dates.
+import type { Task, TaskCategory, TrackerKind } from "@shared/types";
+
+export interface Filter { query: string; tracker: TrackerKind | "all"; account: string | "all"; category: TaskCategory | "open" }
+
+export const accountKey = (t: { kind: TrackerKind; host: string }) => `${t.kind}:${t.host}`;
+
+export function filterTasks(tasks: Task[], f: Filter): Task[] {
+  const q = f.query.trim().toLowerCase();
+  return tasks.filter((t) =>
+    (f.account === "all" || accountKey(t) === f.account) && (f.tracker === "all" || t.kind === f.tracker) &&
+    (f.category === "open" ? t.category !== "done" : t.category === f.category) &&
+    (!q || [t.key, t.title, t.project, t.status, t.assignee].some((s) => s?.toLowerCase().includes(q))));
+}
+
+const ORDER: TaskCategory[] = ["doing", "todo", "done"];
+
+/** Doing first, then todo; inside a group the earliest due date first (undated last), then the most recently updated. */
+export function groupTasks(tasks: Task[]): { category: TaskCategory; tasks: Task[] }[] {
+  const due = (t: Task) => t.due ?? Infinity;
+  return ORDER.map((category) => ({ category, tasks: tasks.filter((t) => t.category === category).sort((a, b) => due(a) - due(b) || b.updatedAt - a.updatedAt) }))
+    .filter((g) => g.tasks.length);
+}
+
+const DAY = 86_400_000;
+
+/** "Overdue 3d", "Today", "Tomorrow", "Mar 4"; due dates are UTC midnight, so compare against today's UTC midnight. */
+export function dueLabel(due: number, now = Date.now()): { text: string; overdue: boolean } {
+  const days = Math.round((due - Math.floor(now / DAY) * DAY) / DAY);
+  if (days < 0) return { text: `Overdue ${-days}d`, overdue: true };
+  if (days === 0) return { text: "Today", overdue: false };
+  if (days === 1) return { text: "Tomorrow", overdue: false };
+  return { text: new Date(due).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" }), overdue: false };
+}
+
+/** The prompt that hands a task to the agent. */
+export const taskPrompt = (t: Task) => `Work on this task from ${t.kind}:\n\n${t.key}: ${t.title}\nStatus: ${t.status}${t.project ? `\nProject: ${t.project}` : ""}\n${t.url}`;

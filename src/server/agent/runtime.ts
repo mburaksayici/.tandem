@@ -1,16 +1,17 @@
 // Agent runtime: one long-lived streaming Claude Code query per active conversation, fed by an inbox,
 // always resumed from the stored session id. Design and gotchas: spikes/agent/README.md.
-import type { CanUseTool, Options, PermissionResult, Query, SDKResultMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { CanUseTool, Options, PermissionResult, SDKResultMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { z } from "zod";
-import type { zAnswerPermission, zCreateConversation } from "@shared/api";
-import type { Conversation, Id, MessageRole, PermissionRequest } from "@shared/types";
+import type { zAnswerPermission, zCreateConversation, zImage } from "@shared/api";
+import type { Conversation, Id, MessageRole, PermissionMode, PermissionRequest } from "@shared/types";
 import type { ServerCtx } from "../ctx";
 import { HttpError } from "../route";
+import { acpSdk } from "./acp";
 import { isInterrupt, toAideMessages } from "./map";
-import { cleanEnv, realSdk, type AgentSdk } from "./sdk";
+import { cleanEnv, realSdk, type AgentQuery, type AgentSdk } from "./sdk";
 import { transition, type AgentEvent } from "./state";
 import {
-  getConversation, insertConversation, insertMessage, lastTurn, listMessages, liveConversationIds, panelFolders,
+  copyMessages, deleteConversation, getConversation, insertConversation, insertMessage, lastTurn, listMessages, liveConversationIds, panelFolders,
   updateConversation, type ConversationPatch,
 } from "./store";
 import { clip, contextPreamble, generateTitle, lastAssistantText } from "./title";
@@ -31,8 +32,8 @@ function createInbox() {
   let wake: (() => void) | null = null;
   let closed = false;
   return {
-    push(text: string) {
-      queue.push({ type: "user", message: { role: "user", content: text }, parent_tool_use_id: null });
+    push(content: SDKUserMessage["message"]["content"], uuid?: string) {
+      queue.push({ type: "user", message: { role: "user", content }, parent_tool_use_id: null, ...(uuid && { uuid: uuid as `${string}-${string}-${string}-${string}-${string}` }) });
       wake?.();
     },
     close() { closed = true; wake?.(); },
@@ -47,7 +48,10 @@ function createInbox() {
   };
 }
 
-interface Session { q: Query; inbox: ReturnType<typeof createInbox>; turn: number; idleTimer?: ReturnType<typeof setTimeout> }
+/** Forks wait here until their first session starts: they resume the parent's transcript under a new session id. */
+const forkPending = new Set<string>();
+
+interface Session { q: AgentQuery; inbox: ReturnType<typeof createInbox>; turn: number; billed?: { cost: number; tokens: number }; idleTimer?: ReturnType<typeof setTimeout> }
 interface Pending { req: PermissionRequest; resolve(r: PermissionResult): void }
 
 export type AgentRuntime = ReturnType<typeof createAgentRuntime>;
@@ -56,6 +60,8 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
   const { db, emit } = ctx;
   const hooks = opts.hooks ?? {};
   const sdk = opts.sdk ?? realSdk;
+  // Claude goes through the Agent SDK (or the test fake); every other agent speaks ACP
+  const sdkFor = (kind: Conversation["agent"]): AgentSdk => (kind === "claude" ? sdk : acpSdk(kind));
   const sessions = new Map<Id, Session>();
   const pending = new Map<Id, Pending>(); // shortcut: in memory only; a restart drops them, like the CLI does
 
@@ -133,6 +139,12 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
 
   async function endTurn(convId: Id, s: Session, m: SDKResultMessage) {
     await runHook("afterTurn", convId, s.turn);
+    // the result's totals cover the whole live session, so add only what is new since the last one
+    const total = { cost: m.total_cost_usd ?? 0, tokens: (m.usage?.input_tokens ?? 0) + (m.usage?.output_tokens ?? 0) };
+    const was = s.billed ?? { cost: 0, tokens: 0 };
+    s.billed = total;
+    const conv = mustGet(convId);
+    patch(convId, { costUsd: conv.costUsd + Math.max(0, total.cost - was.cost), tokens: conv.tokens + Math.max(0, total.tokens - was.tokens) });
     // every result arms the idle close (also after Stop or a failure, or the CLI lingers); unregister first so a
     // send racing the timer starts a fresh session instead of pushing into a closed inbox
     clearTimeout(s.idleTimer);
@@ -177,44 +189,53 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
 
   function startSession(conv: Conversation, turn: number): { session: Session; resumed: boolean } {
     const folders = panelFolders(db, conv.panelId, conv.folderIds);
-    const resume = conv.agentSessionId && sdk.sessionExists(conv.agentSessionId) ? conv.agentSessionId : null;
+    const resume = conv.agentSessionId && sdkFor(conv.agent).sessionExists(conv.agentSessionId) ? conv.agentSessionId : null;
     if (conv.agentSessionId && !resume) patch(conv.id, { agentSessionId: null });
     const inbox = createInbox();
     const options: Options = {
       cwd: folders[0]!.path,
       additionalDirectories: folders.slice(1).map((f) => f.path),
       ...(resume && { resume }),
-      // unset = the user's Claude Code default model; AIDE_AGENT_MODEL pins one (smoke runs use haiku)
-      ...(process.env.AIDE_AGENT_MODEL && { model: process.env.AIDE_AGENT_MODEL }),
+      ...(resume && forkPending.delete(conv.id) && { forkSession: true }),
+      ...(conv.effort && { effort: conv.effort }),
+      ...(!conv.thinking && { thinking: { type: "disabled" as const } }),
+      // unset = the agent's own default model; AIDE_AGENT_MODEL pins one (smoke runs use haiku)
+      ...((conv.model ?? process.env.AIDE_AGENT_MODEL) && { model: (conv.model ?? process.env.AIDE_AGENT_MODEL)! }),
       systemPrompt: { type: "preset", preset: "claude_code" },
       settingSources: ["user", "project", "local"], // the user's plugins, skills, hooks and CLAUDE.md, like the CLI
-      permissionMode: "default",
+      permissionMode: conv.permissionMode,
+      ...(conv.permissionMode === "bypassPermissions" && { allowDangerouslySkipPermissions: true }),
       canUseTool: canUseTool(conv.id),
       includePartialMessages: true,
       env: cleanEnv(),
       stderr: (line) => console.error(`[agent ${conv.id}] ${line}`),
     };
-    const session: Session = { q: sdk.query({ prompt: inbox, options }), inbox, turn };
+    const session: Session = { q: sdkFor(conv.agent).query({ prompt: inbox, options }), inbox, turn };
     sessions.set(conv.id, session);
     consume(conv.id, session).catch((err) => console.error(`[agent] consume loop for ${conv.id} crashed:`, err));
     return { session, resumed: !!resume };
   }
 
-  async function send(convId: Id, prompt: string) {
+  async function send(convId: Id, prompt: string, images: z.infer<typeof zImage>[] = []) {
     const conv = mustGet(convId);
     const live = sessions.get(convId);
+    const pics = images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.mediaType, data: i.data } }));
+    const content = (text: string) => (pics.length ? [...pics, ...(text.trim() ? [{ type: "text" as const, text }] : [])] : text);
+    // images stay in the agent's transcript only: we keep the uuid we send them under, and image() reads them back
+    const uuid = pics.length ? crypto.randomUUID() : undefined;
+    const raw = uuid ? { type: "user", uuid, message: { role: "user", content: [...images.map((i) => ({ type: "image", source: { type: "transcript", media_type: i.mediaType } })), ...(prompt.trim() ? [{ type: "text", text: prompt }] : [])] } } : null;
     if (live && (conv.state === "running" || conv.state === "needs-you")) {
       // mid-turn: the CLI folds it into the current turn, so keep that turn's number, snapshot and state
-      append(convId, live.turn, "user", prompt, null);
+      append(convId, live.turn, "user", prompt, raw);
       clearTimeout(live.idleTimer);
-      live.inbox.push(prompt);
+      live.inbox.push(content(prompt), uuid);
       return;
     }
     if (!conv.folderIds.length) throw new HttpError(409, "This conversation has no connected folders left; connect one first.");
     const turn = lastTurn(db, convId) + 1;
     const earlier = listMessages(db, convId);
-    append(convId, turn, "user", prompt, null); // the SDK never echoes the prompt
-    if (!conv.title) patch(convId, { title: clip(prompt, 60) });
+    append(convId, turn, "user", prompt, raw); // the SDK never echoes the prompt
+    if (!conv.title) patch(convId, { title: clip(prompt || "Image", 60) });
     move(convId, "send");
     await runHook("beforeTurn", convId, turn);
     let started: { session: Session; resumed: boolean };
@@ -229,7 +250,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     clearTimeout(session.idleTimer);
     session.turn = turn;
     // no transcript to resume (deleted, or never started): hand the model the gist instead
-    session.inbox.push(!resumed && turn > 1 ? `${contextPreamble(conv, earlier)}\n\n${prompt}` : prompt);
+    session.inbox.push(content(!resumed && turn > 1 ? `${contextPreamble(conv, earlier)}\n\n${prompt}` : prompt), uuid);
   }
 
   async function summarize(convId: Id) {
@@ -245,12 +266,54 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
 
   async function create(body: z.infer<typeof zCreateConversation>) {
     const conv = insertConversation(db, {
-      panelId: body.panelId, agent: "claude", agentSessionId: null, title: clip(body.prompt, 60), summary: "", state: "idle",
+      panelId: body.panelId, agent: body.agent ?? "claude", model: body.model ?? null, permissionMode: body.permissionMode ?? "acceptEdits", effort: body.effort ?? null, thinking: body.thinking ?? true, agentSessionId: null, title: clip(body.prompt, 60), summary: "", state: "idle",
       status: "open", folderIds: body.folderIds, x: body.x, y: body.y, isApp: false, closedAt: null,
     });
     emit({ type: "conversation.updated", conversation: conv });
     await send(conv.id, body.prompt);
     return mustGet(conv.id);
+  }
+
+  /** Branch from the current turn: a new card on the canvas that continues the same transcript, and optionally sends its first message. */
+  async function fork(convId: Id, prompt?: string) {
+    const from = mustGet(convId);
+    const copy = insertConversation(db, {
+      panelId: from.panelId, agent: from.agent, model: from.model, permissionMode: from.permissionMode, effort: from.effort, thinking: from.thinking,
+      agentSessionId: from.agentSessionId, title: `Fork of ${from.title}`, summary: from.summary, state: "idle", status: "open",
+      folderIds: from.folderIds, x: from.x + 48, y: from.y + 48, isApp: false, closedAt: null,
+    });
+    copyMessages(db, from.id, copy.id);
+    if (from.agentSessionId) forkPending.add(copy.id);
+    emit({ type: "conversation.updated", conversation: copy });
+    if (prompt) await send(copy.id, prompt);
+    return mustGet(copy.id);
+  }
+
+  /** An image the user sent, read back from the agent's transcript; only uuids of this conversation's own messages. */
+  async function image(convId: Id, uuid: string, n: number) {
+    const conv = mustGet(convId);
+    if (!listMessages(db, convId).some((m) => (m.raw as { uuid?: string } | null)?.uuid === uuid)) throw new HttpError(404, "no such message");
+    const img = await sdkFor(conv.agent).userImage(uuid, n, conv.agentSessionId);
+    if (!img) throw new HttpError(404, "the image is no longer in the agent's history");
+    return img;
+  }
+
+  /** The user picked another model: a live session switches now, a stopped one picks it up at its next start. */
+  async function setModel(convId: Id, model: string | null) {
+    await sessions.get(convId)?.q.setModel?.(model ?? undefined);
+  }
+
+  /** The user picked another permission mode: a live session switches now, a stopped one starts with it. */
+  async function setPermissionMode(convId: Id, mode: PermissionMode) {
+    await sessions.get(convId)?.q.setPermissionMode?.(mode);
+  }
+
+  /** Folders changed: an idle session still has the old cwd, so end it; the next send resumes in the new folders. A running turn keeps them until it ends. */
+  function refresh(convId: Id) {
+    const s = sessions.get(convId);
+    if (!s || ["running", "needs-you"].includes(mustGet(convId).state)) return;
+    sessions.delete(convId);
+    s.inbox.close();
   }
 
   async function interrupt(convId: Id) {
@@ -272,6 +335,11 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     return conv;
   }
 
+  async function remove(convId: Id) {
+    if (sessions.has(convId)) await close(convId);
+    deleteConversation(db, convId);
+  }
+
   // the next send resumes via agentSessionId, or starts fresh with a context preamble if the transcript is gone
   const reopen = (convId: Id) => patch(convId, { status: "open", closedAt: null });
 
@@ -281,5 +349,5 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     move(id, "app-start");
   }
 
-  return { create, send, answer, interrupt, close, reopen, pending: (convId: Id) => pendingFor(convId).map((p) => p.req) };
+  return { create, fork, send, image, answer, interrupt, setModel, setPermissionMode, refresh, close, reopen, remove, pending: (convId: Id) => pendingFor(convId).map((p) => p.req) };
 }

@@ -1,6 +1,7 @@
 import type { Folder } from "@shared/types";
-import { Folder as FolderIcon, FolderGit2, FolderPlus, GitBranch, X } from "lucide-react";
+import { Folder as FolderIcon, FolderGit2, FolderPlus, X } from "lucide-react";
 import { useState } from "react";
+import { ForgeIcon } from "../repos/ForgeIcon";
 import { usePanelsContext } from "./usePanels";
 
 const isTauri = "__TAURI_INTERNALS__" in window;
@@ -66,7 +67,7 @@ export function FolderDrawer({ onClose }: { onClose: () => void }) {
               <span className="folder-path" title={f.path}>{f.path}</span>
               <span className="folder-badges">
                 <span className="badge">{f.isGit ? "git" : "folder"}</span>
-                {f.githubRepo && <span className="badge"><GitBranch size={12} aria-hidden />{f.githubRepo}</span>}
+                {f.remote && <span className="badge" title={f.remote.host}><ForgeIcon forge={f.remote.forge} size={12} />{f.remote.repo}</span>}
               </span>
             </div>
             <button className="icon-btn" aria-label={`Disconnect ${f.name}`} title="Disconnect (files stay on disk)"

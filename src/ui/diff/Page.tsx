@@ -1,5 +1,5 @@
-import type { ChangedFile, Folder, TurnDiff } from "@shared/types";
-import { FileDiff, PanelRightClose, PanelRightOpen } from "lucide-react";
+import type { ChangedFile, Conversation, Folder, TurnDiff } from "@shared/types";
+import { FileDiff, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useConversations } from "../canvas/useConversations";
 import { ChatView } from "../chat/ChatView";
@@ -71,7 +71,7 @@ function FileRow(props: { file: ChangedFile; selected: boolean; onOpen: () => vo
   );
 }
 
-function ChangedFiles(props: { diff: TurnDiff; turns: TurnDiff[]; folders: Folder[]; selected: string | null; onOpen: (f: ChangedFile) => void; onTurn: (turn: number) => void }) {
+function ChangedFiles(props: { convs: Conversation[]; diff: TurnDiff; turns: TurnDiff[]; folders: Folder[]; selected: string | null; onOpen: (f: ChangedFile) => void; onTurn: (turn: number) => void }) {
   const folderIds = [...new Set(props.diff.files.map((f) => f.folderId))];
   // ↑/↓ walk the list; Enter/Space open (they are buttons)
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -83,6 +83,12 @@ function ChangedFiles(props: { diff: TurnDiff; turns: TurnDiff[]; folders: Folde
   };
   return (
     <nav className="diff-files" aria-label="Changed files" onKeyDown={onKeyDown}>
+      <label className="diff-turn">
+        <span>Chat</span>
+        <select value={props.diff.convId} onChange={(e) => { location.hash = `#/diff/${encodeURIComponent(e.target.value)}`; }}>
+          {props.convs.map((c) => <option key={c.id} value={c.id}>{c.title || "New conversation"}</option>)}
+        </select>
+      </label>
       <label className="diff-turn">
         <span>Turn</span>
         <select value={props.diff.turn} onChange={(e) => props.onTurn(Number(e.target.value))}>
@@ -171,7 +177,7 @@ export default function DiffPage() {
   const status = vscode.error ?? openError ?? (phase === "starting" ? "Starting VS Code…" : phase === "connecting" ? "Opening the diff…" : null);
   return (
     <div className="diff" data-chat={chatOpen || undefined}>
-      <ChangedFiles diff={diff} turns={turns} folders={folders} selected={selected}
+      <ChangedFiles convs={convs} diff={diff} turns={turns} folders={folders} selected={selected}
         onOpen={(f) => void open(diff, f)} onTurn={(t) => { location.hash = diffHash(diff.convId, t); }} />
 
       <div className="diff-code">
@@ -191,6 +197,7 @@ export default function DiffPage() {
         <aside className="diff-chat" aria-label="Conversation">
           <header className="diff-chat-head">
             <h1 title={conv?.title}>{conv?.title || "Conversation"}</h1>
+            {conv && <button className="icon-btn" aria-label="Open conversation" title="Open this conversation full screen" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /></button>}
             <button className="icon-btn" aria-label="Hide chat" title="Hide chat (⇧⌘L)" onClick={() => setChatOpen(false)}><PanelRightClose size={18} aria-hidden /></button>
           </header>
           {conv ? <ChatView conv={conv} folders={folders} compact /> : <p className="diff-chat-none">This conversation is closed or on another panel. Reopen it from History to keep chatting.</p>}

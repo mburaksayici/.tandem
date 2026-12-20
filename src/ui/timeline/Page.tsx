@@ -183,7 +183,7 @@ export default function TimelinePage() {
             return (
               <div key={l.id} className="tl-head" style={{ top: l.top - view.y, height: l.height, ["--lane" as string]: laneColor(laneIds, l.id) }}>
                 <span className="tl-head-name" title={f?.path}><Icon size={18} aria-hidden />{l.id === OTHER_LANE ? "Removed folders" : f?.name}</span>
-                <span className="tl-head-kind">{f?.githubRepo ?? (f?.isGit ? "git" : "folder")}</span>
+                <span className="tl-head-kind">{f?.remote?.repo ?? (f?.isGit ? "git" : "folder")}</span>
                 <span className="tl-head-stats">
                   {count(stats.length, "entry", "entries")} · {count(stats.reduce((n, p) => n + p.entry.commits.filter((c) => c.folderId === l.id).length, 0), "commit")}
                 </span>

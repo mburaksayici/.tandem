@@ -7,6 +7,7 @@ export default defineConfig({
   root: ".",
   resolve: { alias: { "@shared": fileURLToPath(new URL("./src/shared", import.meta.url)) } },
   server: { port: 5173, strictPort: true },
+  optimizeDeps: { entries: ["index.html"] }, // never crawl refs/ or spikes/
   build: { outDir: "dist" },
   clearScreen: false,
 });

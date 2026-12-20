@@ -1,4 +1,4 @@
-import type { Conversation } from "@shared/types";
+import type { AgentKind, Conversation, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { FolderGit2, LayoutGrid, Plus } from "lucide-react";
@@ -9,38 +9,29 @@ import { FolderDrawer } from "../panels/Folders";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "./canvas.css";
-import { Card, CARD_W, type CardNode } from "./Card";
+import { Card, CARD_W, OPEN_H, OPEN_W, type CardNode } from "./Card";
 import { NewConversation } from "./NewConversation";
+import { MicButton } from "../chat/Dictation";
+import { getSettings } from "../settings/store";
 import { useConversations } from "./useConversations";
 
 const nodeTypes = { conv: Card };
 const GROW_MS = 200;
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** clip-path inset that shows only `from` inside `box`: the chat starts as the card and opens up to full size. */
-const insetOf = (from: DOMRect, box: DOMRect) =>
-  `inset(${from.top - box.top}px ${box.right - from.right}px ${box.bottom - from.bottom}px ${from.left - box.left}px round 12px)`;
-
-const cardRect = (root: HTMLElement | null, id: string) =>
-  root?.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect() ?? null;
-
-/** The near-full-screen chat window that grows out of its card and shrinks back into it. */
-function Expanded(props: { from: DOMRect | null; closing: DOMRect | null | false; onClosed: () => void; children: React.ReactNode }) {
+/** The near-full-screen chat window: fades and scales in, and back out when `closing`. */
+function Expanded(props: { closing: boolean; onClosed: () => void; fill?: boolean; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  const grow = (from: DOMRect | null, reverse: boolean) => {
-    const el = box.current!;
+  const grow = (reverse: boolean) => {
     if (reducedMotion()) return Promise.resolve();
-    const to = el.getBoundingClientRect();
-    const frames: Keyframe[] = from
-      ? [{ clipPath: insetOf(from, to) }, { clipPath: "inset(0px 0px 0px 0px round 12px)" }]
-      : [{ opacity: 0, transform: "scale(0.98)" }, { opacity: 1, transform: "none" }];
-    return el.animate(reverse ? frames.reverse() : frames, { duration: GROW_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" }).finished;
+    const frames: Keyframe[] = [{ opacity: 0, transform: "scale(0.98)" }, { opacity: 1, transform: "none" }];
+    return box.current!.animate(reverse ? frames.reverse() : frames, { duration: GROW_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" }).finished;
   };
-  useLayoutEffect(() => { void grow(props.from, false); }, []);
+  useLayoutEffect(() => { void grow(false); }, []);
   useEffect(() => {
-    if (props.closing !== false) grow(props.closing, true).then(props.onClosed, props.onClosed);
+    if (props.closing) grow(true).then(props.onClosed, props.onClosed);
   }, [props.closing]);
-  return <div className="expanded" data-closing={props.closing !== false || undefined}><div className="expanded-box" ref={box}>{props.children}</div></div>;
+  return <div className="expanded" data-closing={props.closing || undefined} data-fill={props.fill || undefined}><div className="expanded-box" ref={box}>{props.children}</div></div>;
 }
 
 function Canvas() {
@@ -50,8 +41,9 @@ function Canvas() {
   const initialized = useNodesInitialized();
   const wrap = useRef<HTMLDivElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<CardNode>([]);
-  const [open, setOpen] = useState<{ id: string; from: DOMRect | null; closing: DOMRect | null | false } | null>(null);
+  const [open, setOpen] = useState<{ id: string; full: boolean; closing: boolean } | null>(null);
   const [composerAt, setComposerAt] = useState<{ x: number; y: number } | null>(null);
+  const [spoken, setSpoken] = useState(""); // what the canvas mic heard: the first prompt of the next conversation
   const [drawer, setDrawer] = useState(false);
   const fittedFor = useRef<string | null>(null);
 
@@ -63,15 +55,32 @@ function Canvas() {
     setOpen((o) => (o?.id === id ? null : o));
   }, []);
 
+  const expand = useCallback(() => setOpen((o) => o && { ...o, full: true, closing: false }), []);
+  // full screen shrinks back to the card; the open card shrinks back to a plain card
+  const collapse = useCallback(() => setOpen((o) => o && (o.full ? { ...o, closing: true } : null)), []);
+  const inCard = open && !open.full ? open.id : null; // full screen draws the chat itself; one ChatView per conversation
+
   // conversations -> nodes, keeping xyflow's own bookkeeping (measured size, dragging) on existing nodes
   useEffect(() => {
     setNodes((prev) => convs.map((conv) => {
       const old = prev.find((n) => n.id === conv.id);
       const convFolders = conv.folderIds.flatMap((id) => folders.filter((f) => f.id === id));
-      const data = { conv, folders: convFolders, onClose: close };
-      return old ? { ...old, position: old.dragging ? old.position : { x: conv.x, y: conv.y }, data } : { id: conv.id, type: "conv" as const, position: { x: conv.x, y: conv.y }, data };
+      const isOpen = conv.id === inCard;
+      const data = { conv, folders: convFolders, panelFolders: folders, open: isOpen, onClose: close, onExpand: expand, onCollapse: collapse };
+      const extra = { draggable: !isOpen, zIndex: isOpen ? 1000 : 0 };
+      return old ? { ...old, ...extra, position: old.dragging ? old.position : { x: conv.x, y: conv.y }, data }
+        : { id: conv.id, type: "conv" as const, position: { x: conv.x, y: conv.y }, data, ...extra };
     }));
-  }, [convs, folders, close]);
+  }, [convs, folders, close, inCard]);
+
+  // the grown card must fit and be readable: centre on it, at 100% zoom unless the window is too small
+  useEffect(() => {
+    const conv = inCard && convs.find((c) => c.id === inCard);
+    if (!conv) return;
+    const r = wrap.current!.getBoundingClientRect();
+    const zoom = Math.min(1, r.width / (OPEN_W + 80), r.height / (OPEN_H + 80));
+    void flow.setCenter(conv.x + CARD_W / 2, conv.y + OPEN_H / 2, { zoom, duration: reducedMotion() ? 0 : GROW_MS });
+  }, [inCard]);
 
   useEffect(() => {
     if (!initialized || !active || fittedFor.current === active.id) return;
@@ -79,14 +88,21 @@ function Canvas() {
     void flow.fitView({ padding: 0.2, maxZoom: 1 });
   }, [initialized, active?.id]);
 
+  // re-fit when the window is resized so cards are never cut off at the edge
+  useEffect(() => {
+    let first = true;
+    const ro = new ResizeObserver(() => { if (first) first = false; else void flow.fitView({ padding: 0.2, maxZoom: 1 }); });
+    ro.observe(wrap.current!);
+    return () => ro.disconnect();
+  }, [flow]);
+
   const onDragStop = (_: unknown, node: CardNode) => {
     const { x, y } = node.position;
     setConvs((prev) => prev.map((c) => (c.id === node.id ? { ...c, x, y } : c)));
     api("PATCH /api/conversations/:id", { params: { id: node.id }, body: { x, y } }).catch((err: Error) => setError(err.message));
   };
 
-  const openChat = (id: string) => setOpen({ id, from: cardRect(wrap.current, id), closing: false });
-  const collapse = () => setOpen((o) => o && o.closing === false ? { ...o, closing: cardRect(wrap.current, o.id) } : o);
+  const openChat = (id: string) => setOpen((o) => (o?.id === id ? o : { id, full: o?.full ?? false, closing: false }));
 
   const newAt = (clientX?: number, clientY?: number) => {
     const r = wrap.current!.getBoundingClientRect();
@@ -94,17 +110,18 @@ function Canvas() {
     setComposerAt({ x: Math.round(p.x - CARD_W / 2), y: Math.round(p.y - 60) });
   };
 
-  const create = async (folderIds: string[], prompt: string) => {
-    const conv: Conversation = await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, ...composerAt! } });
+  const create = async (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode) => {
+    const conv: Conversation = await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, agent, model, permissionMode, ...composerAt! } });
     setConvs((prev) => (prev.some((c) => c.id === conv.id) ? prev : [...prev, conv]));
     setComposerAt(null);
+    setOpen({ id: conv.id, full: true, closing: false }); // straight into the chat, as if the user had pressed Enter there
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey && e.key.toLowerCase() === "n") { e.preventDefault(); newAt(); }
       if (open && e.metaKey && e.key.toLowerCase() === "w") { e.preventDefault(); close(open.id); }
-      if (open && e.key === "Escape" && !composerAt) { e.preventDefault(); collapse(); }
+      if (open && !open.closing && e.key === "Escape" && !composerAt) { e.preventDefault(); collapse(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -135,6 +152,7 @@ function Canvas() {
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
         onNodeClick={(_, node) => openChat(node.id)}
+        onPaneClick={() => inCard && collapse()}
         onNodeDragStop={onDragStop}
         zoomOnDoubleClick={false}
         minZoom={0.25}
@@ -179,15 +197,24 @@ function Canvas() {
         </div>
       )}
 
-      {open && openConv && (
-        <Expanded key={open.id} from={open.from} closing={open.closing} onClosed={() => setOpen(null)}>
+      {open?.full && openConv && (
+        <Expanded key={open.id} closing={open.closing} onClosed={() => setOpen((o) => o && { ...o, full: false, closing: false })}>
           <ChatView conv={openConv} folders={folders} onCollapse={collapse} onClose={() => close(openConv.id)} />
         </Expanded>
       )}
 
+      {!composerAt && !open?.full && (
+        <div className="canvas-voice">
+          <MicButton agent={getSettings().defaultAgent} onError={setError} onText={(update) => { setSpoken(update("")); newAt(); }} />
+          <span className="canvas-voice-hint">Hold to talk · starts a new conversation</span>
+        </div>
+      )}
+
       {composerAt && (
-        <NewConversation folders={folders} onCreate={create} onCancel={() => setComposerAt(null)}
-          onConnectFolders={() => { setComposerAt(null); setDrawer(true); }} />
+        <Expanded closing={false} onClosed={() => undefined} fill>
+          <NewConversation initialPrompt={spoken} folders={folders} onCreate={create} onCancel={() => setComposerAt(null)}
+            onConnectFolders={() => { setComposerAt(null); setDrawer(true); }} />
+        </Expanded>
       )}
     </div>
   );

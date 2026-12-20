@@ -23,10 +23,12 @@ let events: ServerEvent[];
 let mainCalls: { options: Options; prompts: string[] }[];
 let title: { title: string; summary: string } | null;
 let transcriptExists: boolean;
+let sentUuids: Set<string>;
 
 function sdk(turn: Turn): AgentSdk {
   return {
     sessionExists: () => transcriptExists,
+    userImage: async (uuid, n) => (sentUuids.has(uuid) && n === 0 ? { mediaType: "image/png", bytes: Buffer.from([1]) } : null),
     query: (({ prompt, options }: { prompt: any; options: Options }) => {
       if (typeof prompt === "string") return (async function* () { yield { type: "result", subtype: "success", is_error: false, structured_output: title }; })();
       const call = { options, prompts: [] as string[] };
@@ -35,6 +37,7 @@ function sdk(turn: Turn): AgentSdk {
       const gen = (async function* () {
         for await (const u of prompt) {
           call.prompts.push(u.message.content);
+          if (u.uuid) sentUuids.add(u.uuid);
           yield init;
           yield* turn({ text: u.message.content, options, aborted: new Promise<void>((r) => (abort = r)) });
         }
@@ -55,11 +58,12 @@ const conv0 = { panelId: "p1", folderIds: ["fa", "fb"], prompt: "add a README", 
 beforeEach(() => {
   db = openDb(":memory:");
   db.run("INSERT INTO panels VALUES ('p1', 'one', 0, 0)");
-  db.run("INSERT INTO folders VALUES ('fa', 'p1', '/a', 'a', 0, NULL), ('fb', 'p1', '/b', 'b', 0, NULL)");
+  db.run("INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES ('fa', 'p1', '/a', 'a', 0, NULL), ('fb', 'p1', '/b', 'b', 0, NULL)");
   events = [];
   mainCalls = [];
   title = { title: "Add README", summary: "Wrote a README in b." };
   transcriptExists = true;
+  sentUuids = new Set();
 });
 const runtime = (turn: Turn, hooks?: TurnHooks) => createAgentRuntime({ db, dataDir: "/tmp", emit: (e) => events.push(e) }, { sdk: sdk(turn), hooks });
 
@@ -89,7 +93,7 @@ test("a turn that asks permission: needs-you, allow, done, title and summary", a
   expect(events.find((e) => e.type === "message.delta")).toEqual({ type: "message.delta", convId: conv.id, messageId: "m1:0", text: "Wri" });
   expect(getConversation(db, conv.id)).toMatchObject({ agentSessionId: "sess-1", title: "Add README", summary: "Wrote a README in b." });
   expect(listMessages(db, conv.id).map((m) => [m.turn, m.role, m.text])).toEqual([[1, "user", "add a README"], [1, "assistant", "Wrote README.md"]]);
-  expect(mainCalls[0]!.options).toMatchObject({ cwd: "/a", additionalDirectories: ["/b"], permissionMode: "default" });
+  expect(mainCalls[0]!.options).toMatchObject({ cwd: "/a", additionalDirectories: ["/b"], permissionMode: "acceptEdits" });
 });
 
 test("deny sends a neutral message with the user's note", async () => {
@@ -129,6 +133,17 @@ test("a failed turn is an error with a system message", async () => {
   await until(() => getConversation(db, conv.id)!.state === "error");
   expect(listMessages(db, conv.id).at(-1)).toMatchObject({ role: "system", text: "Turn failed (error_during_execution): overloaded" });
   expect(notifies()).toEqual([]);
+});
+
+test("cost and tokens add up per turn from the session's running totals", async () => {
+  const totals = [{ total_cost_usd: 0.1, usage: { input_tokens: 100, output_tokens: 50 } }, { total_cost_usd: 0.25, usage: { input_tokens: 300, output_tokens: 100 } }];
+  let n = 0;
+  const rt = runtime(async function* () { yield { ...ok("done"), ...totals[n++] }; });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.tokens === 150);
+  await rt.send(conv.id, "again");
+  await until(() => getConversation(db, conv.id)!.tokens === 400);
+  expect(getConversation(db, conv.id)!.costUsd).toBeCloseTo(0.25);
 });
 
 test("title query failure falls back to the last reply as summary", async () => {
@@ -213,4 +228,18 @@ test("send with no connected folders left is refused before any state change", a
   await rt.reopen(conv.id);
   await expect(rt.send(conv.id, "again")).rejects.toThrow("no connected folders");
   expect(getConversation(db, conv.id)!.state).not.toBe("running");
+});
+
+test("images go to the agent as image blocks; AIDE keeps only the uuid and reads them back", async () => {
+  const rt = runtime(async function* () { yield ok("done"); });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.state === "done");
+  await rt.send(conv.id, "what is this", [{ mediaType: "image/png", data: "AAA" }]);
+  await until(() => mainCalls[0]!.prompts.length === 2);
+  expect(mainCalls[0]!.prompts[1]).toEqual([{ type: "image", source: { type: "base64", media_type: "image/png", data: "AAA" } }, { type: "text", text: "what is this" }] as never);
+  const stored = listMessages(db, conv.id).filter((m) => m.role === "user").at(-1)!;
+  expect(JSON.stringify(stored.raw)).not.toContain("AAA");
+  const uuid = (stored.raw as { uuid: string }).uuid;
+  expect(await rt.image(conv.id, uuid, 0)).toEqual({ mediaType: "image/png", bytes: Buffer.from([1]) });
+  expect(rt.image(conv.id, crypto.randomUUID(), 0)).rejects.toThrow("no such message"); // other conversations' uuids are refused
 });

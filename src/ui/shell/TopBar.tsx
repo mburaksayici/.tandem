@@ -1,20 +1,103 @@
-import { Bell } from "lucide-react";
+import { Bell, CircleAlert, CircleCheck, CircleDot } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { api } from "../lib/api";
+import { PermissionCard } from "../chat/PermissionCard";
+import { ciOverview } from "../repos/model";
+import { useRepos } from "../repos/useRepos";
 import { PanelTabs } from "../panels/PanelTabs";
 import type { PanelsState } from "../panels/usePanels";
+import type { Waiting } from "./useNeedsYou";
 
 /** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). */
-export function TopBar(props: { needsYouCount: number; panels: PanelsState }) {
-  const waiting = props.needsYouCount > 0;
+export function TopBar(props: { waiting: Waiting[]; panels: PanelsState }) {
+  const count = props.waiting.length;
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => box.current?.contains(e.target as Node) || setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
+  }, [open]);
+  useEffect(() => { if (!count) setOpen(false); }, [count]);
+
+  const goTo = (w: Waiting) => {
+    props.panels.select(w.conv.panelId);
+    location.hash = `#/canvas/${w.conv.id}`;
+    setOpen(false);
+  };
+
   return (
     <header className="topbar" data-tauri-drag-region>
-      <div className="brand" data-tauri-drag-region>AIDE</div>
+      <div className="brand" data-tauri-drag-region><img src="/logo.svg" alt="AIDE" width="22" height="22" draggable={false} /></div>
       <PanelTabs state={props.panels} />
       <div className="topbar-fill" data-tauri-drag-region />
-      <div className="needs-you" data-waiting={waiting || undefined} role="status" aria-live="polite">
-        <Bell size={18} strokeWidth={1.75} aria-hidden />
-        <span>{waiting ? "Needs you" : "Nothing needs you"}</span>
-        {waiting && <span className="count">{props.needsYouCount}</span>}
+      <CiChip />
+      <div className="needs-you-wrap" ref={box}>
+        <button className="needs-you" data-waiting={count > 0 || undefined} disabled={!count} aria-expanded={open} aria-haspopup="dialog"
+          onClick={() => setOpen((o) => !o)}>
+          <Bell size={18} strokeWidth={1.75} aria-hidden />
+          <span>{count ? "Needs you" : "Nothing needs you"}</span>
+          {count > 0 && <span className="count">{count}</span>}
+        </button>
+        {open && (
+          <div className="needs-pop" role="dialog" aria-label="Needs you">
+            {props.waiting.map((w) => (
+              <section key={w.conv.id} className="needs-item">
+                <header>
+                  <b>{w.conv.title}</b>
+                  <button className="btn-ghost" onClick={() => goTo(w)}>Open conversation</button>
+                </header>
+                {w.requests.map((r) => (
+                  <PermissionCard key={r.id} request={r} folders={[]}
+                    onAnswer={(allow, message) => api("POST /api/permissions/:id", { params: { id: r.id }, body: { allow, ...(message ? { message } : {}) } }).then(() => undefined)} />
+                ))}
+              </section>
+            ))}
+          </div>
+        )}
       </div>
     </header>
+  );
+}
+
+/** CI/CD at a glance across connected repos: red when something fails, amber while checks run. Click lists what failed. */
+function CiChip() {
+  const { statuses } = useRepos();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => box.current?.contains(e.target as Node) || setOpen(false);
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, [open]);
+  const live = (statuses ?? []).filter((s) => s.fetchedAt > 0);
+  if (!live.length) return null;
+  const { failing, running } = ciOverview(live);
+  const kind = failing.length ? "err" : running ? "warn" : "ok";
+  const Icon = failing.length ? CircleAlert : running ? CircleDot : CircleCheck;
+  const label = failing.length ? `CI ${failing.length} failing` : running ? `CI ${running} running` : "CI passing";
+  const go = (link: string) => { location.hash = link; setOpen(false); };
+  return (
+    <div className="needs-you-wrap" ref={box}>
+      <button className="ci-chip" data-kind={kind} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+        <Icon size={16} aria-hidden /><span>{label}</span>
+      </button>
+      {open && (
+        <div className="needs-pop" role="dialog" aria-label="CI/CD">
+          {failing.length === 0 && <p className="dim">{running ? `${running} check${running === 1 ? "" : "s"} running. You get a notification when they finish.` : "Every check and the latest deploys are green."}</p>}
+          {failing.map((f, i) => (
+            <button key={i} className="ci-item" onClick={() => go(f.link)}>
+              <CircleAlert size={16} aria-hidden /><span><b>{f.repo}</b> {f.label}</span>
+            </button>
+          ))}
+          <button className="btn-ghost" onClick={() => go("#/repos")}>Open Repos</button>
+        </div>
+      )}
+    </div>
   );
 }

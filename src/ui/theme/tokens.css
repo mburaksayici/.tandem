@@ -1,15 +1,15 @@
 /* AIDE design tokens. Components use only these (ui-craft skill). Dark by default. */
 :root {
-  --bg: #0f1115;
-  --surface: #15181e;
-  --surface-2: #1c2028;
-  --border: #272c36;
-  --text: #e2e5eb;
-  --text-dim: #959eac;
-  --accent: #7aa2f7;
-  --ok: #6cc08a;
-  --warn: #e5b45a;
-  --err: #ef6b6b;
+  --bg: #1f1f1f;
+  --surface: #181818;
+  --surface-2: #2a2a2a;
+  --border: #2e2e2e;
+  --text: #d4d4d4;
+  --text-dim: #9d9d9d;
+  --accent: #4daafc;
+  --ok: #3fb950;
+  --warn: #d9a520;
+  --err: #f85149;
 
   --s1: 4px;
   --s2: 8px;
@@ -20,24 +20,26 @@
   --s7: 48px;
   --s8: 64px;
 
-  --r1: 4px;
-  --r2: 8px;
-  --r3: 12px;
+  --r1: 3px;
+  --r2: 6px;
+  --r3: 8px;
+
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-2: #eef0f3;
-  --border: #dce0e6;
-  --text: #1b1f27;
-  --text-dim: #586170;
-  --accent: #2b63d9;
-  --ok: #1f8a4c;
-  --warn: #a86d12;
-  --err: #cf3c3c;
+  --bg: #ffffff;
+  --surface: #f8f8f8;
+  --surface-2: #efefef;
+  --border: #e0e0e0;
+  --text: #3b3b3b;
+  --text-dim: #616161;
+  --accent: #005fb8;
+  --ok: #1a7f37;
+  --warn: #8a6100;
+  --err: #cf222e;
 
   color-scheme: light;
 }
@@ -78,4 +80,9 @@ button {
     transition-duration: 0s !important;
     animation-duration: 0s !important;
   }
+}
+/* Settings → Appearance → Reduce motion, for people whose system setting is off */
+[data-reduce-motion] *, [data-reduce-motion] *::before, [data-reduce-motion] *::after {
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
 }

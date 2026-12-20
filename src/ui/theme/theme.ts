@@ -1,13 +1,9 @@
-import { useLayoutEffect, useState } from "react";
+import { resolvedTheme, useSettings } from "../settings/store";
 
 type Theme = "dark" | "light";
 
-/** Dark by default; the choice is kept in localStorage and set as `<html data-theme>`. */
+/** The theme on screen now ("system" resolved), and a setter; stored with the other settings. */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("aide.theme") === "light" ? "light" : "dark"));
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("aide.theme", theme);
-  }, [theme]);
-  return [theme, setTheme] as const;
+  const [settings, update] = useSettings();
+  return [resolvedTheme(settings) as Theme, (theme: Theme) => update({ theme })] as const;
 }

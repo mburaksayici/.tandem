@@ -3,11 +3,14 @@ import { AppSuggestions } from "./apps/Suggestion";
 import DiffPage from "./diff/Page";
 import { subscribe } from "./lib/api";
 import { beep, notify } from "./lib/beep";
+import { getSettings } from "./settings/store";
 import { Palette } from "./palette/Palette";
 import { PanelsContext, usePanels } from "./panels/usePanels";
+import { LiveDock } from "./shell/LiveDock";
 import { Rail } from "./shell/Rail";
 import { sections, type SectionId } from "./shell/sections";
 import { TopBar } from "./shell/TopBar";
+import { useNeedsYou } from "./shell/useNeedsYou";
 
 // dev only: `?fake=1` (or `?fake=empty`) fakes the conversation routes until the agent runtime lands
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("fake")) await import("./chat/fake");
@@ -15,8 +18,8 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has("fake")) awa
 export function App() {
   const [section, setSection] = useState<SectionId>("canvas");
   const panels = usePanels();
-  // shortcut: counts only conversations that entered needs-you since launch; seed from the server once conversations exist
-  const [needsYou, setNeedsYou] = useState<ReadonlySet<string>>(new Set());
+  const needsYou = useNeedsYou();
+  const [dock, setDock] = useState(true);
 
   // Ctrl+1..7 switch sections (Cmd+1..3 are kept for panel tabs); e.code keeps it layout-independent
   useEffect(() => {
@@ -42,19 +45,24 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  // ⌘, opens Settings, as in every Mac app
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.metaKey || e.key !== ",") return;
+      e.preventDefault();
+      location.hash = "#/settings";
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   useEffect(() => subscribe((event) => {
-    if (event.type === "notify") {
-      beep(event.kind === "done" ? "done" : "needs-you");
-      notify(event.title, event.body).catch((err) => console.error("[notify] failed:", err));
-    }
-    if (event.type === "state.changed") {
-      setNeedsYou((prev) => {
-        const next = new Set(prev);
-        if (event.to === "needs-you") next.add(event.convId);
-        else next.delete(event.convId);
-        return next;
-      });
-    }
+    if (event.type !== "notify") return;
+    const s = getSettings();
+    if (event.kind === "ci-failed" && !s.ciFailures) return;
+    if (event.kind === "ci-passed" && !s.ciPasses) return;
+    if (s.sounds) beep(event.kind === "done" || event.kind === "ci-passed" ? "done" : "needs-you");
+    if (s.systemNotifications) notify(event.title, event.body).catch((err) => console.error("[notify] failed:", err));
   }), []);
 
   const { Page } = sections.find((s) => s.id === section)!;
@@ -62,8 +70,8 @@ export function App() {
   const [diffOpened, setDiffOpened] = useState(false);
   if (section === "diff" && !diffOpened) setDiffOpened(true);
   return (
-    <div className="shell">
-      <TopBar needsYouCount={needsYou.size} panels={panels} />
+    <div className="shell" data-dock={dock ? "open" : "closed"}>
+      <TopBar waiting={needsYou} panels={panels} />
       <Rail active={section} onSelect={setSection} />
       <main className="content">
         <PanelsContext.Provider value={panels}>
@@ -73,6 +81,7 @@ export function App() {
           <AppSuggestions />
         </PanelsContext.Provider>
       </main>
+      <LiveDock panels={panels} open={dock} onToggle={() => setDock((d) => !d)} />
     </div>
   );
 }

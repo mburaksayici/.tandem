@@ -99,6 +99,36 @@ stack. idk, tauri seems good.
 you can run swarm of agents to accomplish that.
 ```
 
+### 6
+```
+needs you thing on right top corner should be clickable and pop up so i can may be click and answer questions just from there, it should also have a button if i wanna read some stuff to  the real conversation i need
+```
+
+### 7
+```
+ok. also model selection on chat. and specifiying which fodlers i m in. check codeg for that and implement all. like im using cluade now but other implementations should be there too. add those but without testing is fien. 
+
+i want claudes stt as well in this window. no other.claudes. if codeg has stt and allows inhere, add to. others as well too. chcek codeg featureso n convo page and add. 
+
+also in this dff page, i cant go back to see onlyy a convo. add that too. then implement and idk rebuild this app or idk how you let me use new version
+```
+
+### 8
+```
+ADD T3CODE GITHUB MERGE DIFF ETC.  FEATURES IN HERE PLEASE . ALSO CI CD TRACKING I WANT SOMEHOW ALSO IN NOTIFICATION.
+```
+(with a t3code screenshot: PR view with repo#num, title, author, Merged badge, `gh pr checkout N`, base <- head, files +/-; tabs Summary / Timeline / Code; Reviewers, Labels, Description, Checks, Comments)
+```
+İTS THİS BTW. ALSO ON THE WAY, ALLOW UPLOADING IMAEG BY DRAG DROP ON BOTH BIG FULLSCREEN CHAT PLUS THE MINIMA LCHAT. 
+
+ALSO I DONT WANT YOU TO OPEN UP MODAL WHEN I CLICK ON CANBVAS, I WANT YOU TO WHEN ITS CLICKED, LIL BIT ENLARGE TOWARDS DOWN AND RIGHT LEFT TO BE USEABEL
+```
+
+### 9
+```
+CREATE A SKILL ON REDEPLOYING APP ON NEW FEATURES WHERE YOU CLOSE THIS APP AND REBUILD AND REOPEN . MAY BE RUN CLI BY YOURSELF.  THEN EXECUTE THIS
+```
+
 ---
 
 ## B. Product mottos (extended)

@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import type { Database } from "bun:sqlite";
 import { openDb } from "../store/db";
 import {
-  getConversation, insertConversation, insertMessage, lastTurn, listMessages, listOpenConversations, liveConversationIds,
+  deleteConversation, getConversation, insertConversation, insertMessage, lastTurn, listMessages, listOpenConversations, liveConversationIds,
   panelFolders, updateConversation,
 } from "./store";
 
@@ -14,7 +14,7 @@ const search = (q: string, kind: string) =>
 beforeEach(() => {
   db = openDb(":memory:");
   db.run("INSERT INTO panels VALUES ('p1', 'one', 0, 0), ('p2', 'two', 1, 0)");
-  db.run("INSERT INTO folders VALUES ('fa', 'p1', '/a', 'a', 0, NULL), ('fb', 'p1', '/b', 'b', 1, 'o/b'), ('fc', 'p2', '/c', 'c', 0, NULL)");
+  db.run("INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES ('fa', 'p1', '/a', 'a', 0, NULL), ('fb', 'p1', '/b', 'b', 1, 'o/b'), ('fc', 'p2', '/c', 'c', 0, NULL)");
 });
 
 test("a conversation round-trips with its folders in position order", () => {
@@ -56,4 +56,15 @@ test("live conversations are the running and needs-you ones", () => {
   const ask = insertConversation(db, { ...base, folderIds: ["fa"], state: "needs-you" });
   insertConversation(db, { ...base, folderIds: ["fa"], state: "done" });
   expect(liveConversationIds(db).sort()).toEqual([run.id, ask.id].sort());
+});
+
+test("deleting a conversation removes its messages and search entries", () => {
+  const c = insertConversation(db, { ...base, folderIds: ["fa"] });
+  insertMessage(db, { convId: c.id, turn: 1, role: "user", text: "invoice rounding", raw: null });
+  expect(search("invoice", "message")).toEqual([c.id]);
+  deleteConversation(db, c.id);
+  expect(getConversation(db, c.id)).toBeNull();
+  expect(listMessages(db, c.id)).toEqual([]);
+  expect(search("invoice", "message")).toEqual([]);
+  expect(search("billing", "conv")).toEqual([]);
 });

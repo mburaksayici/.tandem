@@ -1,0 +1,53 @@
+import { expect, test } from "bun:test";
+import type { CheckRun, Folder, ForgeKind, RepoStatus } from "@shared/types";
+import { checkSummary, ciOverview, groupRepos, parsePrHash, signInNeeded, since } from "./model";
+
+const check = (status: CheckRun["status"], conclusion: CheckRun["conclusion"]): CheckRun => ({ id: 1, name: "c", status, conclusion, url: "", headSha: "" });
+const status = (folderId: string, repo: string, fetchedAt = 0, error: string | null = null, forge: ForgeKind = "github"): RepoStatus =>
+  ({ folderId, forge, host: `${forge}.com`, repo, pulls: [], failingRunsOnDefault: [], deployments: [], fetchedAt, error });
+const folder = (id: string, panelId: string): Folder => ({ id, panelId, path: `/${id}`, name: id, isGit: true, remote: null });
+
+test("check summary counts skipped as passing and in-progress as pending", () => {
+  const checks = [check("completed", "success"), check("completed", "skipped"), check("completed", "timed_out"), check("in_progress", null)];
+  expect(checkSummary(checks)).toEqual({ pass: 2, fail: 1, pending: 1 });
+});
+
+test("repos shared by two folders appear once, with the active panel's first", () => {
+  const groups = groupRepos(
+    [status("f1", "acme/zeta"), status("f2", "acme/api", 5), status("f3", "acme/api", 9)],
+    [folder("f1", "p1"), folder("f2", "p2"), folder("f3", "p2")],
+    "p1",
+  );
+  expect(groups.map((g) => [g.repo, g.folders.length, g.inActivePanel])).toEqual([["acme/zeta", 1, true], ["acme/api", 2, false]]);
+  expect(groups[1]!.status.folderId).toBe("f3"); // newest fetch wins
+});
+
+test("sign-in needed: one entry per host, rejected flagged; other errors don't count", () => {
+  expect(signInNeeded([status("a", "o/r", 0, "no token"), status("b", "o/s", 0, "no token"), status("c", "g/x", 0, "token rejected", "gitlab"), status("d", "o/t", 0, "rate limited")]))
+    .toEqual([{ forge: "github", host: "github.com", rejected: false }, { forge: "gitlab", host: "gitlab.com", rejected: true }]);
+});
+
+test("the same repo name on two hosts stays two repos", () => {
+  expect(groupRepos([status("a", "o/r", 1), status("b", "o/r", 1, null, "gitlab")], [], undefined).map((g) => g.key)).toEqual(["github:github.com:o/r", "gitlab:gitlab.com:o/r"]);
+});
+
+test("since reads naturally for recent and old times", () => {
+  const now = Date.UTC(2026, 11, 16);
+  expect(since(now - 5 * 60_000, now)).toBe("5m ago");
+  expect(since(now, now)).toBe("just now");
+  expect(since(now - 30 * 864e5, now)).toMatch(/^on /);
+});
+
+test("PR hash parses folder and number; anything else is null", () => {
+  expect(parsePrHash("#/repos/3f2a-9c/pull/76")).toEqual({ folderId: "3f2a-9c", number: 76 });
+  expect(parsePrHash("#/repos")).toBeNull();
+  expect(parsePrHash("#/repos/f1/pull/7x")).toBeNull();
+});
+
+test("CI overview counts a repo shared by two folders once", () => {
+  const s = { ...status("f1", "acme/api"), failingRunsOnDefault: [check("completed", "failure")],
+    pulls: [{ number: 7, title: "t", author: "a", url: "", branch: "b", draft: false, reviewDecision: null, checks: [check("in_progress", null)], comments: [], updatedAt: 0 }] };
+  const o = ciOverview([s, { ...s, folderId: "f2" }]);
+  expect(o.failing.map((f) => f.label)).toEqual(["c on default branch"]);
+  expect(o.running).toBe(1);
+});

@@ -83,6 +83,8 @@ test("CORS allows the Vite origin and preflight needs no token", async () => {
   const pre = await fetch(base + "/api/panels", { method: "OPTIONS", headers: { Origin: "http://localhost:5173" } });
   expect(pre.status).toBe(204);
   expect(pre.headers.get("access-control-allow-origin")).toBe("http://localhost:5173");
+  const other = await call("GET", "/api/health", { origin: "http://localhost:5199" });
+  expect(other.headers.get("access-control-allow-origin")).toBe("http://localhost:5199");
   const res = await call("GET", "/api/health", { origin: "https://evil.example" });
   expect(res.headers.get("access-control-allow-origin")).toBeNull();
 });

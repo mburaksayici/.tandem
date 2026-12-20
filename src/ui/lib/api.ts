@@ -11,7 +11,7 @@ const origin = `127.0.0.1:${boot.port}`;
 /** Typed call to the AIDE server: `api("PATCH /api/panels/:id", { params: { id }, body: { name } })`. */
 export async function api<K extends ApiKey>(
   key: K,
-  opts: { params?: Record<string, string>; body?: Api[K]["body"] } = {},
+  opts: { params?: Record<string, string>; query?: Record<string, string>; body?: Api[K]["body"] } = {},
 ): Promise<Api[K]["res"]> {
   const [method, pattern] = key.split(" ") as [string, string];
   const path = pattern.replace(/:(\w+)/g, (_, name: string) => {
@@ -19,7 +19,7 @@ export async function api<K extends ApiKey>(
     if (value === undefined) throw new Error(`api ${key}: missing param ${name}`);
     return encodeURIComponent(value);
   });
-  const res = await fetch(`http://${origin}${path}`, {
+  const res = await fetch(`http://${origin}${path}${opts.query ? `?${new URLSearchParams(opts.query)}` : ""}`, {
     method,
     headers: { Authorization: `Bearer ${boot.token}`, ...(opts.body !== undefined && { "Content-Type": "application/json" }) },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),

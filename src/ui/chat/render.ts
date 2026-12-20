@@ -6,12 +6,13 @@ import type { Message } from "@shared/types";
 export type ToolResult = { text: string; isError: boolean };
 export type ChatItem =
   | { kind: "user"; id: string; text: string }
+  | { kind: "image"; id: string; src: string } // a server path: the image lives in the agent's transcript
   | { kind: "text"; id: string; text: string }
   | { kind: "tool"; id: string; name: string; input: Record<string, unknown>; result: ToolResult | null }
   | { kind: "notice"; id: string; text: string };
 export interface ChatTurn { turn: number; items: ChatItem[] }
 
-type Block = { type: string; text?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
+type Block = { type: string; source?: { type?: string; media_type?: string; data?: string }; text?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
 type SdkLike = { type?: string; uuid?: string; isSynthetic?: boolean; error?: string; message?: { content?: unknown } };
 
 const INTERRUPTED = "[Request interrupted by user";
@@ -40,10 +41,12 @@ export function toTurns(messages: Message[]): ChatTurn[] {
       if (seenRaw.has(key)) continue;
       seenRaw.add(key);
       if (raw.type === "user" && raw.isSynthetic) continue; // injected by Claude Code, not typed by anyone
+      let img = 0;
       blocks.forEach((b, i) => {
         const id = `${key}:${i}`;
         if (b.type === "text" && b.text?.startsWith(INTERRUPTED)) push({ kind: "notice", id, text: "Interrupted by you" });
         else if (b.type === "text" && b.text?.trim()) push({ kind: raw.type === "user" ? "user" : "text", id, text: b.text });
+        else if (b.type === "image" && raw.type === "user" && b.source?.type === "transcript") push({ kind: "image", id, src: `/api/conversations/${m.convId}/images/${raw.uuid}/${img++}` });
         else if (b.type === "tool_use" && b.id) {
           const tool = { kind: "tool" as const, id: b.id, name: b.name ?? "tool", input: (b.input ?? {}) as Record<string, unknown>, result: null };
           tools.set(b.id, tool);

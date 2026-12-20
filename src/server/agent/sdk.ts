@@ -2,12 +2,22 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { query } from "@anthropic-ai/claude-agent-sdk";
+import { query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { PermissionMode } from "@shared/types";
+
+/** What the runtime needs from a running agent turn stream: Claude's `Query` has it, and so do the ACP adapters. */
+export interface AgentQuery extends AsyncIterable<SDKMessage> {
+  interrupt(): Promise<unknown>;
+  setPermissionMode?(mode: PermissionMode): Promise<unknown>; // absent = applies at the next session
+  setModel?(model?: string): Promise<void>; // switch model mid-session; absent = applies at the next session
+}
 
 export interface AgentSdk {
-  query: typeof query;
+  query(args: Parameters<typeof query>[0]): AgentQuery;
   /** Does Claude Code still have this session's transcript (so `resume` can work)? */
   sessionExists(sessionId: string): boolean;
+  /** The n-th image of a user message, read from the agent's own transcript by the uuid AIDE sent it with. Null if gone. */
+  userImage(uuid: string, n: number, sessionId?: string | null): Promise<{ mediaType: string; bytes: Uint8Array<ArrayBuffer> } | null>;
 }
 
 // shortcut: ignores CLAUDE_CONFIG_DIR, upgrade if users relocate ~/.claude
@@ -27,6 +37,21 @@ export const realSdk: AgentSdk = {
   },
   // transcripts live at <projects>/<encoded cwd>/<id>.jsonl; any cwd will do for resume
   sessionExists: (id) => existsSync(projectsDir) && !new Bun.Glob(`*/${id}.jsonl`).scanSync({ cwd: projectsDir }).next().done,
+  userImage: async (uuid, n, sessionId) => {
+    const find = async (files: string[]) => {
+      for (const file of files) {
+        const line = (await Bun.file(file).text()).split("\n").find((l) => l.includes(`"uuid":"${uuid}"`));
+        const content = line && (JSON.parse(line) as { message?: { content?: unknown } }).message?.content;
+        const img = Array.isArray(content) ? content.filter((b) => b?.type === "image")[n] : undefined;
+        if (img?.source?.type === "base64") return { mediaType: img.source.media_type, bytes: Buffer.from(img.source.data, "base64") as Uint8Array<ArrayBuffer> };
+      }
+      return null;
+    };
+    if (!existsSync(projectsDir)) return null;
+    const own = sessionId ? [...new Bun.Glob(`*/${sessionId}.jsonl`).scanSync({ cwd: projectsDir, absolute: true })] : [];
+    // the conversation's own transcript first; a fork or a restarted session keeps the line elsewhere, so then search all (seconds)
+    return (await find(own)) ?? find((await Bun.$`grep -rlF --include='*.jsonl' ${`"uuid":"${uuid}"`} ${projectsDir}`.quiet().nothrow().text()).split("\n").filter(Boolean));
+  },
 };
 
 /** Env without a parent Claude Code session's vars, which leak in when AIDE is started from a Claude Code terminal. */

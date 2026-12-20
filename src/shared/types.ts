@@ -19,16 +19,81 @@ export interface Folder {
   path: string; // absolute
   name: string; // basename, editable
   isGit: boolean;
-  githubRepo: string | null; // "owner/name" if the origin remote is GitHub
+  remote: RepoRef | null; // the origin remote, if it is on a code host AIDE knows
 }
+
+// ---- Code hosts (forges): GitHub, GitLab, Bitbucket, Azure DevOps, Gitea/Forgejo, AWS CodeCommit ----
+export type ForgeKind = "github" | "gitlab" | "bitbucket" | "azure" | "gitea" | "aws";
+
+/** Where a repo lives. `repo` per forge: "owner/name" (github, gitea, bitbucket), "group/sub/name" (gitlab),
+ *  "org/project/name" (azure), "name" (aws). `host`: "github.com", "gitlab.example.com", ...; for aws the region. */
+export interface RepoRef {
+  forge: ForgeKind;
+  host: string;
+  repo: string;
+}
+
+/** A forge sign-in as Settings shows it. The secret never leaves the server. */
+export interface ForgeAccount {
+  forge: ForgeKind;
+  host: string;
+  connected: boolean;
+  login: string | null; // who the credential belongs to, when the forge says
+  source: "saved" | "env" | "cli" | null; // where the credential came from; null = none
+  username: string | null; // bitbucket: Atlassian email; aws: access key id (not secret)
+  error: string | null; // last check failed: "token rejected", ...
+}
+
+export type TrackerKind = "jira" | "monday" | "trello" | "smartsheet" | "asana" | "clickup" | "redmine";
+export type TaskCategory = "todo" | "doing" | "done";
+
+/** One task assigned to the user, in any tracker, in one shape. */
+export interface Task {
+  id: string; // `${kind}:${host}:${native id}`, unique across accounts
+  kind: TrackerKind;
+  host: string;
+  key: string; // what a person says: "PROJ-123", "#4521", "Sheet #7"
+  title: string;
+  status: string; // the tracker's own label, shown as is
+  category: TaskCategory; // normalized for grouping
+  project: string | null; // board / project / list / sheet
+  assignee: string | null;
+  priority: string | null;
+  due: number | null; // ms epoch (UTC midnight)
+  updatedAt: number;
+  url: string; // opens the tracker's own UI
+}
+
+/** A task tracker sign-in as the Tasks page shows it. The secret never leaves the server. */
+export interface TrackerAccount {
+  kind: TrackerKind;
+  host: string;
+  login: string | null;
+  username: string | null; // jira: email; trello: API key (not secret)
+  scope: string[] | null; // monday boards / smartsheet sheets+reports the user chose; null = everything the tracker can answer
+  error: string | null;
+  fetchedAt: number; // 0 = not fetched yet
+  taskCount: number;
+}
+
+/** Which coding agent runs a conversation. Only "claude" uses the Claude Agent SDK; the rest speak ACP (see server/agent/acp.ts). */
+export type AgentKind = "claude" | "codex" | "gemini" | "opencode";
 
 /** Lifecycle of the agent inside a conversation. Drives beeps and card glow. */
 export type SessionState = "idle" | "running" | "needs-you" | "done" | "error";
 
+/** How much the agent may do without asking. default = ask for every action; bypassPermissions = never ask. */
+export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+export type PermissionMode = "default" | "acceptEdits" | "auto" | "bypassPermissions";
+
 export interface Conversation {
   id: Id;
   panelId: Id;
-  agent: "claude";
+  agent: AgentKind;
+  model: string | null; // null = the agent's own default
+  permissionMode: PermissionMode;
+  effort: Effort | null; // null = the agent's own default
+  thinking: boolean; // false = extended thinking off
   agentSessionId: string | null; // Claude Agent SDK session id, used for resume
   title: string;
   summary: string;
@@ -38,6 +103,8 @@ export interface Conversation {
   x: number; // canvas position
   y: number;
   isApp: boolean; // flagged as an internal app
+  costUsd: number; // spent so far, summed over turns
+  tokens: number; // input + output tokens so far, summed over turns
   createdAt: Ms;
   updatedAt: Ms;
   closedAt: Ms | null;
@@ -123,7 +190,7 @@ export interface InternalApp {
   createdAt: Ms;
 }
 
-// ---- GitHub ----
+// ---- Code host status: pull/merge requests, CI checks, deployments (every forge maps to these) ----
 export type CheckConclusion = "success" | "failure" | "cancelled" | "skipped" | "neutral" | "timed_out" | "action_required" | null;
 
 export interface CheckRun {
@@ -158,6 +225,32 @@ export interface PullRequest {
   updatedAt: Ms;
 }
 
+/** One pull request in full, for the PR view (Summary / Timeline / Code). Fetched on demand, not polled. */
+export interface PullDetail {
+  repo: string; // see RepoRef
+  number: number;
+  title: string;
+  url: string;
+  author: string;
+  state: "open" | "closed" | "merged" | "draft";
+  body: string; // markdown
+  base: string;
+  head: string;
+  headSha: string;
+  additions: number;
+  deletions: number;
+  changedFiles: number;
+  mergeable: "mergeable" | "conflicting" | "unknown";
+  reviewDecision: PullRequest["reviewDecision"];
+  reviewers: string[]; // requested + already reviewed
+  labels: string[];
+  checks: CheckRun[];
+  comments: ReviewComment[]; // newest first
+  timeline: { kind: "commit" | "comment" | "review" | "event"; text: string; author: string; url: string | null; at: Ms }[]; // oldest first
+  files: { path: string; status: string; additions: number; deletions: number; patch: string | null }[]; // patch null for binary or huge files
+  updatedAt: Ms;
+}
+
 export interface Deployment {
   id: number;
   environment: string;
@@ -167,14 +260,16 @@ export interface Deployment {
   createdAt: Ms;
 }
 
-export interface GitHubRepoStatus {
+export interface RepoStatus {
   folderId: Id;
-  repo: string; // owner/name
+  forge: ForgeKind;
+  host: string;
+  repo: string; // see RepoRef
   pulls: PullRequest[];
   failingRunsOnDefault: CheckRun[];
   deployments: Deployment[];
   fetchedAt: Ms;
-  error: string | null; // e.g. "no token", "rate limited"
+  error: string | null; // e.g. "no token", "token rejected", "rate limited"
 }
 
 // ---- Plugins / skills of the agent ----

@@ -67,8 +67,8 @@ function seed(panelId: string, folders: Folder[]) {
   const now = Date.now();
   const make = (i: number, title: string, summary: string, state: SessionState, folderIds: string[], age: number): Conversation => {
     const conv: Conversation = {
-      id: uid(), panelId, agent: "claude", agentSessionId: null, title, summary, state, status: "open", folderIds,
-      x: (i % 3) * 430, y: Math.floor(i / 3) * 300, isApp: false, createdAt: now - age - 30 * MIN, updatedAt: now - age, closedAt: null,
+      id: uid(), panelId, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, agentSessionId: null, title, summary, state, status: "open", folderIds,
+      x: (i % 3) * 430, y: Math.floor(i / 3) * 300, costUsd: 0, tokens: 0, isApp: false, createdAt: now - age - 30 * MIN, updatedAt: now - age, closedAt: null,
     };
     convs.set(conv.id, conv);
     return conv;
@@ -132,8 +132,8 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (area === "conversations" && !id && method === "POST") {
     const now = Date.now();
     const c: Conversation = {
-      id: uid(), panelId: body.panelId, agent: "claude", agentSessionId: null, title: body.prompt.slice(0, 48), summary: "", state: "running",
-      status: "open", folderIds: body.folderIds, x: body.x, y: body.y, isApp: false, createdAt: now, updatedAt: now, closedAt: null,
+      id: uid(), panelId: body.panelId, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, agentSessionId: null, title: body.prompt.slice(0, 48), summary: "", state: "running",
+      status: "open", folderIds: body.folderIds, x: body.x, y: body.y, costUsd: 0, tokens: 0, isApp: false, createdAt: now, updatedAt: now, closedAt: null,
     };
     convs.set(c.id, c);
     append(c.id, 1, "user", body.prompt);

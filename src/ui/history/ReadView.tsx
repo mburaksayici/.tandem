@@ -1,6 +1,6 @@
 import type { Folder, HistoryHit } from "@shared/types";
-import { ArrowLeft, Undo2 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { ArrowLeft, Trash2, Undo2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Items, TurnDiffRow } from "../chat/ChatView";
 import { toTurns } from "../chat/render";
 import { useChat } from "../chat/useChat";
@@ -9,8 +9,9 @@ import { Age, Status } from "./HitBits";
 
 /** An old conversation, read-only: the full transcript and one way out, "Bring back". */
 export function ReadView(props: {
-  hit: HistoryHit; folders: Folder[]; busy: boolean; error: string | null; onBack: () => void; onBringBack: () => void;
+  hit: HistoryHit; folders: Folder[]; busy: boolean; error: string | null; onBack: () => void; onBringBack: () => void; onDelete: () => void;
 }) {
+  const [confirming, setConfirming] = useState(false);
   const { conversation: conv, panelName } = props.hit;
   const chat = useChat(conv.id);
   const turns = useMemo(() => toTurns(chat.messages), [chat.messages]);
@@ -32,6 +33,9 @@ export function ReadView(props: {
         <h1 className="chat-title" title={conv.title}>{conv.title || "Untitled conversation"}</h1>
         <Status conv={conv} />
         <span className="chat-head-fill" />
+        <button className={confirming ? "btn-danger" : "link-btn"} onClick={() => (confirming ? props.onDelete() : setConfirming(true))} onBlur={() => setConfirming(false)} disabled={props.busy}>
+          <Trash2 size={18} aria-hidden /> {confirming ? "Delete for good?" : "Delete"}
+        </button>
         <button className="btn-primary read-bring" onClick={props.onBringBack} disabled={props.busy} aria-keyshortcuts="Meta+Enter">
           <Undo2 size={18} aria-hidden /> {conv.status === "closed" ? "Bring back" : "Open on canvas"} <kbd>⌘↵</kbd>
         </button>

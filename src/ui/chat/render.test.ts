@@ -61,3 +61,10 @@ test("Bash shows the first line of the command; unknown tools show their first s
   expect(toolSummary("Bash", { command: "npm test\n&& echo" }).arg).toBe("npm test");
   expect(toolSummary("mcp__x__search", { limit: 3, q: "invoices" }).arg).toBe("invoices");
 });
+
+test("images the user attached point at the agent's transcript, before their text", () => {
+  const image = { type: "image", source: { type: "transcript", media_type: "image/png" } };
+  const raw = user("u1", [image, image, { type: "text", text: "what is this" }]);
+  const [turn] = toTurns([msg(1, "user", "what is this", raw)]);
+  expect(turn!.items.map((i) => (i.kind === "image" ? i.src : i.kind))).toEqual(["/api/conversations/c/images/u1/0", "/api/conversations/c/images/u1/1", "user"]);
+});

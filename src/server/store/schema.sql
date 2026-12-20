@@ -6,15 +6,24 @@ CREATE TABLE IF NOT EXISTS panels (
 );
 CREATE TABLE IF NOT EXISTS folders (
   id TEXT PRIMARY KEY, panel_id TEXT NOT NULL REFERENCES panels(id) ON DELETE CASCADE,
-  path TEXT NOT NULL, name TEXT NOT NULL, is_git INTEGER NOT NULL, github_repo TEXT,
+  path TEXT NOT NULL, name TEXT NOT NULL, is_git INTEGER NOT NULL, github_repo TEXT, remote_url TEXT,
   UNIQUE(panel_id, path)
+);
+-- forge sign-ins: the non-secret part (the secret is in the keychain); a row also tells which forge a self-hosted host runs
+CREATE TABLE IF NOT EXISTS forge_accounts (
+  forge TEXT NOT NULL, host TEXT NOT NULL, login TEXT, username TEXT, saved_at INTEGER NOT NULL,
+  PRIMARY KEY (forge, host)
+);
+CREATE TABLE IF NOT EXISTS tracker_accounts (
+  kind TEXT NOT NULL, host TEXT NOT NULL, login TEXT, username TEXT, scope TEXT, saved_at INTEGER NOT NULL,
+  PRIMARY KEY (kind, host)
 );
 CREATE TABLE IF NOT EXISTS conversations (
   id TEXT PRIMARY KEY, panel_id TEXT NOT NULL REFERENCES panels(id) ON DELETE CASCADE,
-  agent TEXT NOT NULL DEFAULT 'claude', agent_session_id TEXT,
+  agent TEXT NOT NULL DEFAULT 'claude', model TEXT, permission_mode TEXT NOT NULL DEFAULT 'default', effort TEXT, thinking INTEGER NOT NULL DEFAULT 1, agent_session_id TEXT,
   title TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '',
   state TEXT NOT NULL DEFAULT 'idle', status TEXT NOT NULL DEFAULT 'open',
-  x REAL NOT NULL DEFAULT 0, y REAL NOT NULL DEFAULT 0, is_app INTEGER NOT NULL DEFAULT 0,
+  x REAL NOT NULL DEFAULT 0, y REAL NOT NULL DEFAULT 0, is_app INTEGER NOT NULL DEFAULT 0, cost_usd REAL NOT NULL DEFAULT 0, tokens INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, closed_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS conversation_folders (

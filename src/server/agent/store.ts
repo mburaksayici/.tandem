@@ -1,10 +1,11 @@
 // SQL for conversations and messages, plus their full-text index (search_index, kind 'conv' | 'message').
 import type { Database } from "bun:sqlite";
-import type { Conversation, Folder, Id, Message, SessionState } from "@shared/types";
+import { knownHosts, toFolder, type FolderRow } from "../forges/hosts";
+import type { AgentKind, Conversation, Effort, Folder, Id, Message, PermissionMode, SessionState } from "@shared/types";
 
 interface ConvRow {
-  id: string; panel_id: string; agent: "claude"; agent_session_id: string | null; title: string; summary: string;
-  state: SessionState; status: "open" | "closed"; x: number; y: number; is_app: number;
+  id: string; panel_id: string; agent: AgentKind; model: string | null; permission_mode: PermissionMode; effort: Effort | null; thinking: number; agent_session_id: string | null; title: string; summary: string;
+  state: SessionState; status: "open" | "closed"; x: number; y: number; is_app: number; cost_usd: number; tokens: number;
   created_at: number; updated_at: number; closed_at: number | null;
 }
 
@@ -12,10 +13,18 @@ const folderIdsOf = (db: Database, convId: Id) =>
   db.query<{ folder_id: string }, [string]>("SELECT folder_id FROM conversation_folders WHERE conv_id = ? ORDER BY position").all(convId).map((r) => r.folder_id);
 
 const toConversation = (db: Database, r: ConvRow): Conversation => ({
-  id: r.id, panelId: r.panel_id, agent: r.agent, agentSessionId: r.agent_session_id, title: r.title, summary: r.summary,
-  state: r.state, status: r.status, folderIds: folderIdsOf(db, r.id), x: r.x, y: r.y, isApp: !!r.is_app,
+  id: r.id, panelId: r.panel_id, agent: r.agent, model: r.model, permissionMode: r.permission_mode, effort: r.effort, thinking: !!r.thinking, agentSessionId: r.agent_session_id, title: r.title, summary: r.summary,
+  state: r.state, status: r.status, folderIds: folderIdsOf(db, r.id), x: r.x, y: r.y, isApp: !!r.is_app, costUsd: r.cost_usd, tokens: r.tokens,
   createdAt: r.created_at, updatedAt: r.updated_at, closedAt: r.closed_at,
 });
+
+/** Forget a conversation for good: its rows cascade, the full-text index and the snapshots' conv-less data do not. */
+export function deleteConversation(db: Database, id: Id) {
+  db.transaction(() => {
+    db.run("DELETE FROM search_index WHERE conv_id = ?", [id]);
+    db.run("DELETE FROM conversations WHERE id = ?", [id]);
+  })();
+}
 
 export function getConversation(db: Database, id: Id): Conversation | null {
   const row = db.query<ConvRow, [string]>("SELECT * FROM conversations WHERE id = ?").get(id);
@@ -32,12 +41,12 @@ export const liveConversationIds = (db: Database): Id[] =>
 
 /** The panel's folders with these ids, in the given order. Throws if any id is not on the panel. */
 export function panelFolders(db: Database, panelId: Id, folderIds: Id[]): Folder[] {
-  const q = db.query<{ id: string; panel_id: string; path: string; name: string; is_git: number; github_repo: string | null }, [string, string]>(
-    "SELECT * FROM folders WHERE id = ? AND panel_id = ?");
+  const q = db.query<FolderRow, [string, string]>("SELECT * FROM folders WHERE id = ? AND panel_id = ?");
+  const known = knownHosts(db);
   return folderIds.map((id) => {
     const r = q.get(id, panelId);
     if (!r) throw new Error(`folder ${id} is not on panel ${panelId}`);
-    return { id: r.id, panelId: r.panel_id, path: r.path, name: r.name, isGit: !!r.is_git, githubRepo: r.github_repo };
+    return toFolder(r, known);
   });
 }
 
@@ -46,13 +55,13 @@ function indexConversation(db: Database, c: Conversation) {
   db.run("INSERT INTO search_index (conv_id, kind, text) VALUES (?, 'conv', ?)", [c.id, `${c.title}\n${c.summary}`]);
 }
 
-export function insertConversation(db: Database, c: Omit<Conversation, "id" | "createdAt" | "updatedAt">, now = Date.now()): Conversation {
-  const conv: Conversation = { ...c, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+export function insertConversation(db: Database, c: Omit<Conversation, "id" | "createdAt" | "updatedAt" | "costUsd" | "tokens" | "model" | "permissionMode" | "effort" | "thinking"> & { model?: string | null; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean }, now = Date.now()): Conversation {
+  const conv: Conversation = { ...c, model: c.model ?? null, permissionMode: c.permissionMode ?? "default", effort: c.effort ?? null, thinking: c.thinking ?? true, costUsd: 0, tokens: 0, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
   db.transaction(() => {
     db.run(
-      `INSERT INTO conversations (id, panel_id, agent, agent_session_id, title, summary, state, status, x, y, is_app, created_at, updated_at, closed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [conv.id, conv.panelId, conv.agent, conv.agentSessionId, conv.title, conv.summary, conv.state, conv.status, conv.x, conv.y, conv.isApp ? 1 : 0, now, now, conv.closedAt],
+      `INSERT INTO conversations (id, panel_id, agent, model, permission_mode, effort, thinking, agent_session_id, title, summary, state, status, x, y, is_app, created_at, updated_at, closed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [conv.id, conv.panelId, conv.agent, conv.model, conv.permissionMode, conv.effort, conv.thinking ? 1 : 0, conv.agentSessionId, conv.title, conv.summary, conv.state, conv.status, conv.x, conv.y, conv.isApp ? 1 : 0, now, now, conv.closedAt],
     );
     conv.folderIds.forEach((f, i) => db.run("INSERT INTO conversation_folders (conv_id, folder_id, position) VALUES (?, ?, ?)", [conv.id, f, i]));
     indexConversation(db, conv);
@@ -60,9 +69,16 @@ export function insertConversation(db: Database, c: Omit<Conversation, "id" | "c
   return conv;
 }
 
-export type ConversationPatch = Partial<Pick<Conversation, "agentSessionId" | "title" | "summary" | "state" | "status" | "x" | "y" | "closedAt">>;
+export function setConversationFolders(db: Database, convId: Id, folderIds: Id[]) {
+  db.transaction(() => {
+    db.run("DELETE FROM conversation_folders WHERE conv_id = ?", [convId]);
+    folderIds.forEach((f, i) => db.run("INSERT INTO conversation_folders (conv_id, folder_id, position) VALUES (?, ?, ?)", [convId, f, i]));
+  })();
+}
+
+export type ConversationPatch = Partial<Pick<Conversation, "model" | "permissionMode" | "effort" | "thinking" | "agentSessionId" | "title" | "summary" | "state" | "status" | "x" | "y" | "closedAt" | "costUsd" | "tokens">>;
 const COLUMNS: Record<keyof ConversationPatch, string> = {
-  agentSessionId: "agent_session_id", title: "title", summary: "summary", state: "state", status: "status", x: "x", y: "y", closedAt: "closed_at",
+  model: "model", permissionMode: "permission_mode", effort: "effort", thinking: "thinking", agentSessionId: "agent_session_id", title: "title", summary: "summary", state: "state", status: "status", x: "x", y: "y", closedAt: "closed_at", costUsd: "cost_usd", tokens: "tokens",
 };
 
 /** Apply a patch, bump updatedAt, re-index title/summary when they change. Throws if the conversation is gone. */
@@ -70,7 +86,7 @@ export function updateConversation(db: Database, id: Id, patch: ConversationPatc
   const keys = (Object.keys(patch) as (keyof ConversationPatch)[]).filter((k) => patch[k] !== undefined);
   db.run(
     `UPDATE conversations SET ${[...keys.map((k) => `${COLUMNS[k]} = ?`), "updated_at = ?"].join(", ")} WHERE id = ?`,
-    [...keys.map((k) => patch[k] as string | number | null), now, id],
+    [...keys.map((k) => (k === "thinking" ? (patch[k] ? 1 : 0) : patch[k]) as string | number | null), now, id],
   );
   const conv = getConversation(db, id);
   if (!conv) throw new Error(`conversation ${id} not found`);
@@ -95,3 +111,8 @@ export const listMessages = (db: Database, convId: Id): Message[] =>
 
 export const lastTurn = (db: Database, convId: Id): number =>
   db.query<{ t: number | null }, [string]>("SELECT MAX(turn) AS t FROM messages WHERE conv_id = ?").get(convId)?.t ?? 0;
+
+/** Copy a conversation's messages into a fork, keeping turn numbers so the chat reads as one history. */
+export function copyMessages(db: Database, fromId: Id, toId: Id) {
+  for (const m of listMessages(db, fromId)) insertMessage(db, { convId: toId, turn: m.turn, role: m.role, text: m.text, raw: m.raw });
+}

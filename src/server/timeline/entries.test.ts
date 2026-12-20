@@ -25,7 +25,7 @@ beforeEach(() => {
   events = [];
   const git = repoWith([["old work", T / 1000 - 100], ["fix: raw body", T / 1000 + 50], ["test: signed fixture", T / 1000 + 60]]);
   db.run("INSERT INTO panels VALUES ('p1', 'one', 0, 0)");
-  db.run("INSERT INTO folders VALUES ('git', 'p1', ?, 'api', 1, NULL), ('docs', 'p1', '/nowhere', 'docs', 0, NULL)", [git]);
+  db.run("INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES ('git', 'p1', ?, 'api', 1, NULL), ('docs', 'p1', '/nowhere', 'docs', 0, NULL)", [git]);
 });
 
 test("a closed conversation is logged at closedAt with the model's text and the commits made meanwhile", async () => {

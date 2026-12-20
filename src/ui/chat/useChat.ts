@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
+import type { z } from "zod";
+import type { zImage } from "@shared/api";
 import type { Message, PermissionRequest, TurnDiff } from "@shared/types";
+
+export type Image = z.infer<typeof zImage>;
 import { api, subscribe } from "../lib/api";
 
 /** Everything the chat view of one conversation needs, kept live from server events. */
@@ -34,10 +38,11 @@ export function useChat(convId: string) {
     return () => { stale = true; unsubscribe(); };
   }, [convId]);
 
-  const guard = (p: Promise<unknown>) => p.then(() => setError(null), (err: Error) => setError(err.message));
+  const guard = (p: Promise<unknown>) => p.then(() => (setError(null), true), (err: Error) => (setError(err.message), false));
   return {
-    messages, streaming: Object.values(streams).join("\n\n"), permissions, diffs, error,
-    send: (prompt: string) => guard(api("POST /api/conversations/:id/messages", { params: { id: convId }, body: { prompt } })),
+    messages, setError, streaming: Object.values(streams).join("\n\n"), permissions, diffs, error,
+    send: (prompt: string, images: Image[] = []) =>
+      guard(api("POST /api/conversations/:id/messages", { params: { id: convId }, body: { prompt, ...(images.length && { images }) } })),
     interrupt: () => guard(api("POST /api/conversations/:id/interrupt", { params: { id: convId } })),
     answer: (id: string, allow: boolean, message?: string) =>
       guard(api("POST /api/permissions/:id", { params: { id }, body: { allow, ...(message ? { message } : {}) } })),

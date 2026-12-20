@@ -47,7 +47,9 @@ export default function HistoryPage() {
     const days = RANGES.find((r) => r.id === range)!.days;
     return days ? Date.now() - days * DAY : undefined;
   }, [range]);
-  const { hits, error } = useHistorySearch(q.trim(), { panelId, folderId, from });
+  const [deleted, setDeleted] = useState<Set<string>>(new Set());
+  const { hits: found, error } = useHistorySearch(q.trim(), { panelId, folderId, from });
+  const hits = useMemo(() => found?.filter((h) => !deleted.has(h.conversation.id)) ?? null, [found, deleted]);
   const [sel, setSel] = useState(0);
   const [reading, setReading] = useState<HistoryHit | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,9 +87,23 @@ export default function HistoryPage() {
     }
   };
 
+  const remove = async (hit: HistoryHit) => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await api("DELETE /api/conversations/:id", { params: { id: hit.conversation.id } });
+      setDeleted((d) => new Set(d).add(hit.conversation.id));
+      setReading(null);
+    } catch (err) {
+      setActionError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (reading) {
     return <ReadView hit={reading} folders={folders} busy={busy} error={actionError}
-      onBack={() => { setReading(null); setActionError(null); }} onBringBack={() => void restore(reading)} />;
+      onBack={() => { setReading(null); setActionError(null); }} onBringBack={() => void restore(reading)} onDelete={() => void remove(reading)} />;
   }
 
   const onKey = (e: React.KeyboardEvent) => {

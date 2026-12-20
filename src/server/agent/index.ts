@@ -1,9 +1,9 @@
-import { zAnswerPermission, zCreateConversation, zSendMessage, zUpdateConversation } from "@shared/api";
+import { zAnswerPermission, zCreateConversation, zFork, zSendMessage, zUpdateConversation } from "@shared/api";
 import type { Conversation } from "@shared/types";
 import type { ServerCtx } from "../ctx";
 import { HttpError, route, type AreaRoutes } from "../route";
 import { createAgentRuntime, type AgentRuntime } from "./runtime";
-import { getConversation, listMessages, listOpenConversations, panelFolders, updateConversation } from "./store";
+import { getConversation, listMessages, listOpenConversations, panelFolders, setConversationFolders, updateConversation } from "./store";
 
 export { createAgentRuntime, type TurnHooks } from "./runtime";
 
@@ -31,17 +31,53 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
       }
       return rt.create(body);
     }, zCreateConversation),
-    route("PATCH /api/conversations/:id", ({ params, body }) => {
-      found(params.id!);
-      const conversation = updateConversation(db, params.id!, body);
+    route("PATCH /api/conversations/:id", async ({ params, body }) => {
+      const before = found(params.id!);
+      const { folderIds, ...patch } = body;
+      if (folderIds) {
+        try {
+          panelFolders(db, before.panelId, folderIds);
+        } catch (err) {
+          throw new HttpError(400, (err as Error).message);
+        }
+        setConversationFolders(db, before.id, folderIds);
+      }
+      const conversation = updateConversation(db, before.id, patch);
       ctx.emit({ type: "conversation.updated", conversation });
+      if (body.model !== undefined && body.model !== before.model) await rt.setModel(before.id, body.model);
+      if (body.permissionMode && body.permissionMode !== before.permissionMode) await rt.setPermissionMode(before.id, body.permissionMode);
+      if (folderIds) rt.refresh(before.id);
       return conversation;
     }, zUpdateConversation),
+    route("POST /api/conversations/:id/fork", ({ params, body }) => rt.fork(open(params.id!).id, body.prompt), zFork),
+    route("GET /api/conversations/:id/files", async ({ params, url }) => {
+      const q = (url.searchParams.get("q") ?? "").toLowerCase();
+      const conv = open(params.id!);
+      const lists = await Promise.all(panelFolders(db, conv.panelId, conv.folderIds).map(async (f, i) => {
+        if (!f.isGit) return [];
+        const out = await Bun.$`git -C ${f.path} ls-files`.quiet().nothrow().text();
+        // the primary folder's paths stay bare; the others are prefixed with their folder name
+        return out.split("\n").filter((p) => p && p.toLowerCase().includes(q)).map((p) => (i ? `${f.name}/${p}` : p));
+      }));
+      return lists.flat().sort((a, b) => a.length - b.length).slice(0, 20);
+    }),
+    route("GET /api/folders/:id/branch", async ({ params }) => {
+      const f = db.query<{ path: string; is_git: number }, [string]>("SELECT path, is_git FROM folders WHERE id = ?").get(params.id!);
+      if (!f) throw new HttpError(404, "no such folder");
+      if (!f.is_git) return { branch: null };
+      const branch = (await Bun.$`git -C ${f.path} branch --show-current`.quiet().nothrow().text()).trim();
+      return { branch: branch || null };
+    }),
     route("GET /api/conversations/:id/messages", ({ params }) => listMessages(db, found(params.id!).id)),
     route("POST /api/conversations/:id/messages", async ({ params, body }) => {
-      await rt.send(open(params.id!).id, body.prompt);
+      await rt.send(open(params.id!).id, body.prompt, body.images);
       return { ok: true as const };
     }, zSendMessage),
+    route("GET /api/conversations/:id/images/:uuid/:n", async ({ params }) => {
+      if (!/^[0-9a-f-]{36}$/.test(params.uuid!) || !/^\d$/.test(params.n!)) throw new HttpError(400, "bad image address");
+      const img = await rt.image(found(params.id!).id, params.uuid!, Number(params.n));
+      return new Response(img.bytes, { headers: { "Content-Type": img.mediaType, "Cache-Control": "private, max-age=31536000, immutable" } });
+    }),
     route("POST /api/conversations/:id/interrupt", async ({ params }) => {
       await rt.interrupt(found(params.id!).id);
       return { ok: true as const };
@@ -52,6 +88,10 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
       return { ok: true as const };
     }, zAnswerPermission),
     route("POST /api/conversations/:id/close", ({ params }) => rt.close(found(params.id!).id)),
+    route("DELETE /api/conversations/:id", async ({ params }) => {
+      await rt.remove(found(params.id!).id);
+      return { ok: true as const };
+    }),
     route("POST /api/conversations/:id/reopen", ({ params }) => rt.reopen(found(params.id!).id)),
   ];
 }

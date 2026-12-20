@@ -1,0 +1,231 @@
+import type { AgentKind, PermissionMode } from "@shared/types";
+import { Bell, Bot, Check, GitPullRequest, Info, Keyboard, Monitor, Moon, Palette, Play, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AGENTS, agentOf, MODES } from "../chat/agents";
+import { api } from "../lib/api";
+import { beep } from "../lib/beep";
+import { CodeHosts } from "./CodeHosts";
+import "./settings.css";
+import { useSettings, type Settings } from "./store";
+
+const TABS = [
+  { id: "general", label: "General", icon: Bell, title: "General", sub: "Sounds and alerts for conversations and CI/CD." },
+  { id: "appearance", label: "Appearance", icon: Palette, title: "Appearance", sub: "Theme, size and motion." },
+  { id: "agents", label: "Agents", icon: Bot, title: "Agents", sub: "What a new conversation starts with. Each conversation can still change it." },
+  { id: "hosts", label: "Code hosts", icon: GitPullRequest, title: "Code hosts", sub: "Sign in to where your repos live. Pull requests, checks and deployments show up in Repos and the CI chip." },
+  { id: "shortcuts", label: "Shortcuts", icon: Keyboard, title: "Keyboard shortcuts", sub: "Everything you can do without the mouse." },
+  { id: "about", label: "About", icon: Info, title: "About AIDE", sub: "Version, data and where secrets are kept." },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+const tabFromHash = (): TabId => (TABS.find((t) => t.id === location.hash.split("/")[2])?.id ?? "general");
+
+/** `#/settings/<tab>`: a side list of sections, one column of grouped settings. */
+export default function SettingsPage() {
+  const [tab, setTab] = useState<TabId>(tabFromHash);
+  useEffect(() => {
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const current = TABS.find((t) => t.id === tab)!;
+  const go = (id: TabId) => { history.replaceState(null, "", `#/settings/${id}`); setTab(id); };
+
+  return (
+    <div className="settings">
+      <nav className="set-nav" aria-label="Settings">
+        <h1 className="set-nav-title">Settings</h1>
+        {TABS.map((t) => (
+          <button key={t.id} className="set-nav-item" aria-current={t.id === tab ? "page" : undefined} onClick={() => go(t.id)}>
+            <t.icon size={18} strokeWidth={1.75} aria-hidden /> {t.label}
+          </button>
+        ))}
+      </nav>
+      <main className="set-main">
+        <div className="set-col">
+          <header className="set-head">
+            <h2>{current.title}</h2>
+            <p>{current.sub}</p>
+          </header>
+          {tab === "general" && <General />}
+          {tab === "appearance" && <Appearance />}
+          {tab === "agents" && <Agents />}
+          {tab === "hosts" && <CodeHosts />}
+          {tab === "shortcuts" && <Shortcuts />}
+          {tab === "about" && <About />}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// ---- building blocks ----
+
+export function Section(props: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="set-section">
+      <div className="set-section-head">
+        <div><h3>{props.title}</h3>{props.description && <p>{props.description}</p>}</div>
+        {props.action}
+      </div>
+      <div className="set-card">{props.children}</div>
+    </section>
+  );
+}
+
+export function Row(props: { title: string; description?: React.ReactNode; children?: React.ReactNode; htmlFor?: string }) {
+  return (
+    <div className="set-row">
+      <div className="set-row-text">
+        {props.htmlFor ? <label className="set-row-title" htmlFor={props.htmlFor}>{props.title}</label> : <span className="set-row-title">{props.title}</span>}
+        {props.description && <span className="set-row-desc">{props.description}</span>}
+      </div>
+      {props.children && <div className="set-row-control">{props.children}</div>}
+    </div>
+  );
+}
+
+function Switch(props: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button role="switch" aria-checked={props.checked} aria-label={props.label} className="set-switch" onClick={() => props.onChange(!props.checked)}>
+      <span className="set-switch-knob" />
+    </button>
+  );
+}
+
+function Segmented<T extends string | number>(props: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="set-seg" role="radiogroup" aria-label={props.label}>
+      {props.options.map((o) => (
+        <button key={String(o.value)} role="radio" aria-checked={o.value === props.value} onClick={() => props.onChange(o.value)}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
+
+/** A boolean setting as a row with a switch. */
+function Toggle({ k, title, description }: { k: { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]; title: string; description: string }) {
+  const [s, update] = useSettings();
+  return <Row title={title} description={description}><Switch label={title} checked={s[k]} onChange={(v) => update({ [k]: v })} /></Row>;
+}
+
+// ---- tabs ----
+
+function General() {
+  const [s, update] = useSettings();
+  return (
+    <>
+      <Section title="Conversations" description="When an agent waits for you or finishes a turn.">
+        <Row title="Sounds" description="A two-note chime when a conversation needs you, a soft one when a turn is done.">
+          <button className="btn-ghost with-icon set-small-btn" onClick={() => beep("needs-you")}><Play size={14} aria-hidden /> Play</button>
+          <Switch label="Sounds" checked={s.sounds} onChange={(sounds) => update({ sounds })} />
+        </Row>
+        <Toggle k="systemNotifications" title="System notifications" description="A macOS notification as well, so you hear about it in other apps." />
+      </Section>
+      <Section title="CI/CD" description="From every connected code host, checked once a minute.">
+        <Toggle k="ciFailures" title="Failures" description="A check turns red, or a deployment fails." />
+        <Toggle k="ciPasses" title="Passes and deploys" description="A pull request's checks all turn green, or a deployment lands." />
+      </Section>
+    </>
+  );
+}
+
+const THEMES = [
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "system", label: "System", icon: Monitor },
+] as const;
+
+function Appearance() {
+  const [s, update] = useSettings();
+  return (
+    <>
+      <Section title="Theme">
+        <div className="set-themes" role="radiogroup" aria-label="Theme">
+          {THEMES.map((t) => (
+            <button key={t.value} role="radio" aria-checked={s.theme === t.value} className="set-theme" onClick={() => update({ theme: t.value })}>
+              <span className="set-theme-preview" data-preview={t.value} aria-hidden>
+                <span className="tp-rail" /><span className="tp-card" /><span className="tp-card tp-card-2" /><span className="tp-dock" />
+              </span>
+              <span className="set-theme-label"><t.icon size={16} aria-hidden /> {t.label}{s.theme === t.value && <Check size={16} aria-hidden className="set-theme-check" />}</span>
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section title="Layout">
+        <Row title="Interface size" description="Scales text and controls everywhere. Big is the default for a reason; go bigger on a large screen.">
+          <Segmented label="Interface size" value={s.scale} onChange={(scale) => update({ scale })}
+            options={[0.9, 1, 1.1, 1.2, 1.3].map((v) => ({ value: v, label: `${Math.round(v * 100)}%` }))} />
+        </Row>
+        <Toggle k="reduceMotion" title="Reduce motion" description="No growing cards, fades or pulses. On by itself when macOS asks for it." />
+      </Section>
+    </>
+  );
+}
+
+function Agents() {
+  const [s, update] = useSettings();
+  const agent = agentOf(s.defaultAgent);
+  return (
+    <>
+      <Section title="New conversations">
+        <Row title="Agent" description="Claude Code runs through the Agent SDK; the others through their own CLI." htmlFor="set-agent">
+          <select id="set-agent" className="set-select" value={s.defaultAgent} onChange={(e) => update({ defaultAgent: e.target.value as AgentKind, defaultModel: null })}>
+            {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </select>
+        </Row>
+        <Row title="Model" description={agent.models.length < 2 ? `${agent.label} picks its own model.` : "Default follows your Claude Code setting."} htmlFor="set-model">
+          <select id="set-model" className="set-select" value={s.defaultModel ?? ""} disabled={agent.models.length < 2} onChange={(e) => update({ defaultModel: e.target.value || null })}>
+            {agent.models.map((m) => <option key={m.id ?? ""} value={m.id ?? ""}>{m.label}</option>)}
+          </select>
+        </Row>
+      </Section>
+      <Section title="Permissions" description="How much a new conversation may do before it asks you.">
+        <div className="set-choices" role="radiogroup" aria-label="Permission mode">
+          {MODES.map((m) => (
+            <button key={m.id} role="radio" aria-checked={s.defaultMode === m.id} className="set-choice" data-risky={m.id === "bypassPermissions" || undefined}
+              onClick={() => update({ defaultMode: m.id as PermissionMode })}>
+              <span className="set-radio" aria-hidden />
+              <span className="set-choice-text"><b>{m.label}</b><span>{m.hint}</span></span>
+            </button>
+          ))}
+        </div>
+      </Section>
+    </>
+  );
+}
+
+const SHORTCUTS: [string, [string, string][]][] = [
+  ["Anywhere", [["⌘ K", "Search everything, jump anywhere"], ["⌘ ,", "Settings"], ["⌃ 1 … ⌃ 8", "Switch section"], ["⌘ 1 … ⌘ 4", "Switch panel"]]],
+  ["Canvas", [["⌘ N", "New conversation"], ["Double-click", "New conversation at that spot"], ["Esc", "Shrink the open conversation"], ["⌘ W", "Close the open conversation"]]],
+  ["Chat", [["Enter", "Send"], ["⇧ Enter", "New line"], ["⌘ Enter", "Start a new conversation"], ["@", "Mention a file"], ["⌘ V or drop", "Attach images"]]],
+  ["Diff", [["⌘ ⇧ L", "Show or hide the chat"]]],
+];
+
+function Shortcuts() {
+  return (
+    <>
+      {SHORTCUTS.map(([group, rows]) => (
+        <Section key={group} title={group}>
+          {rows.map(([keys, what]) => (
+            <Row key={what} title={what}><span className="set-keys">{keys.split(" ").map((k, i) => (k === "…" ? <span key={i} className="dim">…</span> : <kbd key={i}>{k}</kbd>))}</span></Row>
+          ))}
+        </Section>
+      ))}
+    </>
+  );
+}
+
+function About() {
+  const [version, setVersion] = useState<string | null>(null);
+  useEffect(() => { api("GET /api/health").then((h) => setVersion(h.version), () => setVersion(null)); }, []);
+  return (
+    <>
+      <Section title="AIDE">
+        <Row title="Version" description={version ? "The app and its local server." : "The local server is not answering."}><code className="set-mono">{version ?? "unknown"}</code></Row>
+        <Row title="Data" description="Panels, conversations, history and timeline: one SQLite file on this Mac."><code className="set-mono">~/.aide/aide.db</code></Row>
+        <Row title="Secrets" description="Code host tokens live in the macOS Keychain (service “aide-forge”), never in the database or logs."><code className="set-mono">Keychain</code></Row>
+      </Section>
+    </>
+  );
+}

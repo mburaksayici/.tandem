@@ -1,9 +1,11 @@
 .shell {
   display: grid;
-  grid-template-columns: 56px 1fr;
+  grid-template-columns: 56px 1fr 440px;
   grid-template-rows: 44px 1fr;
   height: 100%;
 }
+
+.shell[data-dock="closed"] { grid-template-columns: 56px 1fr 48px; }
 
 /* ---- top bar (title bar in Tauri) ---- */
 .topbar {
@@ -21,7 +23,8 @@
 .brand {
   width: 56px;
   flex: none;
-  text-align: center;
+  display: grid;
+  place-items: center;
   font-size: 15px;
   font-weight: 650;
   letter-spacing: 0.06em;
@@ -77,8 +80,12 @@
   align-self: stretch;
 }
 
+.needs-you-wrap { position: relative; }
+
 .needs-you {
   display: flex;
+  background: none;
+  cursor: pointer;
   align-items: center;
   gap: var(--s2);
   height: 30px;
@@ -94,6 +101,29 @@
   border-color: color-mix(in srgb, var(--warn) 45%, transparent);
   background: color-mix(in srgb, var(--warn) 10%, transparent);
 }
+
+.needs-you:disabled { cursor: default; }
+
+.needs-pop {
+  position: absolute;
+  top: calc(100% + var(--s2));
+  right: 0;
+  z-index: 20;
+  width: min(520px, 90vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  background: var(--surface);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+}
+.needs-item { display: flex; flex-direction: column; gap: var(--s2); }
+.needs-item > header { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: 16px; }
+.needs-item > header b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .needs-you .count {
   font-weight: 650;
@@ -257,3 +287,52 @@
 .btn-primary:hover {
   filter: brightness(1.08);
 }
+
+/* ---- live dock: stacked active conversations ---- */
+.live-dock { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-left: 1px solid var(--border); background: var(--surface); }
+.live-dock[data-collapsed] { align-items: center; padding-top: var(--s2); }
+.live-head { display: flex; align-items: center; justify-content: space-between; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); font-size: 16px; }
+.live-none { margin: var(--s4); color: var(--text-dim); }
+.live-item { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
+.live-item[data-focus] { background: var(--bg); }
+.live-item > header { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); font-size: 15px; border-bottom: 1px solid var(--border); }
+.live-item > header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-item > .chat { flex: 1; min-height: 0; }
+.live-item .conv-controls { display: none; } /* folders and branch live on the full chat page; the dock is a glance */
+/* a full-screen chat takes the dock's column too: it would only repeat the same conversation */
+.shell:has(.content .expanded) { grid-template-columns: 56px 1fr 0; }
+.shell:has(.content .expanded) .live-dock { display: none; }
+
+/* ---- CI chip: CI/CD state across connected repos ---- */
+.ci-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 30px;
+  margin-right: var(--s2);
+  padding: 0 var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: none;
+  font-size: 15px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.ci-chip[data-kind="ok"] { color: var(--ok); }
+.ci-chip[data-kind="warn"] { color: var(--warn); }
+.ci-chip[data-kind="err"] { color: var(--err); border-color: color-mix(in srgb, var(--err) 45%, transparent); background: color-mix(in srgb, var(--err) 10%, transparent); }
+.ci-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 0;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--text);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.ci-item svg { flex: none; margin-top: 3px; color: var(--err); }
+.ci-item:hover { background: var(--surface-2); }

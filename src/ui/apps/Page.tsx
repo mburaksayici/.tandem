@@ -1,9 +1,9 @@
 import type { InternalApp } from "@shared/types";
 import { AppWindow, Camera, ExternalLink as LinkIcon, Pencil, Play, Plus, ScrollText, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, openExternal } from "../github/ExternalLink";
-import "../github/github.css";
-import { useAllFolders } from "../github/useAllFolders";
+import { ExternalLink, openExternal } from "../repos/ExternalLink";
+import "../repos/repos.css";
+import { useAllFolders } from "../repos/useAllFolders";
 import { api, serverUrl, subscribe } from "../lib/api";
 import "../panels/panels.css";
 import { usePanelsContext } from "../panels/usePanels";

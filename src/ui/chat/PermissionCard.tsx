@@ -6,7 +6,7 @@ import { ToolInput, toolIcon } from "./ToolRow";
 type Question = { question: string; options?: { label: string; description?: string }[] };
 
 /** The agent waits on this: allow or deny one tool call, with an optional note to the agent. */
-export function PermissionCard(props: { request: PermissionRequest; folders: Folder[]; onAnswer: (allow: boolean, message?: string) => Promise<void> }) {
+export function PermissionCard(props: { request: PermissionRequest; folders: Folder[]; onAnswer: (allow: boolean, message?: string) => Promise<unknown> }) {
   const { toolName } = props.request;
   const input = (props.request.input ?? {}) as Record<string, unknown>;
   const [note, setNote] = useState("");

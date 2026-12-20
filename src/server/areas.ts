@@ -1,5 +1,5 @@
 import { routes as health } from "./health";
-import { github } from "./github";
+import { forges } from "./forges";
 import { history } from "./history";
 import { panels } from "./panels";
 import { plugins } from "./plugins";
@@ -7,7 +7,9 @@ import { snapshots } from "./snapshot";
 import { timeline } from "./timeline";
 import { agentWithDiffs } from "./turn-diffs";
 import { apps } from "./apps";
+import { stt } from "./stt";
+import { trackers } from "./trackers";
 import type { AreaRoutes } from "./route";
 
 /** Every server area's routes. Append your area here. */
-export const areas: AreaRoutes[] = [health, plugins, github, snapshots, agentWithDiffs, panels, history, timeline, apps];
+export const areas: AreaRoutes[] = [health, plugins, forges, snapshots, agentWithDiffs, panels, history, timeline, apps, stt, trackers];

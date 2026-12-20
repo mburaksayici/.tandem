@@ -96,6 +96,8 @@ fn main() {
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(960.0, 600.0)
                 .maximized(true)
+                // off: the native handler eats file drops, so the chat's HTML drop (image attach) never fires
+                .disable_drag_drop_handler()
                 .initialization_script(format!("window.__AIDE__ = {boot};"));
             // the UI's top bar is the title bar: traffic lights sit centred in its 44px height
             #[cfg(target_os = "macos")]

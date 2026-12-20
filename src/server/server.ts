@@ -2,13 +2,15 @@ import type { Server, ServerWebSocket } from "bun";
 import { HttpError, type RouteDef } from "./route";
 
 export const EVENTS_TOPIC = "events";
-const ALLOWED_ORIGINS = new Set(["http://localhost:5173", "tauri://localhost", "http://tauri.localhost"]);
+const TAURI_ORIGINS = new Set(["tauri://localhost", "http://tauri.localhost"]);
+// any local dev port (Vite moves when 5173 is taken); the bearer token is what actually guards the API
+const isAllowedOrigin = (o: string) => TAURI_ORIGINS.has(o) || /^http:\/\/localhost:\d+$/.test(o);
 
 type ParamRequest = Request & { params: Record<string, string> };
 
 function withCors(req: Request, res: Response): Response {
   const origin = req.headers.get("origin");
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
+  if (origin && isAllowedOrigin(origin)) {
     res.headers.set("Access-Control-Allow-Origin", origin);
     res.headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
     res.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");

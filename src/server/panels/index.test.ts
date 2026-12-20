@@ -60,7 +60,7 @@ test("adding folders detects git and the GitHub repo, and ignores duplicates", a
   Bun.spawnSync(["git", "-C", repo, "remote", "add", "origin", "git@github.com:acme/billing.git"]);
   await call("POST /api/panels/:id/folders", { id: p!.id }, { paths: [repo, plain] });
   const folders = await call("POST /api/panels/:id/folders", { id: p!.id }, { paths: [repo + "/"] });
-  expect(folders.map((f) => [f.isGit, f.githubRepo])).toEqual([[true, "acme/billing"], [false, null]]);
+  expect(folders.map((f) => [f.isGit, f.remote])).toEqual([[true, { forge: "github", host: "github.com", repo: "acme/billing" }], [false, null]]);
   expect(events.at(-1)).toEqual({ type: "folders.updated", panelId: p!.id, folders });
 });
 

@@ -25,7 +25,7 @@ db.transaction(() => {
   for (const [name, [panel, isGit]] of Object.entries(folders)) {
     const path = join(dir, "repos", name);
     mkdirSync(path, { recursive: true });
-    db.run("INSERT INTO folders VALUES (?, ?, ?, ?, ?, NULL)", [name, panel, path, name, isGit ? 1 : 0]);
+    db.run("INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES (?, ?, ?, ?, ?, NULL)", [name, panel, path, name, isGit ? 1 : 0]);
   }
 })();
 

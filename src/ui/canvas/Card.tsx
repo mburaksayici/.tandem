@@ -2,18 +2,31 @@ import type { Conversation, Folder } from "@shared/types";
 import type { Node, NodeProps } from "@xyflow/react";
 import { X } from "lucide-react";
 import { memo } from "react";
+import { ChatView } from "../chat/ChatView";
 import { FolderChips } from "../panels/Folders";
 import { StateBadge } from "./StateBadge";
 import { ago } from "./time";
 
-export type CardData = { conv: Conversation; folders: Folder[]; onClose: (id: string) => void };
+export type CardData = {
+  conv: Conversation; folders: Folder[]; panelFolders: Folder[]; open: boolean;
+  onClose: (id: string) => void; onExpand: () => void; onCollapse: () => void;
+};
 export type CardNode = Node<CardData, "conv">;
 
 export const CARD_W = 360;
+// open: the card grows in place, evenly left and right and down, into a working chat
+export const OPEN_W = 780;
+export const OPEN_H = 660;
 
-/** A conversation on the canvas: title, summary, state, folders, age. Grows on hover; a click opens the chat. */
+/** A conversation on the canvas: title, summary, state, folders, age. Grows on hover; a click opens the chat inside the card. */
 export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
   const { conv, folders } = data;
+  if (data.open) return (
+    <article className="card card-open nodrag nowheel nopan" style={{ width: OPEN_W, height: OPEN_H, marginLeft: (CARD_W - OPEN_W) / 2 }}
+      aria-label={conv.title || "Conversation"}>
+      <ChatView conv={conv} folders={data.panelFolders} compact onExpand={data.onExpand} onCollapse={data.onCollapse} onClose={() => data.onClose(conv.id)} />
+    </article>
+  );
   return (
     <article className="card" data-state={conv.state} style={{ width: CARD_W }} aria-label={`${conv.title}, ${conv.state}`}>
       <header className="card-head">

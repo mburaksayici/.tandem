@@ -1,7 +1,7 @@
 import type { MarketplaceInfo, PluginInfo } from "@shared/types";
 import { Download, Puzzle, RefreshCw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import "../github/github.css";
+import "../repos/repos.css";
 import { api } from "../lib/api";
 import "../panels/panels.css";
 import { EmptyState } from "../shell/EmptyState";

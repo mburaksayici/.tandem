@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-react";
+import { Moon, Settings as SettingsIcon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useTheme } from "../theme/theme";
@@ -32,21 +32,26 @@ export function Rail(props: { active: SectionId; onSelect: (id: SectionId) => vo
 
   return (
     <nav className="rail" aria-label="Sections">
-      {sections.map((s, i) => (
+      {sections.filter((s) => s.id !== "settings").map((s, i) => (
         <button
           key={s.id}
           className="rail-btn"
           aria-label={s.label}
           aria-current={props.active === s.id ? "page" : undefined}
           aria-keyshortcuts={`Control+${i + 1}`}
-          onClick={() => props.onSelect(s.id)}
+          onClick={(e) => { e.currentTarget.blur(); props.onSelect(s.id); }}
         >
           <s.icon size={20} strokeWidth={1.75} aria-hidden />
           <span className="tip" aria-hidden>{s.label}<kbd>⌃{i + 1}</kbd></span>
         </button>
       ))}
       <div className="rail-end">
-        <button className="rail-btn" aria-label={`Switch to ${nextTheme} theme`} onClick={() => setTheme(nextTheme)}>
+        <button className="rail-btn" aria-label="Settings" aria-current={props.active === "settings" ? "page" : undefined} aria-keyshortcuts="Meta+Comma"
+          onClick={(e) => { e.currentTarget.blur(); location.hash = "#/settings"; props.onSelect("settings"); }}>
+          <SettingsIcon size={20} strokeWidth={1.75} aria-hidden />
+          <span className="tip" aria-hidden>Settings<kbd>⌘,</kbd></span>
+        </button>
+        <button className="rail-btn" aria-label={`Switch to ${nextTheme} theme`} onClick={(e) => { e.currentTarget.blur(); setTheme(nextTheme); }}>
           {theme === "dark" ? <Sun size={20} strokeWidth={1.75} aria-hidden /> : <Moon size={20} strokeWidth={1.75} aria-hidden />}
           <span className="tip" aria-hidden>{nextTheme === "light" ? "Light theme" : "Dark theme"}</span>
         </button>

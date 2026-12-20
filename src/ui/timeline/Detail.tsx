@@ -55,7 +55,7 @@ export function Detail(props: { entry: TimelineEntry; folders: Folder[]; laneIds
             const Icon = f?.isGit ? FolderGit2 : FolderIcon;
             return (
               <span key={id} className="tl-folder" style={{ ["--lane" as string]: laneColor(props.laneIds, id) }}>
-                <Icon size={16} aria-hidden />{f?.name ?? "removed folder"}{f?.githubRepo && <em>{f.githubRepo}</em>}
+                <Icon size={16} aria-hidden />{f?.name ?? "removed folder"}{f?.remote && <em>{f.remote.repo}</em>}
               </span>
             );
           })}
