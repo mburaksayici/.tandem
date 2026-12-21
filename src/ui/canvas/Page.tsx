@@ -22,6 +22,8 @@ import { useConversations } from "./useConversations";
 const nodeTypes = { conv: Card };
 const GROW_MS = 200;
 const RECENT_GAP = 40;
+// xyflow reads a bare number as pixels (0.2 became 0px): clear the toolbar on top and the mic below
+const FIT_PAD = { top: "96px", bottom: "128px", left: "48px", right: "48px" } as const;
 /** As many columns as fit at full size (readable type beats more cards), at least two. */
 const recentCols = (width: number, margin: number) => Math.max(2, Math.floor((width - 2 * margin + RECENT_GAP) / (CARD_W + RECENT_GAP)));
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -146,13 +148,13 @@ function Canvas() {
   useEffect(() => {
     if (!initialized || !active || fittedFor.current === active.id) return;
     fittedFor.current = active.id;
-    void flow.fitView({ padding: 0.2, maxZoom: 1 });
+    void flow.fitView({ padding: FIT_PAD, maxZoom: 1 });
   }, [initialized, active?.id]);
 
   // re-fit when the window is resized so cards are never cut off at the edge
   useEffect(() => {
     let first = true;
-    const ro = new ResizeObserver(() => { if (first) first = false; else void flow.fitView({ padding: 0.2, maxZoom: 1 }); });
+    const ro = new ResizeObserver(() => { if (first) first = false; else void flow.fitView({ padding: FIT_PAD, maxZoom: 1 }); });
     ro.observe(wrap.current!);
     return () => ro.disconnect();
   }, [flow]);
@@ -304,7 +306,7 @@ function Canvas() {
             <Search size={16} aria-hidden />
             <input ref={findInput} autoFocus value={find} onChange={(e) => setFind(e.target.value)} spellCheck={false}
               placeholder="Find in conversations…" aria-label="Find on canvas"
-              onKeyDown={(e) => { if (e.key === "Enter" && matches?.size) void flow.fitView({ nodes: [...matches].map((id) => ({ id })), padding: 0.4, maxZoom: 1, duration: 300 }); }} />
+              onKeyDown={(e) => { if (e.key === "Enter" && matches?.size) void flow.fitView({ nodes: [...matches].map((id) => ({ id })), padding: "15%", maxZoom: 1, duration: 300 }); }} />
             {matches && <span className="canvas-find-n">{matches.size}</span>}
           </label>
         )}
