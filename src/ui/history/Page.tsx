@@ -166,7 +166,7 @@ export default function HistoryPage() {
         ) : (
           <EmptyState icon={History} title="No conversations yet"
             text="Every conversation lands here, open or closed, so you can find old work months later and bring it back."
-            action="Search" onAction={() => input.current?.focus()} />
+            action="Go to the canvas" onAction={() => { location.hash = "#/canvas"; }} />
         ))}
         <ul className="hits" id="history-results" role="listbox" aria-label="Conversations" ref={list}>
           {hits?.map((hit, i) => {

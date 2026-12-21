@@ -124,7 +124,7 @@ export default function FocusPage() {
         </div>
       ) : (
         <EmptyState icon={Focus} title="Nothing to focus on" text="Your latest open conversations show here side by side. Start one on the canvas."
-          action="Go to canvas" onAction={() => { location.hash = "#/canvas"; }} />
+          action="Go to the canvas" onAction={() => { location.hash = "#/canvas"; }} />
       )}
     </div>
   );

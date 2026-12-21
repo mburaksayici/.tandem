@@ -349,3 +349,7 @@
 .canvas-find:focus-within { border-color: var(--accent); color: var(--text); }
 .canvas-find input { border: 0; background: transparent; outline: 0; color: inherit; font: inherit; width: 220px; padding: var(--s2) 0; }
 .canvas-find-n { font-variant-numeric: tabular-nums; opacity: 0.7; }
+
+/* New conversation: folders and the prompt sit together a little above the middle, not at opposite ends of the screen */
+.new-conv .chat-scroll { flex: 0 1 auto; margin-top: auto; }
+.new-conv .chat-foot { margin-bottom: auto; padding-bottom: 14vh; }

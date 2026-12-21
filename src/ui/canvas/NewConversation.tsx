@@ -56,7 +56,7 @@ export function NewConversation(props: {
   };
 
   return (
-    <div className="chat" aria-label="New conversation" data-dragging={dragging || undefined}
+    <div className="chat new-conv" aria-label="New conversation" data-dragging={dragging || undefined}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
       onDrop={(e) => { setDragging(false); if (!e.dataTransfer.files.length) return; e.preventDefault(); void attach(e.dataTransfer.files); }}>
