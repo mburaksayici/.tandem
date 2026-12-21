@@ -84,7 +84,7 @@ export type SessionState = "idle" | "running" | "needs-you" | "done" | "error";
 
 /** How much the agent may do without asking. default = ask for every action; bypassPermissions = never ask. */
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
-export type PermissionMode = "default" | "acceptEdits" | "auto" | "bypassPermissions";
+export type PermissionMode = "default" | "plan" | "acceptEdits" | "auto" | "bypassPermissions";
 
 /** Conversations lassoed together on the canvas; drawn as one rectangle around its members. */
 export interface Feature {

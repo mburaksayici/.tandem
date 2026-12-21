@@ -8,7 +8,7 @@ import type { ServerCtx } from "../ctx";
 import { HttpError } from "../route";
 import { acpSdk } from "./acp";
 import { isInterrupt, toAideMessages } from "./map";
-import { cleanEnv, realSdk, type AgentQuery, type AgentSdk } from "./sdk";
+import { chromeArgs, cleanEnv, realSdk, type AgentQuery, type AgentSdk } from "./sdk";
 import { transition, type AgentEvent } from "./state";
 import {
   copyMessages, deleteConversation, getConversation, insertConversation, insertMessage, lastTurn, listMessages, liveConversationIds, panelFolders,
@@ -210,6 +210,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
       canUseTool: canUseTool(conv.id),
       includePartialMessages: true,
       env: cleanEnv(),
+      extraArgs: chromeArgs(),
       stderr: (line) => console.error(`[agent ${conv.id}] ${line}`),
     };
     const session: Session = { q: sdkFor(conv.agent).query({ prompt: inbox, options }), inbox, turn };
@@ -239,7 +240,6 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     append(convId, turn, "user", prompt, raw); // the SDK never echoes the prompt
     if (!conv.title) patch(convId, { title: clip(prompt || "Image", 60) });
     move(convId, "send");
-    await runHook("beforeTurn", convId, turn);
     let started: { session: Session; resumed: boolean };
     try {
       started = live ? { session: live, resumed: true } : startSession(mustGet(convId), turn);
@@ -251,6 +251,8 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     const { session, resumed } = started;
     clearTimeout(session.idleTimer);
     session.turn = turn;
+    // the CLI boots while the snapshot runs; it gets the prompt only after, so the snapshot still sees the folder untouched
+    await runHook("beforeTurn", convId, turn);
     // no transcript to resume (deleted, or never started): hand the model the gist instead
     session.inbox.push(content(!resumed && turn > 1 ? `${contextPreamble(conv, earlier)}\n\n${prompt}` : prompt), uuid);
   }

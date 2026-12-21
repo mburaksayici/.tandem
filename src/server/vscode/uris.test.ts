@@ -37,7 +37,7 @@ test("workspace lists the panel's folders and follows AIDE's theme", () => {
 
 test("a window's panel comes from its workspace file, only inside our workspaces dir", () => {
   expect(panelOfWorkspace("/d/ws", workspacePath("/d/ws", "p-1"))).toBe("p-1");
-  expect(panelOfWorkspace("/d/ws", "/elsewhere/p-1.code-workspace")).toBeNull();
+  expect(panelOfWorkspace("/d/ws", "/elsewhere/p-1/AIDE.code-workspace")).toBeNull();
   expect(panelOfWorkspace("/d/ws", undefined)).toBeNull();
 });
 

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import type { SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { PermissionMode } from "@shared/types";
-import { type AgentSdk, cleanEnv } from "./sdk";
+import { type AgentSdk, browserMcpServers, cleanEnv } from "./sdk";
 
 type Kind = "codex" | "gemini" | "opencode";
 // launch commands per agent; codex has no ACP mode of its own, it needs the adapter package
@@ -177,7 +177,7 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
     try {
       const init = await request("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: true, writeTextFile: true } } });
       const caps = init.agentCapabilities ?? {};
-      const params = { cwd, mcpServers: [], ...(dirs.length && caps.sessionCapabilities?.additionalDirectories ? { additionalDirectories: dirs } : {}) };
+      const params = { cwd, mcpServers: browserMcpServers(), ...(dirs.length && caps.sessionCapabilities?.additionalDirectories ? { additionalDirectories: dirs } : {}) };
       let models: Json;
       if (options.resume && caps.loadSession) {
         loading = true;

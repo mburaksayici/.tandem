@@ -11,7 +11,7 @@ export const zCreatePanel = z.object({ name: z.string().min(1).max(80) });
 export const zUpdatePanel = z.object({ name: z.string().min(1).max(80).optional(), order: z.number().int().optional() });
 export const zAddFolders = z.object({ paths: z.array(z.string().startsWith("/")).min(1) });
 export const zAgentKind = z.enum(["claude", "codex", "gemini", "opencode"]);
-export const zPermissionMode = z.enum(["default", "acceptEdits", "auto", "bypassPermissions"]);
+export const zPermissionMode = z.enum(["default", "plan", "acceptEdits", "auto", "bypassPermissions"]);
 export const zEffort = z.enum(["low", "medium", "high", "xhigh", "max"]);
 // images go to the agent as base64; AIDE keeps none, it reads them back from the agent's transcript
 export const zImage = z.object({ mediaType: z.enum(["image/png", "image/jpeg", "image/gif", "image/webp"]), data: z.string().min(1).max(7_000_000) }); // ~5 MB, the API's per-image cap

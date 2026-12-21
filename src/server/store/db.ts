@@ -5,7 +5,7 @@ import schema from "./schema.sql" with { type: "text" };
 export function openDb(path: string): Database {
   const db = new Database(path, { create: true, strict: true });
   // two servers (app + dev) may share this file: wait for the lock instead of failing "database is locked"
-  db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;"); // NORMAL is crash-safe in WAL and skips an fsync per message
   db.exec(schema);
   // databases made before conversations had a model
   if (!db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all().some((c) => c.name === "model")) db.exec("ALTER TABLE conversations ADD COLUMN model TEXT");

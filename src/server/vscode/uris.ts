@@ -1,5 +1,5 @@
 // Pure helpers for the VS Code bridge: diff URIs, the panel's workspace file, and which window gets a command.
-import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ChangedFile, Folder, Id, TurnDiff } from "@shared/types";
 
@@ -80,13 +80,14 @@ export function workspaceJson(folders: Pick<Folder, "path" | "name">[], theme: "
   };
 }
 
-export const workspacePath = (dir: string, panelId: Id) => join(dir, `${panelId}.code-workspace`);
+// One folder per panel: VS Code titles the file tree with the file's name, so it reads "AIDE", not a panel id.
+export const workspacePath = (dir: string, panelId: Id) => join(dir, panelId, "AIDE.code-workspace");
 
 /** The panel a window belongs to, from the workspace file it reports in its hello; null if it isn't one of ours. */
 export function panelOfWorkspace(dir: string, workspace: unknown): Id | null {
   if (typeof workspace !== "string") return null;
-  const m = /^([\w-]+)\.code-workspace$/.exec(basename(workspace));
-  return m && workspacePath(dir, m[1]!) === workspace ? m[1]! : null;
+  const id = basename(dirname(workspace));
+  return /^[\w-]+$/.test(id) && workspacePath(dir, id) === workspace ? id : null;
 }
 
 /** `git rev-parse --abbrev-ref HEAD --git-dir --git-common-dir --show-toplevel` run in `dir` -> how a reference names its checkout:

@@ -1,5 +1,5 @@
 // The real Claude Agent SDK edge. Tests pass a fake `AgentSdk` instead.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
@@ -29,6 +29,19 @@ export function claudeExecutable(): string | undefined {
   if (process.env.AIDE_CLAUDE_PATH) return process.env.AIDE_CLAUDE_PATH;
   if (!process.env.AIDE_PACKAGED) return undefined;
   return Bun.which("claude") ?? join(homedir(), ".local/bin/claude");
+}
+
+/** Claude in Chrome follows the user's own Claude Code setting (`/chrome` > enabled by default); AIDE only passes `--chrome` on. */
+export function chromeArgs(): Record<string, null> {
+  try {
+    const cfg = JSON.parse(readFileSync(join(homedir(), ".claude.json"), "utf8")) as { claudeInChromeDefaultEnabled?: boolean };
+    return cfg.claudeInChromeDefaultEnabled ? { chrome: null } : {};
+  } catch { return {}; }
+}
+
+/** Browser use for ACP agents that have none built in: a Playwright MCP server in its own browser, on under the same switch as Claude in Chrome. */
+export function browserMcpServers() {
+  return Object.keys(chromeArgs()).length ? [{ name: "playwright", command: "npx", args: ["-y", "@playwright/mcp@latest"], env: [] }] : [];
 }
 
 export const realSdk: AgentSdk = {

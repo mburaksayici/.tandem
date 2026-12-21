@@ -76,8 +76,8 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
       if (!ctx.db.query("SELECT 1 FROM panels WHERE id = ?").get(panelId)) throw new HttpError(404, `no panel ${panelId}`);
       const folders = ctx.db.query<Pick<Folder, "path" | "name">, [string]>("SELECT path, name FROM folders WHERE panel_id = ? ORDER BY rowid").all(panelId);
       const theme = url.searchParams.get("theme") === "light" ? "light" : "dark";
-      mkdirSync(workspaces, { recursive: true });
       const file = workspacePath(workspaces, panelId);
+      mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(workspaceJson(folders, theme, parseTokens(url.searchParams.get("tokens"))), null, 2)); // an open window picks up the edit live
       await ensureStarted(url.host);
       return { url: `${url.origin}${basePath}/?workspace=${encodeURIComponent(file)}` };

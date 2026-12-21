@@ -43,7 +43,7 @@ export async function startVscode(opts: { dataDir: string; basePath: string; env
     join(ROOT, "node"), "--import", `data:text/javascript,${encodeURIComponent(watchdog)}`, main,
     "--socket-path", socket, "--without-connection-token", "--server-base-path", opts.basePath,
     "--disable-workspace-trust", // the agent already edits these folders; trust prompts add nothing
-    "--reconnection-grace-time", "60", // the 3h default keeps a closed window's extension host (~700 MB) alive
+    "--reconnection-grace-time", "10800", // 3 h: a window that drops (sleep, reload) gets its extension host and tsservers back warm
     "--accept-server-license-terms", "--telemetry-level", "off",
     "--user-data-dir", join(dir, "data"), "--extensions-dir", join(dir, "extensions"),
   ], { env, stdin: "ignore", stdout: Bun.file(join(dir, "server.log")), stderr: "inherit" });
