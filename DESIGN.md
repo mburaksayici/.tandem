@@ -23,7 +23,6 @@ Rules for the builder live in `.claude/skills/ui-craft`. This file is the target
 | 9 | **Too thin a surface ramp.** Four tokens (`--bg --surface --surface-2 --border`) can't express sidebar vs content vs card vs hover vs selected, so pages reuse the same grey for different jobs. | tokens.css |
 | 10 | **Four styles × two themes, none finished.** Classic, Graphite, Studio, Console dilute the effort; none has a designed light theme. | Settings → Appearance |
 | 11 | **Fake mode shows empty pages.** Timeline, History, Repos, Tasks render empty states, so their real density has never been designed or reviewed. | `?fake=1` |
-| 12 | **Native window chrome.** The default macOS title bar sits above our own top bar: two bars, wasted height. | `tauri.conf.json` |
 
 Not wrong, keep: Inter + JetBrains Mono, the 4/8 grid, dark-by-default, big body text, the needs-you bell, keyboard shortcuts, the Focus split, the reference pills.
 
@@ -74,18 +73,17 @@ All text pairs ≥ 4.5:1; `--text-faint` only on 13px meta at ≥ 4.5:1 against 
 
 Inter Variable for UI (opsz on, `tnum` for numbers), JetBrains Mono for code. Big text stays: chat prose 16px.
 
-| Token | Size / line / weight | Use |
+| Token | Size | Use |
 |---|---|---|
-| `--t-meta` | 13 / 18 / 450 | timestamps, counts, kbd, path meta, badges |
-| `--t-ui` | 15 / 22 / 450 | rows, buttons, inputs, sidebar, tabs |
-| `--t-ui-strong` | 15 / 22 / 550 | row titles, card titles, group headers |
-| `--t-body` | 16 / 26 / 400 | chat prose, summaries, descriptions |
-| `--t-title` | 20 / 28 / 600, −0.01em | page title, chat title |
-| `--t-hero` | 24 / 32 / 600, −0.015em | empty states, onboarding only |
-| `--t-code` | 14 / 22 mono | code blocks, tool output |
-| `--t-code-meta` | 13 / 18 mono | paths and commands inside rows |
+| `--t-meta` | 13 | timestamps, counts, kbd, badges, group labels |
+| `--t-sm` | 14 | secondary controls, chips, inline code, header tools |
+| `--t-ui` | 15 | rows, buttons, inputs, sidebar, tabs |
+| `--t-body` | 16 | chat prose, summaries, row titles that lead |
+| `--t-lg` | 18 | page titles in the header, card titles |
+| `--t-title` | 20 | chat title, section titles, empty states |
+| `--t-hero` | 24 | prose `h1` only |
 
-Six sizes. Any `font-size: Npx` outside `tokens.css` is a bug after P1.
+Seven sizes. Any `font-size: Npx` outside `tokens.css` is a bug.
 
 ### 3.3 Size, space, shape
 
@@ -243,10 +241,16 @@ Each phase is its own commit series (`style(ui): …`). No business logic, state
 
 ---
 
-## 8. Decisions for the user
+## 8. Decisions (taken 2026-12-21: the recommended option each time)
 
-1. **Sidebar:** labelled 232px sidebar with live work lists, auto-collapsing to the rail in Focus/Code (recommended), or keep the 52px rail everywhere.
-2. **Accent:** Iris `#7b83ff` (recommended, clear of status colours), Clay `#d97757` (warm, Claude-like), or Blue `#4c9aff` (VS Code-like).
-3. **Styles:** one house theme in dark + light (recommended; Classic kept as "VS Code match"), or keep all four styles and finish each.
-4. **Native title bar:** overlay with traffic lights inside our bar (recommended), or keep the system bar.
-5. **Density setting:** ship Comfortable only (recommended for v1, matches "big text"), or add Compact (13px UI, 32px rows) for people who want Linear density.
+1. **Sidebar:** labelled 232px sidebar with Needs you / Running lists; folds to a 52px rail on Focus, Diff and VS Code, under 1280px, and with ⌘\.
+2. **Accent:** Iris `#7b83ff` dark / `#555ce0` light; it is also the primary button.
+3. **Styles:** AIDE (house, stored as `graphite`) and VS Code (`classic`). Studio and Console are retired.
+4. **Title bar:** the overlay title bar was already in place (`src-tauri/src/main.rs`); the top bar now lines up with the sidebar and holds the ⌘K search.
+5. **Density:** Comfortable only.
+
+## 9. Status
+
+Done: P0 (`scripts/shots.ts`, fake data for every page), P1 (tokens), P2 (shell, sidebar, shared `.page-head`), P3 (`StateBadge` shape icons), P4 (card, chat, permission, composer, Focus pane), P5 as CSS on the existing list markup (History, Repos, Tasks, Plugins, Apps), P6 (VS Code chrome colour, Appearance).
+
+Not done yet: a right-hand inspector for History/Repos (they still navigate), "Explored N files" grouping of consecutive reads, the turn-footer file list (the one-line summary stays), Timeline restyle beyond tokens, a full light-theme pass at 2560px.

@@ -6,9 +6,10 @@ description: AIDE visual and UX rules - full screen, big type, calm professional
 
 **Goal:** a professional tool engineers use 8 hours a day. Calm, dense in information, never toy-like.
 
-- **Full screen first.** No wasted chrome. Panels fill the window; side rails are slim (48–56px); modals are rare, and when used they take most of the screen.
-- **Big type.** Body 16–17px, UI labels ≥ 15px, code 14–15px mono, titles 20–28px. Line height 1.5 for prose. Fonts: Inter Variable (UI), JetBrains Mono (code).
-- **Use only the design tokens** in `src/ui/theme/tokens.css` (`--bg`, `--surface`, `--surface-2`, `--border`, `--text`, `--text-dim`, `--accent`, `--ok`, `--warn`, `--err`, spacing `--s1..--s8`, radius `--r1..--r3`). **No raw hex in components.**
+- **Full screen first.** Chrome earns its space by showing live work: the sidebar lists what needs you and what runs, and folds to a 52px rail on Focus, Diff and VS Code. Every page uses the shared `.page-head`. Modals are rare, and when used they take most of the screen.
+- **State is a shape** (`StateBadge`): it must read in greyscale.
+- **Big type, from tokens only.** `--t-meta` 13 · `--t-sm` 14 · `--t-ui` 15 · `--t-body` 16 · `--t-lg` 18 · `--t-title` 20 · `--t-hero` 24. No raw `font-size: Npx` in components. Line height 1.5 for prose. Fonts: Inter Variable (UI), JetBrains Mono (code). The target system is `DESIGN.md`.
+- **Use only the design tokens** in `src/ui/theme/tokens.css`: surfaces `--bg-app` (title bar, sidebar) `--bg` (content) `--surface` (cards) `--surface-2` (hover, inputs) `--surface-3` (selected); `--border`, `--border-strong`; text `--text`, `--text-dim`, `--text-faint`; `--accent`, `--accent-soft`, `--primary`; status `--ok/--warn/--err` and their `-soft` tints; sizes `--h-sm/--h-md/--h-row/--h-bar`; spacing `--s1..--s8`; radius `--r1..--r3`; `--shadow-card`, `--shadow-pop`. **No raw hex or shadows in components.**
 - **Easy on the eyes:** dark theme by default, not pure black (`#0f1115`-ish), text not pure white; light theme also supported. Contrast ≥ 4.5:1 for text.
 - **One accent colour.** Status colours only for status (needs-you = warn, done = ok, error = err).
 - **4/8 spacing grid.** Align everything; consistent radii.
