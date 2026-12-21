@@ -21,7 +21,9 @@ import { useConversations } from "./useConversations";
 
 const nodeTypes = { conv: Card };
 const GROW_MS = 200;
-const RECENT_COLS = 4, RECENT_GAP = 40;
+const RECENT_GAP = 40;
+/** As many columns as fit at full size (readable type beats more cards), at least two. */
+const recentCols = (width: number, margin: number) => Math.max(2, Math.floor((width - 2 * margin + RECENT_GAP) / (CARD_W + RECENT_GAP)));
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The near-full-screen chat window: fades and scales in, and back out when `closing`. */
@@ -54,6 +56,7 @@ function Canvas() {
   const fittedFor = useRef<string | null>(null);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [lassoing, setLassoing] = useState(false);
+  const [recentColumns, setRecentColumns] = useState(2);
   const [recent, setRecent] = useState(false); // cards temporarily laid out newest-first; their saved positions are untouched
   const [tween, setTween] = useState(false); // keep the slide animation on while cards settle back
   const savedView = useRef<{ x: number; y: number; zoom: number } | null>(null);
@@ -95,7 +98,7 @@ function Canvas() {
     setNodes((prev) => {
       const rank = new Map([...convs].sort((a, b) => b.updatedAt - a.updatedAt).map((c, i) => [c.id, i]));
       const tallest = Math.min(260, Math.max(160, ...prev.filter((n) => !n.data.open).map((n) => n.measured?.height ?? 0)));
-      const slots = recent ? gridSlots(convs.length, { x: 0, y: 0 }, CARD_W, tallest, RECENT_GAP, RECENT_COLS) : [];
+      const slots = recent ? gridSlots(convs.length, { x: 0, y: 0 }, CARD_W, tallest, RECENT_GAP, recentColumns) : [];
       return convs.map((conv) => {
       const old = prev.find((n) => n.id === conv.id);
       const convFolders = conv.folderIds.flatMap((id) => folders.filter((f) => f.id === id));
@@ -107,7 +110,7 @@ function Canvas() {
         : { id: conv.id, type: "conv" as const, position: home, data, ...extra };
       });
     });
-  }, [convs, folders, close, inCard, recent, matchKey]);
+  }, [convs, folders, close, inCard, recent, recentColumns, matchKey]);
 
   const toggleRecent = () => {
     const ms = reducedMotion() ? 0 : 700;
@@ -121,10 +124,12 @@ function Canvas() {
     } else {
       savedView.current = flow.getViewport();
       setRecent(true);
-      // four columns fill the width from the top; the wheel then scrolls down through the older ones
+      // full-size columns fill the width from the top; the wheel then scrolls down through the older ones
       const width = wrap.current!.getBoundingClientRect().width, margin = 48;
-      const zoom = Math.min(1, (width - 2 * margin) / (RECENT_COLS * (CARD_W + RECENT_GAP) - RECENT_GAP));
-      void flow.setViewport({ x: (width - (RECENT_COLS * (CARD_W + RECENT_GAP) - RECENT_GAP) * zoom) / 2, y: 90, zoom }, { duration: ms });
+      const cols = recentCols(width, margin), span = cols * (CARD_W + RECENT_GAP) - RECENT_GAP;
+      setRecentColumns(cols);
+      const zoom = Math.min(1, (width - 2 * margin) / span);
+      void flow.setViewport({ x: (width - span * zoom) / 2, y: 90, zoom }, { duration: ms });
     }
   };
 

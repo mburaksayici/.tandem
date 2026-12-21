@@ -1,4 +1,4 @@
-import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { PanelRightClose } from "lucide-react";
 import type { Panel } from "@shared/types";
 import { StateBadge } from "../canvas/StateBadge";
 import { useConversations } from "../canvas/useConversations";
@@ -23,11 +23,7 @@ function PanelGroup(props: { panel: Panel; onOpen: (convId: string) => void }) {
 
 /** Right-hand column: conversations that are running right now, grouped by panel. */
 export function LiveDock(props: { panels: PanelsState; open: boolean; onToggle: () => void }) {
-  if (!props.open) return (
-    <aside className="live-dock" data-collapsed>
-      <button className="icon-btn" aria-label="Show running conversations" title="Show running conversations" onClick={props.onToggle}><PanelRightOpen size={18} /></button>
-    </aside>
-  );
+  if (!props.open) return null; // its opener lives in the top bar: a closed dock costs no column
   return (
     <aside className="live-dock" aria-label="Running conversations">
       <header className="live-head">

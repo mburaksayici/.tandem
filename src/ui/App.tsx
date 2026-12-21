@@ -73,7 +73,7 @@ export function App() {
   if (section === "diff" && !diffOpened) setDiffOpened(true);
   return (
     <div className="shell" data-dock={dock ? "open" : "closed"}>
-      <TopBar waiting={needsYou} panels={panels} />
+      <TopBar waiting={needsYou} panels={panels} dockOpen={dock} onDock={() => setDock(true)} />
       <Rail active={section} onSelect={setSection} />
       <main className="content">
         <PanelsContext.Provider value={panels}>

@@ -1,4 +1,4 @@
-import { Bell, CircleAlert, CircleCheck, CircleDot } from "lucide-react";
+import { Bell, CircleAlert, CircleCheck, CircleDot, PanelRightOpen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { PermissionCard } from "../chat/PermissionCard";
@@ -9,7 +9,7 @@ import type { PanelsState } from "../panels/usePanels";
 import type { Waiting } from "./useNeedsYou";
 
 /** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). */
-export function TopBar(props: { waiting: Waiting[]; panels: PanelsState }) {
+export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; dockOpen: boolean; onDock: () => void }) {
   const count = props.waiting.length;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -60,6 +60,7 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState }) {
           </div>
         )}
       </div>
+      {!props.dockOpen && <button className="icon-btn" aria-label="Show running conversations" title="Show running conversations" onClick={props.onDock}><PanelRightOpen size={18} aria-hidden /></button>}
     </header>
   );
 }

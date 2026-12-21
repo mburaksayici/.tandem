@@ -5,7 +5,7 @@
   height: 100%;
 }
 
-.shell[data-dock="closed"] { grid-template-columns: 56px 1fr 48px; }
+.shell[data-dock="closed"] { grid-template-columns: 56px 1fr; }
 
 /* ---- top bar (title bar in Tauri) ---- */
 .topbar {
@@ -290,7 +290,6 @@
 
 /* ---- live dock: running conversations by panel ---- */
 .live-dock { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-left: 1px solid var(--border); background: var(--surface); }
-.live-dock[data-collapsed] { align-items: center; padding-top: var(--s2); }
 .live-head { display: flex; align-items: center; justify-content: space-between; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); font-size: 16px; }
 .live-group { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); }
 .live-group h3 { margin: 0 0 var(--s1); font-size: 13px; font-weight: 600; color: var(--text-dim); }
