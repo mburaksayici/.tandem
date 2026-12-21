@@ -163,6 +163,47 @@ add all to project now , or may be you can create a folder and dump their mds to
 ```
 commit all current changes and merge to main. then spend 45 mins researching on skills mentioned and critiqueing AIDE and redesigning the app. set timer now, and when you think you are done, check time again and if 45 mins not reached still work on redesign /design fixes. then deploy the app.
 ```
+```
+starting vscode is slow. how to improve
+```
+```
+how mych ram it takes? can we make it ready on launch? or in every diff do we have to make it reopened
+```
+```
+not too much. can you make it ready all the time
+```
+```
+i also want another feature that folder vieww with same logo in vscode, that opens vscode so i want to create a file or folder for example and click that and use vscode to edit a file
+```
+
+```
+if its fine add browser use of claude in here. if other apis offers that implement for them too. remember we are just a redirector as aide
+```
+```
+what about others, add to your global or somewhere mds that you support 
+ Claude Code     Codex     Gemini CLI     OpenClaw     OpenCode     Cline     Hermes Agent     CodeBuddy    Kimi Code     MiniMax Code     Pi     Grok     Cursor     DeepSeek Harness     Qoder    Google Antigravity     Kiro CLI     ZCode     TRAE CLI     Command Code   + any ACP agent
+ 
+
+then implement your thing for all without testing
+```
+
+### 15
+```
+how to design ide, i designed one by chatgpt and it s functionally really good but visually sucks.
+```
+(with five reference screenshots: VS Code, Linear issue list ×2, Raycast command bar, Zed; and a pasted ChatGPT critique: weak hierarchy, too much empty space, generic component styling, no sense of workspace; references Cursor, Linear, Zed, Warp, Raycast, Claude Code; Inter/Geist + JetBrains Mono, subtle borders, 6–10px radius, one accent, expandable tool-call timeline, wider chat, compact sticky composer, dark theme designed separately; process: design system first, then components one by one, then implement without touching logic)
+```
+My IDE direction: hybrid. Theme preference: both. Help me develop a concrete visual redesign based on my screenshot.
+```
+```
+Create plan on designs.
+```
+```
+apply all . commit all to main. and redeploy
+```
+```
+including the previous works
+```
 
 ---
 

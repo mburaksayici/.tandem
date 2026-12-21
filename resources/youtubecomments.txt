@@ -1,0 +1,6321 @@
+
+
+TR
+
+Gezinmeyi atla
+
+
+
+
+Oluştur
+
+ 
+Avatar resmi
+I Tested Orca vs T3 Code (Not Even Close)
+kintu
+kintu
+6,09 B abone
+
+Katıl
+
+Abone ol
+
+1 B
+
+
+
+
+
+98 B görüntüleme  1 ay önce  #DevTools #AIAgents #OpenSource
+ ⌨️ Grab the Cheat Sheet here : https://kintugk.beehiiv.com/p/orca-vs...
+ 
+In this video, we put two leading open-source AI coding agent orchestrators to the test: Orca AI and T3 Code. …
+122 Yorum
+ Makine Öğrenmesi
+Yorum ekleyin...
+
+@gk_kintu tarafından sabitlendi
+@gk_kintu
+1 ay önce
+Quick update/correction: T3 Code actually does have the drawing feature!  
+
+I got caught up troubleshooting the browser window glitch during testing and didn't notice the toolbar options that pop up when you open annotations.
+
+That said, it doesn't change the final verdict Test 3 remains a solid draw! 
+ 
+14
+
+
+Yanıtla
+
+
+@navenprasad25
+1 ay önce
+T3 also have terminal controls u can issue commands through any coding harness you want.
+
+20
+
+
+ 
+Yanıtla
+
+
+1 yanıt
+
+@GianniPapetti
+1 ay önce
+I absolutely love t3code, and the word they are doing on it makes it literally better each day
+
+25
+
+
+ 
+Yanıtla
+
+
+@belov38
+1 ay önce
+T3code has thread lifecyle like settle and snooze.
+
+15
+
+
+Yanıtla
+
+
+@zeroliuxiyuan
+1 ay önce
+Orca has a chat UI so you don't have to work with terminal directly on mobile. I use it everyday and love it a lot.
+
+9
+
+
+Yanıtla
+
+
+@nevmerzhitsky
+1 ay önce
+the most important part - multi-tasks orchestration - is not covered in the video
+
+4
+
+
+Yanıtla
+
+
+@youngfonz
+1 ay önce
+I am an Orca fan. The mobile app is clean and the UI is slick. I actually wanted to see a comparison of the two thanks for the video.
+
+6
+
+
+Yanıtla
+
+
+@mikemannox4191
+1 ay önce
+So where would Hermes fit in to this? From my understanding I can create Bots (Agents) and assign them their own LLM (Local or not). It also has a Kanban plugin. I would like to hear some thoughts on this, anyone?
+
+3
+
+
+Yanıtla
+
+
+1 yanıt
+
+@somewhatcreative8462
+1 ay önce
+You should definitely read the docs before posting... I mean orca has a chat UI (two, actually), and you can make it default. The thing is orca let's you choose between chat and terminal (Test 4 should have been a tie). if you have specific plugins in one of your harnesses, t3code may not surface it, orca always will. I think test 2 should've went to orca since it lets you see all the forks in one place, but it's really personal preference, so likely a tie as well. I personally prefer orca since it's more fully-featured (at least in the features I care about) and doesn't force me into a chatui (but also doesn't force me into a TUI)
+
+10
+
+
+Yanıtla
+
+
+1 yanıt
+
+@iamblue8272
+1 ay önce
+Golden youtube recomandation right here, nice video
+
+1
+
+
+ 
+Yanıtla
+
+
+@ryancoble8776
+1 ay önce
+I recently installed T3 Code and it wins for me hands down. It's so good that the first day I installed it, I already added features like Mac-native speech transcription, 2-way remote folder sync with per thread/in-thread environment-machine switching, shared and sync'd config, MCP and skill management, internal memory tools and with it's orchestration MCP I can have any of my other tools spin-up and communicate with threads on any of my environment-machines. I also updated the mobile app to support these features. It will be the orchestration back-end for my software factory project.
+
+4
+
+
+Yanıtla
+
+
+1 yanıt
+
+@zakblacki
+1 ay önce (düzenlendi)
+you forgot to include performance memory usage consumption
+
+4
+
+
+Yanıtla
+
+
+@gk_kintu
+1 ay önce
+I've seen people complain about this, especially with Orca, saying it's resource-hungry and all that. But I ran both back-to-back with a bunch of other programs open in the background and had no issues whatsoever.
+
+2
+
+
+Yanıtla
+
+
+@zakblacki
+1 ay önce
+ @gk_kintu  Codex consuming x100 so either way both are still a win
+
+
+
+ 
+Yanıtla
+
+
+Yanıtları gizle
+ 
+@grebneke
+1 ay önce
+Well done, thank you for your work
+
+
+
+ 
+Yanıtla
+
+
+@abdullahnettoor
+1 ay önce
+we can also draw for annotation. there is a toolbar opens when you click annotate icon
+
+1
+
+
+Yanıtla
+
+
+@tarkovsky88
+1 ay önce
+What about paperclip?
+
+
+
+Yanıtla
+
+
+@thalifergo
+3 hafta önce
+The new orca app + having a server version in a always on mini pc  is how I been using it and is awesome, I can work in any laptop,cowork on my phone if I need too.
+
+
+
+Yanıtla
+
+
+@sudhanshushekhar5905
+1 ay önce
+One question, how do you not end up wasting a lot of tokens with this multiple terminal setup?
+
+As a professional dev, I struggle to herd even 2 agents working on the same product, let alone the code entropy and drifting it causes.
+
+I tried Orca myself, and tbh, I hated it, it consumed my tokens very quickly, and I just went into CC, quickly developed a simple graph which uses codex and claude models, and it worked like a charm !
+ 
+2
+
+
+Yanıtla
+
+kintu
+·
+
+2 yanıt
+
+@DaSnipy
+1 ay önce (düzenlendi)
+helpful .. thank you.
+
+1
+
+
+Yanıtla
+
+
+@himadrishekhardas-g2y2g
+3 hafta önce (düzenlendi)
+What about importing an existing project? Also, integration with an IDE?
+
+
+
+Yanıtla
+
+
+@webbhogg24
+1 ay önce
+t3 is amazing!
+
+3
+
+
+ 
+Yanıtla
+
+
+@confused-electron
+1 ay önce
+Something I really like about T3 code is it makes it super easy for agents to call other harnesses. A workflow I particularly enjoy is claude code Opus with Sol reviews. Plus the way threads are easy for agents to navigate is really nice for diagnostics.
+
+2
+
+
+Yanıtla
+
+
+1 yanıt
+
+@tundelarsson7817
+1 ay önce
+What about Superset?
+
+
+
+Yanıtla
+
+
+@Leon-r6y6y
+1 ay önce
+have you ever tested bb, its my daily driver, its t3 code but like moddable and easily extensible
+
+1
+
+
+Yanıtla
+
+
+@jeffkent7459
+1 ay önce
+What about Herdr? I use that and like it a lot. Opinions?
+
+2
+
+
+Yanıtla
+
+
+@gk_kintu
+1 ay önce
+Orca, which is probably the closest of the two, comes with more built-in features, like visual UI editing and GitHub/Linear integrations.
+
+2
+
+
+Yanıtla
+
+
+@samos1411
+1 ay önce
+Yes sir
+
+
+
+Yanıtla
+
+
+Yanıtları gizle
+ 
+@mj.kang.product
+1 ay önce
+Out of curiosity; why do some people prefer CLI-based UI?? For me I always prefer non-CLI ui so just curious
+
+1
+
+
+Yanıtla
+
+
+@gk_kintu
+1 ay önce
+It really comes down to personal workflow, but a lot of people just feel more productive and "at home" when working directly within the terminal! 😅
+
+
+
+Yanıtla
+
+
+Yanıtları gizle
+ 
+@RobFisherUK
+1 ay önce
+I need to try these again. Last time I tried T3Code I couldn't find a way to run the harness inside my Nix develop environment. I really hope at least one of these orchestrators has some concept of configuring the shell environment you're working in.
+
+
+
+Yanıtla
+
+
+@oguscarvalho
+1 ay önce
+orca has chat interface as well
+
+
+
+Yanıtla
+
+
+@BabasX1
+1 ay önce
+🔥
+
+
+
+Yanıtla
+
+
+@jeffkent7459
+1 ay önce
+Have any of you guys tried Buzz?
+
+
+
+Yanıtla
+
+
+@mellowtones1985
+1 ay önce
+I use Orca daily and love it
+
+
+
+ 
+Yanıtla
+
+
+@ClementOh
+1 ay önce
+Using a custom t3 code at the moment, but gonna try orca chat ui. Used to use orca with terminals, but now they have a chat UI 👀
+
+
+
+ 
+Yanıtla
+
+
+@zik-2025
+1 ay önce
+t3 uses agents only approach and not CLI. Orca allows you to choose.  With agents you do not have access to lots of features and commands. (e.g: design, artifacts).
+So, either author does not know how to use orca, or skips this moment on purpose. This switch featuer is difficult to miss, especially orca was suggesting to switch to fluent ui actively during last month.
+
+1
+
+
+Yanıtla
+
+
+@datacoderX
+7 gün önce (düzenlendi)
+I love your presentation! If you are interested in the "real" orchestrator, then please test agent-orchestrator, with two different harnesses. I use it (in a fork) for months with claude/codex/openai/dsh now with a mac cluster, it is OSS AND has,, as orca a cloud for convenience and cloud instances. Orca seems bulky and t"erminish" to me, T3 is not agentic enough for my taste.
+AO + adversarial review passes, run workers on different machines (supervisor  + nested workers/gates) plus manual pane handoffs. Orca has better ssh integration and token limits (I do that eyeballing and with openrouter restrictions)
+Remote Execution Supports remote hosts/cloud workers and  does support issue in, PR out, CI fixes, also a handy iOS App.
+ 
+
+
+Yanıtla
+
+
+@sergedecoster5388
+4 hafta önce
+I prefer "happier" to these 2
+
+
+
+Yanıtla
+
+
+@santosmarte
+1 ay önce
+I think Orca should have received points in Test 4 for the variety of its connections, but oh well—it doesn't matter if what you were comparing was the mobile app.
+
+
+
+Yanıtla
+
+
+@pranay.mishra
+1 ay önce
+Orca has automations, t3 is yet to get that. Both are amazing in their own ways.
+
+
+
+Yanıtla
+
+
+@Veer1516
+2 hafta önce
+All of these apps trying to recreate a terminal multiplexer lol
+
+
+
+Yanıtla
+
+
+@Sxatzis92
+1 ay önce
+A bit late to the party. I personally use Orca, as I prefer working from the terminal. I like what T3 has to offer but my whole setup is currently built around Orca. 
+
+What I can recommend, for people that like working with terminals, is trying out Rex. It's a multiplexer that comes with it's own CLI that can "spawn" new terminal panels. It's not great if you work by deploying swarms of agents, but it's worth it to play around and creaate your own orchestration skills and flows.
+ 
+
+
+Yanıtla
+
+
+@sukihirako7240
+1 ay önce
+nice but you have to update the info about orca their chat is out of beta :)
+
+
+
+Yanıtla
+
+
+@unknowndestlny
+1 ay önce
+zcode is fine for me
+
+
+
+Yanıtla
+
+
+@marcosscriven
+1 ay önce
+I’ve looked at a few variants of these orchestrators and invariably they’re a little bug, overwhelmingly complex, with extremely poor documentation and layout.
+
+
+
+Yanıtla
+
+
+@KhurramA-f4i
+1 ay önce
+Nice video brother... i am a little confused, why do we need harness, what do they do?  Like if we pick Orca or T3 Code.... and now we have a sub with different models... but what is the role of Harness...
+
+
+
+Yanıtla
+
+
+2 yanıt
+
+@maddenfan6683
+1 ay önce
+Herdr all you need
+
+1
+
+
+Yanıtla
+
+
+1 yanıt
+
+@FernandaSanmihuel
+8 gün önce
+Bro its wish not wich
+
+
+
+Yanıtla
+
+
+@K-politic
+1 ay önce (düzenlendi)
+I have been using T3 for a while.  I recently found out about orca and was wondering if it was worth me trying it out.  For me T3 would be better.
+
+I have it connected to 3 clients (2 windows and a Linux machine) and I use the mobile app everyday.   It allows me to monitor things when I leave my house or need to be away from my computer (watching the Rugrats).
+
+Thank you for this comparison video
+ 
+
+
+Yanıtla
+
+
+2 yanıt
+
+@the_original_dreamer
+1 ay önce
+How does orca have a feature that t3 doesn't with drawing on screen and not get the w? I could see it there was also something on t3 that orca didn't have to balance things out. Otherwise that feels like bias.. orca can do this thing, t3 doesn't but it doesn't matter.... That's bias
+
+
+
+Yanıtla
+
+kintu
+·
+
+1 yanıt
+
+@johnne86sd
+1 ay önce
+T3 gets the win for me personally because of clean UI and especially the mobile app. My goal is to be away from my computer desk as much as possible and the T3 mobile app is such a good experience in that regard. I prefer the cleaner chat UI and the terminal is there too if needed. A few other things is T3 app has notifications and you can also start new projects from mobile. Orca and just about everyone else they only let you resume a project. So basically you have to start something on the Desktop or Web first, before moving to their companion app. That's not the case with T3, you can start fresh on mobile and stay there. The next app on the horizon is Herdr's native app, that might be great too.
+ 
+18
+
+
+Yanıtla
+
+
+8 yanıt
+
+@かかか-j9l
+1 ay önce
+orcaがチャットuiに対応しそうな今勝ち目はないねw
+
+
+
+Yanıtla
+
+
+@AOJDevStudio
+1 ay önce
+T3code is much more simpler to use. Mobile app doesn’t even compare
+
+1
+
+
+Yanıtla
+
+
+@farhanchoudhre6962
+1 ay önce (düzenlendi)
+Openrig is more gud then anyone of these
+Pure enterprise-grade solution
+
+
+
+Yanıtla
+
+
+@nathanfife2890
+1 ay önce
+I feel like t3 code wins. It's the ability to orchestrate extremely well... Feels unmatched
+
+1
+
+
+Yanıtla
+
+
+@kham08
+4 hafta önce
+T3 ftw, and it’s not even close. Closer than you were to spelling “which”, but still not close.
+
+
+
+Yanıtla
+
+
+@JPedro-o5h
+2 hafta önce (düzenlendi)
+This is not my idea of an orchestrator, an orchestrator is something that takes in the bulk work and gives it out to multiple subagents running in parallel or sequentially to accomplish the task, in addition you could have workflows where the orchestrator follows a specific point by point order of orchestrations to accomplish large tasks.
+From your POV it's just one prompt to the orchestrator and then it's basically like Pee-Wee Herman's breakfast machine, you just start the chain of events and watch it do it's insane overengineered logic.
+OpenCode itself does this actually to an extent but it could be much better
+ 
+
+
+Yanıtla
+
+
+@SnazzieTV
+1 ay önce
+I dont touch theo slop
+
+5
+
+
+Yanıtla
+
+
+2 yanıt
+
+@thedarkglovemusic
+3 hafta önce
+I wouldn't trust a guy to work on my car's electronics that thinks you need to remove the door just to connect to the OBD port. 1:52
+
+
+
+Yanıtla
+
+kintu
+·
+
+1 yanıt
+
+@DilbaghSinghBakshi
+1 ay önce
+17:34 I would want to know why someone would want to work in terminals, that too from mobile devices. I would love to hear from someone who does this. Don’t you have a life?
+
+
+
+Yanıtla
+
+
+@DeviantDog
+1 ay önce
+Much prefer Orca, its just more familiar to me. However I will try out T3 code, I watch Theo all the time but have never really tried T3Code properly.
+
+9
+
+
+ 
+Yanıtla
+
+
+2 yanıt
+
+@lars-goranlindstrom7467
+1 ay önce
+Last commit in orca was 5 month ago,, bad sign?
+
+2
+
+
+Yanıtla
+
+kintu
+·
+
+2 yanıt
+
+@PaxAurora-n9m
+1 ay önce
+I use orca extensively, and have contributed to the project.  I have not used T3 Code at all.
+
+1
+
+
+ 
+Yanıtla
+
+
+@dandan9510
+1 ay önce (düzenlendi)
+I can never convince myself to use any orchestrators at all. The only semblance left of me being a software engineer is at least coding along closely with my agent and that will not happen with any orchestrators. Each to their own but I like my tools just as ”tools”, not a replacement of me. At least not yet
+
+1
+
+
+Yanıtla
+
+
+@dandan9510
+1 ay önce
+The day I use orchestrators is the day I give up being a programmer/software engineer
+
+
+
+Yanıtla
+
+
+Yanıtları gizle
+ 
+@InitializationVector26504
+4 hafta önce
+both of them are buggy as hell and not user friendly at all, by user friendly i mean, t3 wont let you logout of your accounts nor does it deal with accounts easily, and orca suffers from black screens, heriarchy issues, overview issues, etc. both are terrible
+
+
+
+Yanıtla
+
+
+@DobrzePowiedziane
+1 ay önce
+it is not smart to use multiple different harnesses to code in one project
+
+1
+
+
+Yanıtla
+
+
+@yoda_zen
+1 ay önce
+Beter? TMUX
+
+
+
+Yanıtla
+
+
+@zestiny_
+1 ay önce
+Nah t3 needs that drawing feature
+
+
+
+Yanıtla
+
+
+@jonathan.sullivan
+1 ay önce
+It already has it.
+
+
+
+Yanıtla
+
+
+Yanıtları gizle
+ 
+@catofdeepblack
+1 ay önce
+You are promoting products that were built by stealing a massive amount of data, and you are happy with that. I hope you will be held responsible.
+
+
+
+Yanıtla
+
+
+@OminousLabs
+1 ay önce
+Who stole what to build what give context with your comment sir lol
+
+1
+
+
+Yanıtla
+
+
+@catofdeepblack
+1 ay önce
+ @OminousLabs  Ok, a short explanation who LLMs work. In order to train these models, you need a massive amount of data, that goal for the commercial models and so-called free models that exist only because commercial models exist. Without a theft for massive amount of data you can't have these models. It's a theft of books, websites, videos, all accessible data.
+
+1
+
+
+Yanıtla
+
+
+@OminousLabs
+1 ay önce
+ @catofdeepblack I know all that I thought you were accusing t3 code or orca of data theft to manufacture their agents you might wanna use LLMs in place of products so people like me know exactly what your aiming at in specific
+
+1
+
+
+Yanıtla
+
+
+@messagedeleted1922
+1 ay önce
+ @catofdeepblack  did you steal the information you learned from reading a book? Same idea. Note how you dont see people releasing new Stephen King novel clones? You get it? Copyright is still in place. No one had their work stolen, they had it use to learn like you use it to learn. 
+Also do you pirate movies? Software? Music? If so...
+
+1
+
+
+Yanıtla
+
+
+Yanıtları gizle
+ 
+@elirantuil5003
+1 ay önce
+It's not close. T3's only weakness is the way they handle updates across envs.
+
+
+
+Yanıtla
+
+
+@elirantuil5003
+1 ay önce
+Spicy take: If you prefer orca, you prefer to be less efficient with your time.
+
+
+
+Yanıtla
+
+En iyiler seçildiğinde öne çıkan yorumları görürsünüz
+
+Tümü
+
+kintu adlı yükleyiciden
+
+Eğitim
+
+İlgili
+
+Son yüklenenler
+ 
+
+
+17:55
+Don't Waste Time, Here’s Which One You Should Choose (Herdr, Orca, Rex, T3 Code)
+lustoykov
+112 B
+3 hf. önce
+
+
+
+14:39
+Orca is the best AI coding tool ever
+Alex Finn
+50 B
+11 gün önce
+
+
+
+7:27
+
+Yeni
+Claude'a Büyük Boykot! Abonelikler Neden İptal Ediliyor?
+Uğur Aktaş
+79 B
+16 sa. önce
+
+
+
+6:01
+T3 Code Updated Review After 30 Days Of Using It
+Your Average Tech Bro
+59 B
+2 hf. önce
+
+
+
+31:54
+T3 Code vs Orca: an honest review after a month of daily use
+Just a Dev
+14 B
+13 gün önce
+
+
+
+12:29
+
+Yeni
+Herkes Neden Claude'u İptal Ediyor?
+Avenox
+118 B
+22 sa. önce
+
+
+
+8:32
+
+Yeni
+Claude Code'un Hacker Versiyonunu Yapmışlar!
+HQ NET
+16 B
+18 sa. önce
+
+
+
+31:36
+30 Dakikada Claude Code Eğitimi | İLK AJANINI KUR.
+Fatih Demirel
+97 B
+1 ay önce
+
+
+
+18:52
+Herdr vs Orca vs Zed - What's my choice?
+Christian Lempa
+
+68 B
+1 ay önce
+
+
+
+17:47
+Google Antigravity'nin %95'ini 18 Dakikada Öğren
+Forn AI
+38 B
+2 hf. önce
+
+
+
+7:05
+The Best Agent IDE I've ever used (Orca)
+Better Stack
+235 B
+1 ay önce
+
+
+
+11:33
+Vercel Just Solved AI Computer Use (Agent-Desktop)
+kintu
+10 B
+1 ay önce
+
+
+
+1:06:34
+
+Yeni
+Bana 1 Saat Ver, Claude Code’u Sıfırdan Öğreteyim
+Avenox
+44 B
+1 gün önce
+
+
+
+40:46
+Yapay Zekayı Kimse Sana Böyle Anlatmadı (Claude Code) ! İhtiyacın Olan Tek Video !
+Muhammed Ogulcan
+246 B
+2 ay önce
+
+
+
+12:36
+GPT-6.3 Astra’yı Bütün Gece Zorladım! (FELAKET İYİ)
+Maymun Aklı
+1,1 Mn
+8 gün önce
+
+
+
+1:16:38
+
+Yeni
+Yapay zeka akademinin sonunu mu getirdi? / Prof. Dr. Behçet Özkara & Fatih Altaylı - Teke Tek Bilim
+Teke Tek Bilim
+
+500 B
+1 gün önce
+
+
+
+11:31
+Herdr vs Orca - Which One Should You Choose? (My Experience)
+lustoykov
+43 B
+1 ay önce
+
+
+
+41:50
+T3 Code broke me
+Theo - t3․gg
+
+571 B
+1 ay önce
+
+
+
+16:34
+Anthropic's Engineers Stopped Building AI Agents (Here's What They Build Instead)
+Jay E | RoboNuggets
+
+1,6 Mn
+3 hf. önce
+
+
+
+15:28
+Gemini’ı hâlâ tarayıcıdan veya cepten mi kullanıyorsun?
+Umut İLHAN ile Sonraki Adım
+130 B
+4 hf. önce
+
+
+
+16:14
+I Tested The TOP AI Coding Agents So You Don't Have To (T3, Orca, Herdr)
+Eric Michaud
+20 B
+2 hf. önce
+
+
+
+13:19
+
+Yeni
+GPT-6.3 Astra GERÇEKTEN BU DEFA İNANILMAZ OLMUŞ!! (Bilgisayarımı Neredeyse Yaktım)
+pavlov ve 2 diğer kanal
+94 B
+4 gün önce
+
+
+
+17:22
+Why I'm betting on Rex
+reemus_dev
+245 B
+1 ay önce
+
+
+
+10:03
+
+Yeni
+DeepSeek V4.1 Flash’ı Denedim. Tek Kuruş Ödemedim
+Zırvanya
+11 B
+4 gün önce
+
+
+
+37:43
+
+Yeni
+Yazılım sektörü gerçekten bitti mi?
+Savaş Doğan
+12 B
+5 gün önce
+
+
+
+1:00:49
+Yeni Başlayanlar İçin En Kapsamlı Claude AI Rehberi
+Metics Media
+
+4,2 Mn
+4 ay önce
+Dublajlı
+
+
+
+11:50
+11 Agent Harnesses in 11 Minutes (Claude, Codex, T3 Code, Orca, Amp & more)
+Philip Brocoum
+7,2 B
+1 ay önce
+
+
+
+10:21
+Why Is OpenCode Giving Away Top-Tier Models for FREE?
+kintu
+25 B
+2 ay önce
+
+
+
+56:27
+
+Yeni
+56 Dakikada Yapay Zeka Uzmanı Ol ! İhtiyacın Olan Tek ChatGPT ve Codex Eğitimi !
+Muhammed Ogulcan
+35 B
+3 gün önce
+
+
+
+24:35
+
+Yeni
+Here’s Which ADE You Should Choose (T3 Code, Orca, Capy, Paradev)
+Batraz Botsiti
+784
+3 gün önce
+
+
+
+18:19
+I Tested Uncensored AI Models (and i’m f*cking shocked)
+AI Edge
+621 B
+3 hf. önce
+
+
+
+9:20
+
+Yeni
+AVRUPA 30 YIL SONRA TÜRKİYE'Yİ DIŞLADI!
+Sadece ENES
+
+849 B
+1 gün önce
+
+
+
+18:50
+Claude Code ile kendi yapay zekâ ekibini kur (adım adım)
+Fatih Demirel
+250 B
+1 ay önce
+
+
+
+14:14
+Why Everyone Is Switching To This AI Coding Tool
+Jarrod Watts
+9,4 B
+1 ay önce
+
+
+
+16:26
+
+Yeni
+GPT Bilgisayarı Kendisi Kullanıyor - Skydive (KORKUTUCU)
+Maymun Aklı
+261 B
+5 gün önce
+
+
+
+22:29
+【#AIとやってみた】OrcaとT3 Codeの違いをなるべくわかりやすく解説！僕のOrca Botも軽く紹介します！
+AI整体師
+8 B
+3 hf. önce
+
+
+
+17:48
+KENDİ YAPAY ZEKA ARAÇLARIMI SİZLERE ÜCRETSİZ AÇIYORUM!
+Orkun v2
+700 B
+1 ay önce
+
+
+
+4:29
+T3 Code Review, but I Respect Your Time (November 2026)
+Your Average Tech Bro
+112 B
+1 ay önce
+
+
+
+30:15
+Learn Orca in 30 Minutes | Beginner Guide
+Jonathan Acuña - Doctor AI
+41 B
+3 ay önce
+
+
+
+16:15
+16 Dakikadan Kısa Sürede Claude’un %95’ini Öğren
+Berk Sezgin
+413 B
+2 ay önce
+
+
+
+18:05
+
+Yeni
+ChatGPT ile Sıfırdan 3D Oyun Nasıl Yaptım?
+Mete Ezin
+13 B
+1 gün önce
+
+
+
+22:09
+Yapay Zeka, Kuantum Bilgisayarların Şifresini Kırmış Olabilir mi?
+Evrim Ağacı
+
+809 B
+7 gün önce
+
+
+
+44:01
+
+Yeni
+Bir Epstein Bilimi ; Evrimsel Psikoloji || Kültür Tarihi
+Altay Cem MERİÇ
+
+49 B
+13 sa. önce
+
+
+
+25:33
+
+Yeni
+I found the ultimate ChatGPT 6.3 Astra cheat code (feels illegal)
+Alex Finn
+93 B
+1 gün önce
+
+
+
+24:21
+you need to use Orca Bots RIGHT NOW!! (goodbye Grok Bot!!)
+Batraz Botsiti
+4,2 B
+11 gün önce
+
+
+
+20:42
+My Real Multi-Agent Workflow in Orca: Smooth & Autonomous Collaboration
+Tonbi's AI Garage
+36 B
+2 ay önce
+
+
+
+11:37
+Higgsfield Has Completely Lost It
+kintu
+235 B
+1 ay önce
+
+
+
+14:57
+1000+ hours of Learning Claude in 15 Minutes (Beginner to Pro)
+Dan Martell
+
+1,7 Mn
+6 ay önce
+
+
+
+31:45
+How I Vibe Coded a Full App using Claude Code (with Database, Payment, Login)
+Jason Lee
+
+492 B
+6 ay önce
+
+
+
+13:38
+
+Yeni
+Gemini 2.0 Is Insane (All Updates Explained)
+9x
+266 B
+3 gün önce
+
+
+
+8:45
+OpenCode Just Got A Major Upgrade
+kintu
+40 B
+2 hf. önce
+
+
+
+21:34
+【本体無料】Claude CodeもCodexもまとめて使える「Orca」を徹底解説！Cursorとの違いは？
+飯塚浩也 | Obsidianでつくる最強の右腕
+70 B
+2 ay önce
+
+
+
+13:57
+
+Yeni
+The 5 Google Antigravity Features That Put You Ahead of 99% of AI Users
+Ali H. Salem
+117 B
+1 gün önce
+
+
+
+32:18
+T3 Code Has Completely Won Me Over
+Jan Marshal
+56 B
+2 ay önce
+
+
+
+24:27
+Local AI Explained: How to Run AI Models on Your Computer
+Tech With Tim
+
+1,4 Mn
+3 ay önce
+
+
+
+19:10
+From Zero to Claude Code in 19 Minutes (no code)
+Futurepedia
+
+183 B
+6 ay önce
+
+
+
+1:01:06
+สอนใช้ Claude ตัดต่อ ทำคลิป AI (ตั้งแต่ต้นจนจบ)
+Andrew Warodom
+90 B
+1 ay önce
+
+
+
+19:36
+Clone Any App With Craft Anything + DeepSeek (Complete Tutorial)
+Brevin & KD
+149 B
+1 ay önce
+
+
+
+20:13
+T3 Code tutorial: my whole setup, every agent on every computer
+Nimrod
+91 B
+1 ay önce
+
+
+
+25:20
+Learn T3 Code in 25 Minutes (From Setup to Your First PR)
+Hal Shin
+44 B
+2 hf. önce
+
+
+
+16:40
+The Death of Manual Browsing? OpenCode Browse (tested)
+kintu
+24 B
+1 ay önce
+
+
+
+35:21
+Stop Switching Between Claude, ChatGPT & Gemini (Use This Instead)
+Riley Brown
+111 B
+10 gün önce
+
+
+
+26:29
+
+Yeni
+/swarm is amazing (kinda)
+Theo - t3․gg
+
+223 B
+2 gün önce
+
+
+
+11:43
+Microsoft just casually broke AI coding.
+kintu
+45 B
+8 gün önce
+
+
+
+11:04
+I tested Conductor VS T3 Code (Not Even Close)
+Batraz Botsiti
+1,8 B
+1 ay önce
+
+
+
+20:31
+you need to use Herdr RIGHT NOW!!
+NetworkChuck
+
+899 B
+1 ay önce
+
+
+
+16:16
+Use Claude Better Than 99% of People (Beginner to Pro)
+Futurepedia
+
+820 B
+4 ay önce
+
+
+
+9:08
+Firecrawl Went Local in Rust... And It's 37x Faster
+kintu
+10 B
+4 hf. önce
+
+
+
+17:32
+All Code Is Slop (Except Mine) — Lauren Tan, SpaceXSI
+AI Engineer
+3 Mn
+1 ay önce
+
+
+
+10:25
+The Best Way to Run Claude Code in 2026
+Rob Shocks - Switch Dimension
+161 B
+1 ay önce
+
+
+
+42:15
+How Claude Fixes It's Own Code
+Theo - t3․gg
+
+160 B
+1 ay önce
+
+
+
+9:50
+Is T3 Code Worth It If You Already Use Claude Code?
+Jason Sims
+7,6 B
+3 hf. önce
+
+
+
+12:29
+Gömülü Sistem Mühendisi Olarak Yapay Zekâyı Nasıl Kullanıyorum | Codex + MATLAB ve Simulink
+Inside Embedded | Polezero
+126 B
+8 gün önce
+Dublajlı
+
+
+
+8:53
+I Switched To An Open Source Code Reviewer And I'm Not Looking Back
+DevOps Toolbox
+
+169 B
+1 ay önce
+
+
+
+19:28
+T3 Code: All Your Coding Agents In One App
+NeuralNine
+
+43 B
+3 hf. önce
+
+
+
+13:57
+Hermes Agent is SO MUCH Better Than You Think! (vs Grok bot, Dots, Muse)
+Eric Michaud
+443 B
+1 ay önce
+
+
+
+25:35
+Orca, T3 Code, Herdr. Где лучше работать с AI-агентами?
+Кирилл Сачков
+86 B
+1 ay önce
+
+
+
+11:29
+Wait… Pi Can Do WHAT?!
+DevOps Toolbox
+
+114 B
+1 ay önce
+
+
+
+54:33
+Orca AI Masterclass: Build Your Own AI Team
+Jonathan Acuña - Doctor AI
+12 B
+3 ay önce yayınlandı
+
+
+
+9:17
+10 Advanced T3 Code Features, Plus 9 Small Tips That Make Every Day Easier
+Professor LoulouLon
+12 B
+1 ay önce
+
+
+
+13:52
+Así controlo todos mis agentes
+midudev
+
+164 B
+3 ay önce
+
+
+
+28:42
+
+Yeni
+İnternet kesilirse diye uçakları ve sinyalleri takip eden bir sistem kurdum (Sadece bir USB ile)
+Schematrix
+14 B
+1 gün önce
+
+
+
+35:49
+Hermes Agent, but 100% uncensored… it’s insane
+David Ondrej
+369 B
+3 hf. önce
+
+
+21:40
+Every Claude 2.0 Concept Explained for Normal People
+Nate Herk | AI Automation
+
+452 B
+1 ay önce
+
+
+13:19
+Top 7 AI Harnesses for Managing Multiple Agents
+The Productive Dev
+11 B
+3 ay önce
+
+
+31:45
+Agents Sucked At UI (Until Today)
+Theo - t3․gg
+
+487 B
+1 ay önce
+
+
+11:37
+The wild world of tech in 2027...
+Fireship
+
+3,1 Mn
+3 hf. önce
+
+
+19:36
+Orca Dev: The Workspace for All Your Coding Agents (It's VERY Powerful)
+lustoykov
+74 B
+1 ay önce
+
+
+12:47
+I Used T3 Code for 100 Days...
+apunlisted
+11 B
+3 hf. önce
+
+
+13:58
+
+Yeni
+GPT-6.3 Hata Yaptı! ChatGPT Skydive Bilgisayarımı Kullanıp Hatayı Buldu
+Yıldız Dikme
+20 B
+4 gün önce
+
+
+16:04
+Anthropic Says STOP Building AI Agents (Do This Instead)
+Brooke Wright - AI Strategist + Educator
+262 B
+3 hf. önce
+
+
+2:02:36
+How to Actually Code with AI (ft. Matt Pocock)
+NetworkChuck
+
+ve Matt Pocock
+1 Mn
+1 ay önce
+
+
+15:44
+
+Yeni
+Türkiye Ekonomisi Neden Asla Toparlanamaz?
+Yusuf Kayaalp
+
+811 B
+1 gün önce
+
+
+30:11
+NVIDIA, It’s Happening Again
+Alex Ziskind
+
+393 B
+1 ay önce
+
+
+23:44
+Anyone Can Run Local AI. Here's How to Actually Train One.
+Bart Explains Local AI ve Bart Slodyczka
+66 B
+7 gün önce
+
+
+12:09
+T3 Codeって何？Orcaやcmuxユーザーは乗り換えるべき？
+クロノITチャンネル
+42 B
+1 ay önce
+
+
+32:30
+Replace: Suno AI, ChatGPT, Perplexity, Lovable, Manus, Opus Clip & more
+The Next New Thing
+487 B
+2 ay önce
+
+
+49:30
+My last video about ai harnesses
+Theo - t3․gg
+
+229 B
+1 ay önce
+
+
+18:06
+
+Yeni
+ERDOĞAN 2023'TE KAYBETSE NE OLURDU?
+Sadece ENES
+
+548 B
+15 sa. önce
+
+
+15:14
+
+Yeni
+Anthropic Just Released A New Playbook For Using Claude Code
+AI LABS
+26 B
+1 gün önce
+
+    
+
+
+TR
+
+Gezinmeyi atla
+
+
+
+
+Oluştur
+
+ 
+Avatar resmi
+Don't Waste Time, Here’s Which One You Should Choose (Herdr, Orca, Rex, T3 Code)
+lustoykov
+lustoykov
+9,5 B abone
+
+Katıl
+
+Abone ol
+
+1 B
+
+
+
+
+
+112 B görüntüleme  3 hf. önce
+ I spent the past month trying Rex, Herdr, T3 Code, and Orca to figure out where I actually want to run my AI coding agents. I walk through all four, from persistent terminals and phone access to worktrees, GitHub, and built-in browsers, and explain who I’d recommend each one to.
+ …
+213 Yorum
+ Makine Öğrenmesi
+Yorum ekleyin...
+
+@GustafHauRuck
+12 gün önce
+Very good, no hype, no clickbait, genuinely useful video! subscribed!
+
+11
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@nf6sv
+3 hafta önce
+Tried Herdr, Orca and T3 Code in the last 2-3 weeks. I worked before with tmux and connected remote with Mosh. 
+For now i decided I will stay with herdr because I customized and I have everithing what I need(chat interface, kanban, etc) . You can build whatever front view you want in herdr. 
+On my top 3 I have: Herdr, Orca,  and T3 Code.
+
+17
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@trentbrown5339
+3 hafta önce
+I haven't used Orca, but damn, T3 code is so awesome. The velocity of improvements that they make each day is astounding.
+
+27
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@0rtmasta
+3 hafta önce
+I'm in love with Neon Gemini. Thanks for putting me on to it and the Black Friday deal. Thanks so much! Now I'm tempted to try T3 Code.
+
+11
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@chrisfuelling9033
+1 gün önce
+Im interested in allowing human multi-player  (POs or devs) on active session that run on local machines. For example a large multi phase epic, managed by orchestrator agent & many sub agents often need human in the loop. How can multiple humans watch or DRIVE agent sessions collaboratively?  That way If I have TOO MANY sessions cooking, i have human back up. Let me know if this is a bad idea
+
+
+
+Yanıtla
+
+
+@Mighty_raju.17
+13 gün önce
+Thanks for making a video on Orca Bot I was really looking forward to this. I've been using Orca for a week now, and I've noticed that it has so many features. It's a little confusing to figure everything out at first though. This video really helps
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@davidtaylor9936
+3 hafta önce
+I originally tried paperclip, but it was messy on my windows machine using wsl2 and trying to get enough tools into that environment for the agents to output good code that made sense on the ui and stuff, plus it would constantly get blocked and required all kinds of troubleshooting. I started using herdr a few weeks ago and its been working great. I have an assistant managing the executive and all down the pipeline work has been going wonderfully 😊
+
+10
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@violettasolovyova7127
+6 gün önce
+Thanks a lot! This is such a great video and an overall clear explanation of each tool.
+I can really see the differences now. I also loved how you introduced them one by one, starting with the simpler tools and gradually moving on to the more feature-rich ones. It made everything so easy to follow  :)
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@hemabala6215
+7 gün önce
+The video is clean and easy to catch what each tool is good at😊
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@Pier_99
+3 hafta önce
+I don’t really see the point unless you’re doing lots of coding remotely with remotely hosted agents?
+
+3
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@commconVideo
+2 hafta önce
+Your videos are very informative and unbiased.
+They give me a good overview of the topics and details.
+Please keep up the good work. Thank you very much.
+All the best to you.
+ 
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@AstraXSR
+3 hafta önce
+what about paseo
+
+3
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@ex0stasis72
+3 hafta önce
+I'm way too deep into the T3 Code rabbit hole to quit now. I have my AI maintaining a heavy downstream personal fork personalized just for me with some aspects radically changed from upstream T3 Code. Like I've completely ripped out the UI for the ask user question feature and I implemented a completely online HTML page for any questions for the user with a button at the end to inside all of my options into the prompt field below. It being an HTML page allows it to include images, gifs, videos, mockups, etc for each of the multiple choice questions. And it doesn't have to be pinned at bottom half of my screen and they don't have to be answered in a particular order or even answered at all.
+ 
+5
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+4 yanıt
+
+@jhov_23
+3 hafta önce
+I started with Orca so trying something else feels like going back in features. I also really liked the worktree-first approach of Orca, that based on your video, looks like for other tools, we'd have to do it more manually. The extreme customization of the new Herder is too attractive to ignore it, tho. Thanks for your video.
+
+5
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@ClubMusicLive
+2 gün önce
+Just wanted to confirm, is t3 code the only one of these that allows you to switch providers mid chat and it handles the handoff? Do any of the others have that feature? Also how simple is it to switch between them?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@rajajawahar3297
+3 hafta önce
+I have been using both Orca and T3 for close to 3 weeks. Still not able to decide.. Seriously love both of them.. I stopped using my IDEs now.
+
+4
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@pathos9615
+3 hafta önce (düzenlendi)
+In my experience Rex, although the newest, was also the most frictionless and feature richest for my workflow without being feature bloated like orca. It being a terminal multiplexer AND a standalone server means dropping it into a new host is uncomplicated and now straightforward with the CLI.
+
+2
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@BeniaminoBenMarini
+2 hafta önce (düzenlendi)
+12:24 the adhd sidebar 😂 spot on
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@sanguinarian3870
+2 hafta önce
+Don't forget Traycer !!
+
+
+
+ 
+Yanıtla
+
+
+@EwaldDieser
+3 hafta önce
+So many cool tools, so hard to pick.
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@velarga777
+2 hafta önce
+PLS HELP! 🙏 Non-dev founder, just starting with Claude Code to build an enterprise web app for my client bc my cto died.1-2 agent at a time. 
+Orca from day one, or Claude desktop app first? Or antoher one !!???!?!?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@jahloveinfla
+3 hafta önce
+Orca looks like what i've been looking for.
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@henriquedelben
+2 hafta önce
+11:37 does it do that for ios simulators as well?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@gotyouatissue
+2 hafta önce
+Thanks for your review. I've also tried a few of these but ended up back with Paseo for my needs.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@adamSnyper
+3 hafta önce
+For T3 code, did you enable "Boring Sidebar"???
+The best feature of T3 Code is their original thinking to the Sidebar.
+
+Grouping by Projects is an idiots idea of working with Agents. I work with 2+ projects at a time and it makes no sense to see ALL my projects in the sidebar.
+I need to know what is important NOW. not the 20+ projects I have.
+ 
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@zenparadigm
+3 hafta önce (düzenlendi)
+12:30 i feel this totally misunderstands adhd - to me this is an adhd nightmare!  We want folders.  Seeing a PILE like that is the exact thing we are all fighting. (edited to remove all CAPS rant haha)
+
+2
+
+
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@rasensio
+7 gün önce
+Pretty good explanation, keep playing with Orca to give us more insights
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@ai4biz
+2 hafta önce
+Great overview. Thanks for putting this together.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@mymivf
+3 hafta önce
+Really good video, thanks
+
+2
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@MohRaifan
+12 gün önce
+whats do you think about openbot?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@CarolinaCowboys
+2 hafta önce
+You should check out Nekko Agent
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@theaipreneur
+3 hafta önce
+worktree isolation is the feature i'd judge these on, how do they handle two agents editing the same file?
+
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@abhisekmazumdar28
+10 gün önce
+Thank You this was needed!
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@snansahmarov1524
+3 hafta önce
+I've tried almost every terminal-based TUI, including OpenCode, Herdr, Claude Code, and Codex, but found input/output formatting and customization limiting. I moved to provider-specific GUIs like ChatGPT Desktop, Claude Code, and Antigravity, but wanted to avoid vendor lock-in. I then explored DSH and OpenCode GUI, which didn't fully meet my expectations.
+
+For the past two months, I've been using Orca, and more recently, T3 Code. Orca is more feature-rich but can feel overwhelming. My preference is simple:
+- Orca - for advanced features and functionality.
+- T3 Code - for simplicity, speed, and a cleaner experience.
+ 
+1
+
+
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@SebKrogh
+3 hafta önce
+Shout out to Cloudroom
+
+
+
+Yanıtla
+
+
+@gp8231
+3 hafta önce
+Why would you use any of those over open code? They all seem inferior to that
+
+
+
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@deviantstudio
+2 hafta önce
+tried them all. stayed with orca. most sophisticated and customizable software. the only drawback is fucking electron. it eats all the memory and not very snappy on my pc
+
+2
+
+
+ 
+Yanıtla
+
+
+@RandoTechNerd
+13 gün önce
+Have you heard of Morphy?  I got a pro-membership is that in the same range or no?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@jon1867
+4 gün önce
+I've used T3, Herdr, and Orca.... Orca is my favorite, it feels like the VSCode of ADE's. For example, you can build your own custom plugins for it. In a few hoursI built a plugin that manages the local ports (both DB, and server) that each worktree spins up, and gives you a window to run, teardown, and spin up a wifi proxy with a QR code for a project so you can open it on your phone.  Also like Rex it has a good terminal control over doing stuff, and like T3 you can divy up tasks amongst different agents pretty comfortably.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@JuanFe_Gomez
+3 hafta önce
+Paseo
+
+1
+
+
+Yanıtla
+
+
+@EleanorBrooks-g2w
+3 hafta önce
+I like that each workspace suits a different way of working, from a fast terminal to an all-in-one hub. Which one is easiest to manage from a phone, and how does LlamaPress AI compare for building a custom app from a spreadsheet?
+
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@areelkhan4004
+2 hafta önce
+this video was very useful, thank you so much
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@pedgarcia
+3 hafta önce
+no one is talking about stencil’s tern, and it is the best one in my opinion.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@DaSnipy
+3 hafta önce
+very helpful.. thank you
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@Victor-ki7ti
+1 gün önce
+The remote control feature of T3 Code is better
+
+
+
+ 
+Yanıtla
+
+
+@SalimMalibari_Comments
+3 hafta önce
+Ok i tested orca and 3tcode and i really dont like them , and i feel they like taking things from people like in t3code the msg come 2s but keep loading till like 15s and then says completed and put time in 2s ... im sure they are like taking msgs from ai which really unsecure at all.... 
+
+So i build my own , to be honest even having project pane is much better using ur own , if u really dont want hussle just use deepseek harness or something like that
+ 
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@Mighty_raju.17
+3 hafta önce (düzenlendi)
+Make a video on orca bot
+
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@JAKLStudios
+3 hafta önce
+Looked at T3.  Orca still wins for me.  Totally agree preferences matter.  A lot of the Orca stuff you disliked I think was worked on the last few days.  My side panels are cleaner now and I absolutely love their bot, project tracker, decision cards, clearly showing what is in progress, what is staged, what is closed. Absolutely love these changes this week.  Love your stuff!
+
+20
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@kylewolfe_
+3 hafta önce
+The best thing about Orca is being insulated from Theo's drama
+
+11
+
+
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@OfficialOddball
+3 hafta önce
+Great run down! I personally use Herdr and Orca regularly, but for entirely separate workflows. 
+
+If my goal is more direct agent work, occasionally pulling in “teammates” from different harnesses and machines to accomplish the work, Herdr desktop is difficult to beat with its flexibility in UI/UX. 
+
+I think of orca more like an IDE the agents operate, because it’s ability to act as a single thread I plan out a giant feature batch with and then let the agents build autonomously is second to none IMO. It’s my “low-config software factory” app, as over used as that term may be. The often-buggy user facing features are mostly ignored, it’s the Orca orchestration skills and CLI that I’m after.
+ 
+2
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@parth_gan
+3 hafta önce
+What about panda code, lol. I loved herdr most. But I just gave up and do it via codex. Call me a normie. 😅
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@alexpitibalrog2909
+6 gün önce
+Thanks for your video !
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@casadogaspar
+12 gün önce
+I starting to think Rex can be able to make the change from Tmux after all those years, as it has the same features and some extras we finally have a more modern solution.
+
+All the others in this list just get in the way of what I want to do, too much noise on the screen for no gain at all, looks like the public they're built to are the vibe coders and not software developers.
+
+Different than most of people think, human beings aren't good at multi-tasking and it's not a opinion, theres studies about the false productivity sensation.
+ 
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@GIULI4994
+9 gün önce
+great video! thnak you
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@michalester2081
+4 gün önce
+the only tool that will stay from these in ~2y is Rex
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@aymenbachiri-yh2hd
+2 hafta önce
+Good video
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@JiriTumaCZ
+3 hafta önce
+Hi! We’ve made a Czech dub of your video for our channel. It’s currently private. If you have any concerns about it, please let us know. Thanks for making the original!
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@ChrisLuton
+2 hafta önce
+SicTerm is a bit more simple for Windows-only use cases.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@lea.wav_
+3 hafta önce
+Used them all - T3 is the best gui. Herdr is great for having a terminal/ tmux-like workflow with gui agent management. Orca is too much of everything at one time imo. Haven't tried Rex but T3 code especially on the nightly build just sweeps for AI dev work.
+
+2
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@vichhka-z7m
+2 hafta önce
+In short, using herdr-tui and swarm with any agents you want. That's all.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@AlexKucera
+3 hafta önce
+Simple. I use my own, called Classis. 😉
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@nihar334
+3 hafta önce
+Omp?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@huaxinsun
+5 gün önce
+after struggle.... i choose none and use the original cli
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@tympom
+3 hafta önce
+and Tern 😀
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@babylonlabs
+3 hafta önce
+suspicious lack of tern and omp in this video
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@chrisdonnell2575
+3 hafta önce (düzenlendi)
+I use T3 Code for 20% of work and 80% Open Code. Easy to manage a project in Open Code too and the main agents can spin up sub agents and get work done OR you can create new tabs above to get work done and bring up MULTIPLE Open Code windows I find 10-12 tasks in each window runs fine have had crashes above that. So you can have huge 500k lines of code projects being done with 30+ AI agents working full time crank out code!
+
+I'd like T3 code more if it let me bring up tabbed windows quickly prefer that work flow to the side bar.  T3 code fixes 200-400+ bugs per day so if you want most STABLE platform T3 code wins by a million miles.
+ 
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@mineokim
+10 gün önce
+This is the conclusion I came to. I use Herdr. But I think T3's approach is good. I'm making and using my own T3 application based on Herdr. However, if Rex's performance is faster, it can be moved on to this, but it seems to be immature yet, and it's not open source. Yes, the Herdr that I used in T3 style and TMux style is a very good multiplexer base.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@EduardoRodriguezRocks
+3 hafta önce
+Just open a couple terminals hehehe and multiple workspaces no need to invent nothing you have all them at once
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@nasamind
+3 hafta önce
+Orca
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@dragosstrainu2239
+3 hafta önce
+Looking for "Don't Waste Time" comment to know what to choose
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@dehancedmedia2900
+2 hafta önce
+the most exciting part of herdr is not the mods its the modability. you use it like pi. if you like the t3 information heirarchy in the sidebar pop a space open in herdr and tell it to recreate that using a screenshot. then make whatever customization you want to it. herdr literally defeats the purpose of t3 unless you just want something opinionated and preconfigured, in which case you can look forward to switching tools every 2 months. which i guess will be great for content, bad if you have a job.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@ankurdutta3277
+3 gün önce
+Herdr tui
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@stickera6607
+3 hafta önce
+I tested all of them recently - if you have more than two agents, you genuinely use - Orca by a country mile
+
+3
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@Proutologue
+2 hafta önce
+Orca is all about bots and automations
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@jrk1841
+5 gün önce
+T3>>>
+
+
+
+ 
+Yanıtla
+
+
+@JS-zr3oj
+3 hafta önce
+T3 collect a bunch of hashed information when it says it's not supposed to until you opt in. So watch out.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@fonnesbeck
+3 hafta önce
+Not sure why you would want to use a closed-source, Mac-only solution like Rex. Feels like a big step backwards.
+
+3
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@slowtyper95
+2 hafta önce
+Every single video that does a comparison on which is best always ends up with "it depends". Shut up
+
+
+
+Yanıtla
+
+
+@b-r0llblog510
+2 hafta önce
+Please remove that painting of Randy from Trailer Park Boys on the right is so distracting.
+
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@marcoschirrmeister
+3 hafta önce
+Long store short, yes there is a best one. T3 Code.
+
+1
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@FooneyFoo-we4qf
+2 hafta önce
+bro the light mode is killing me
+
+1
+
+
+ 
+Yanıtla
+
+
+@janhorky4996
+3 hafta önce
+Try BB, for me the best 😉
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@auzviovich
+5 gün önce
+I have been using Herdr in ghostyy for a while but this seems interesting, seeing which set up I should tell my agents to set up for me hahah. Now with skydive too, this will get so crazy
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@spacebarinternational
+3 hafta önce (düzenlendi)
+"don't waste time" proceeds to make a 18 minute video of something that could have been a "it depends"
+
+
+
+Yanıtla
+
+
+@Talk378
+10 gün önce
+Literally none of that shit is necessary. Its the IQ meme with “just use Claude Code” on the left and right side of the distribution.
+
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@joaofernandes9458
+3 hafta önce
+Don't Waste time,  proceeds to  Wasting my  Time
+
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@dfgdfg_
+6 gün önce
+Took me a little while to warm up to t3, now I couldn't go back. The pace of improvements is wild.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@yk-vh8hi
+3 hafta önce
+this gives the insight i need, any here can help me to understand how you guys are setting up agentic teams, and communication between agents, i feel i am wasting lot of tokens, if u recommend any telegram or whatsup groups where i can learn these happy to join
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@olo7297
+2 hafta önce
+What about paseo
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+En iyiler seçildiğinde öne çıkan yorumları görürsünüz
+
+Tümü
+
+Seriden videolar
+
+lustoykov adlı yükleyiciden
+
+İlgili
+ 
+
+
+21:42
+Orca Bots: The Free, Open-Source Grok Bot Alternative
+lustoykov
+52 B
+13 gün önce
+
+
+
+19:06
+4.000 Saat Yapay Zekâ Kullandım: İnsanların %99'u Hâlâ Yanlış Kullanıyor
+Gürkanzone
+
+342 B
+1 ay önce
+
+
+
+21:58
+Rex is not what you think it is (It's so much more)
+typecraft
+145 B
+2 hf. önce
+
+
+
+12:29
+
+Yeni
+Herkes Neden Claude'u İptal Ediyor?
+Avenox
+118 B
+22 sa. önce
+
+
+
+31:54
+T3 Code vs Orca: an honest review after a month of daily use
+Just a Dev
+14 B
+13 gün önce
+
+
+
+31:35
+
+Yeni
+Mülakatta AI ile hile yapan Vibecoder'ı yakaladım!
+Onur Tirpan
+49 B
+22 sa. önce
+
+
+
+18:09
+
+Yeni
+Which AI Subscription Is Actually Worth Your Money Right Now?
+lustoykov
+30 B
+1 gün önce
+
+
+
+17:22
+Why I'm betting on Rex
+reemus_dev
+245 B
+1 ay önce
+
+
+
+7:05
+The Best Agent IDE I've ever used (Orca)
+Better Stack
+235 B
+1 ay önce
+
+
+
+18:22
+I Tested Orca vs T3 Code (Not Even Close)
+kintu
+98 B
+1 ay önce
+
+
+
+18:48
+Yüzlerce GitHub Reposu Denedim ! Claude İçin En İyi 6 Repo Bu !
+Muhammed Ogulcan
+100 B
+2 ay önce
+
+
+
+11:31
+Herdr vs Orca - Which One Should You Choose? (My Experience)
+lustoykov
+43 B
+1 ay önce
+
+
+
+1:06:34
+
+Yeni
+Bana 1 Saat Ver, Claude Code’u Sıfırdan Öğreteyim
+Avenox
+44 B
+1 gün önce
+
+
+
+1:16:38
+
+Yeni
+Yapay zeka akademinin sonunu mu getirdi? / Prof. Dr. Behçet Özkara & Fatih Altaylı - Teke Tek Bilim
+Teke Tek Bilim
+
+501 B
+1 gün önce
+
+
+
+8:58
+2027'de Claude ile Hayatını Değiştirecek 24 Kullanım Örneği
+Smokich
+254 B
+1 ay önce
+
+
+
+14:39
+Orca is the best AI coding tool ever
+Alex Finn
+50 B
+11 gün önce
+
+
+
+56:27
+
+Yeni
+56 Dakikada Yapay Zeka Uzmanı Ol ! İhtiyacın Olan Tek ChatGPT ve Codex Eğitimi !
+Muhammed Ogulcan
+35 B
+3 gün önce
+
+
+
+6:01
+T3 Code Updated Review After 30 Days Of Using It
+Your Average Tech Bro
+59 B
+2 hf. önce
+
+
+
+15:28
+Gemini’ı hâlâ tarayıcıdan veya cepten mi kullanıyorsun?
+Umut İLHAN ile Sonraki Adım
+130 B
+4 hf. önce
+
+
+
+9:20
+
+Yeni
+AVRUPA 30 YIL SONRA TÜRKİYE'Yİ DIŞLADI!
+Sadece ENES
+
+850 B
+1 gün önce
+
+
+9:03
+
+Yeni
+İnsanların Claude ile Yaptığı En Çılgın 25 Şey
+Emir Güngör
+30 B
+6 gün önce
+
+
+16:14
+I Tested The TOP AI Coding Agents So You Don't Have To (T3, Orca, Herdr)
+Eric Michaud
+20 B
+2 hf. önce
+
+
+12:36
+GPT-6.3 Astra’yı Bütün Gece Zorladım! (FELAKET İYİ)
+Maymun Aklı
+1,1 Mn
+8 gün önce
+
+
+15:44
+Herdr: Beginner To Advanced in 15 min (Basics, Multi-Agent, Remote Machines…)
+lustoykov
+51 B
+2 ay önce
+
+
+24:35
+
+Yeni
+Here’s Which ADE You Should Choose (T3 Code, Orca, Capy, Paradev)
+Batraz Botsiti
+785
+3 gün önce
+
+
+10:03
+
+Yeni
+DeepSeek V4.1 Flash’ı Denedim. Tek Kuruş Ödemedim
+Zırvanya
+11 B
+4 gün önce
+
+
+17:47
+Google Antigravity'nin %95'ini 18 Dakikada Öğren
+Forn AI
+38 B
+2 hf. önce
+
+
+
+20:13
+T3 Code tutorial: my whole setup, every agent on every computer
+Nimrod
+91 B
+1 ay önce
+
+
+
+41:50
+T3 Code broke me
+Theo - t3․gg
+
+571 B
+1 ay önce
+
+
+
+37:43
+
+Yeni
+Yazılım sektörü gerçekten bitti mi?
+Savaş Doğan
+12 B
+5 gün önce
+
+
+
+40:46
+Yapay Zekayı Kimse Sana Böyle Anlatmadı (Claude Code) ! İhtiyacın Olan Tek Video !
+Muhammed Ogulcan
+246 B
+2 ay önce
+
+
+
+36:44
+GEMINI FULL KURS: Sıfırdan Uzmana (2026)
+burhan kocabıyık
+
+51 B
+12 gün önce
+
+
+
+11:45
+SpaceX Engineer Explains: The New Rules of Building With AI
+Nate Herk | AI Automation
+
+707 B
+2 hf. önce
+
+
+
+17:48
+KENDİ YAPAY ZEKA ARAÇLARIMI SİZLERE ÜCRETSİZ AÇIYORUM!
+Orkun v2
+700 B
+1 ay önce
+
+
+
+11:50
+11 Agent Harnesses in 11 Minutes (Claude, Codex, T3 Code, Orca, Amp & more)
+Philip Brocoum
+7,2 B
+1 ay önce
+
+
+
+35:21
+Stop Switching Between Claude, ChatGPT & Gemini (Use This Instead)
+Riley Brown
+111 B
+10 gün önce
+
+
+
+51:31
+
+Yeni
+Everything I Hate About T3 Code
+Theo - t3․gg
+
+159 B
+16 sa. önce
+
+
+
+31:36
+30 Dakikada Claude Code Eğitimi | İLK AJANINI KUR.
+Fatih Demirel
+97 B
+1 ay önce
+
+
+
+44:01
+
+Yeni
+Bir Epstein Bilimi ; Evrimsel Psikoloji || Kültür Tarihi
+Altay Cem MERİÇ
+
+49 B
+13 sa. önce
+
+
+
+19:53
+
+Yeni
+ChatGPT’nin Yeni Özelliğini Bir Günde Kopyaladılar - Teknoloji Raporu
+Yusuf İpek
+
+43 B
+16 sa. önce
+
+
+29:41
+
+Yeni
+The Last Model Tier List of 2026 (I hope)
+Theo - t3․gg
+
+242 B
+4 gün önce
+
+
+1:00:49
+Yeni Başlayanlar İçin En Kapsamlı Claude AI Rehberi
+Metics Media
+
+4,2 Mn
+4 ay önce
+Dublajlı
+
+
+11:37
+This new tool made my AI workflow 10x faster (Orca Bot)
+y8y.systems
+17 B
+2 hf. önce
+
+
+25:20
+Learn T3 Code in 25 Minutes (From Setup to Your First PR)
+Hal Shin
+44 B
+2 hf. önce
+
+
+18:05
+
+Yeni
+ChatGPT ile Sıfırdan 3D Oyun Nasıl Yaptım?
+Mete Ezin
+13 B
+1 gün önce
+
+
+16:26
+
+Yeni
+GPT Bilgisayarı Kendisi Kullanıyor - Skydive (KORKUTUCU)
+Maymun Aklı
+261 B
+5 gün önce
+
+
+
+18:52
+Herdr vs Orca vs Zed - What's my choice?
+Christian Lempa
+
+68 B
+1 ay önce
+
+
+
+35:11
+Qwen 4, but 100% uncensored... it's insane
+David Ondrej
+686 B
+12 gün önce
+
+
+
+16:15
+16 Dakikadan Kısa Sürede Claude’un %95’ini Öğren
+Berk Sezgin
+413 B
+2 ay önce
+
+
+
+11:29
+Wait… Pi Can Do WHAT?!
+DevOps Toolbox
+
+114 B
+1 ay önce
+
+
+
+20:31
+you need to use Herdr RIGHT NOW!!
+NetworkChuck
+
+899 B
+1 ay önce
+
+
+
+18:06
+
+Yeni
+ERDOĞAN 2023'TE KAYBETSE NE OLURDU?
+Sadece ENES
+
+548 B
+15 sa. önce
+
+
+
+14:01
+
+Yeni
+Gemini 4 Krypton, GPT-6.5 & Opus Dropped 6 MASSIVE AI Shifts
+Jon Mac AI
+23 B
+15 sa. önce
+
+
+
+15:44
+
+Yeni
+Türkiye Ekonomisi Neden Asla Toparlanamaz?
+Yusuf Kayaalp
+
+811 B
+1 gün önce
+
+
+
+24:27
+Local AI Explained: How to Run AI Models on Your Computer
+Tech With Tim
+
+1,4 Mn
+3 ay önce
+
+
+
+16:34
+Anthropic's Engineers Stopped Building AI Agents (Here's What They Build Instead)
+Jay E | RoboNuggets
+
+1,6 Mn
+3 hf. önce
+
+
+
+14:49
+
+Yeni
+Did OpenAI solve computer use?
+The PrimeTime
+
+529 B
+2 gün önce
+
+
+
+8:10
+
+Yeni
+No one sees how bad this is about to get
+Max Fisher
+
+3,4 Mn
+3 gün önce
+
+
+
+27:05
+
+Yeni
+DÜNYANIN EN ÇOK ÇALIŞAN ÜLKESİ: KORE 🇰🇷 - Kore Gerçekleri | Akademiklink
+AkademikLink
+
+499 B
+23 sa. önce
+
+
+
+2:03:00
+Sizi Uyarmak İçin 200 Milyon Doları Reddetti: 60 Sayfalık YZ Raporunu Gizlediler! | Nate Soares
+The Diary Of A CEO
+
+ve Nate Soares
+10 Mn
+2 hf. önce
+Dublajlı
+
+
+
+44:34
+
+Yeni
+ERDOĞAN'IN EN BÜYÜK ZAFERİ'- Levent Gültekin
+Levent Gültekin
+
+10 B
+1 sa. önce
+
+
+
+22:31
+T3 Code Review: Best Multi-Agent Workspace? (Claude Code, Codex & Gemini)
+lustoykov
+23 B
+3 hf. önce
+
+
+
+37:18
+Mitchell Hashimoto Talks Rex | TheStandup
+The PrimeTime
+
+76 B
+4 hf. önce
+
+
+
+24:21
+you need to use Orca Bots RIGHT NOW!! (goodbye Grok Bot!!)
+Batraz Botsiti
+4,2 B
+11 gün önce
+
+
+
+13:19
+Top 7 AI Harnesses for Managing Multiple Agents
+The Productive Dev
+11 B
+3 ay önce
+
+
+
+13:57
+
+Yeni
+The 5 Google Antigravity Features That Put You Ahead of 99% of AI Users
+Ali H. Salem
+118 B
+1 gün önce
+
+
+
+18:50
+Claude Code ile kendi yapay zekâ ekibini kur (adım adım)
+Fatih Demirel
+250 B
+1 ay önce
+
+
+
+16:44
+Rex is Probably The Best Terminal Emulator I’ve Ever Used
+DevOps Toolbox
+
+147 B
+1 ay önce
+
+
+
+20:34
+
+Yeni
+Yapay Zeka Uzayı Nasıl Mahvedecek?
+Evrim Ağacı
+
+337 B
+23 sa. önce
+
+
+
+16:04
+Grok Bot + Claude Code, Why is Everyone Switching to This?
+Rob Shocks - Switch Dimension
+331 B
+1 ay önce
+
+
+
+15:48
+
+Yeni
+Google AI Pro Let's You Run UNCENSORED AI With FREE GPUs, Here's How
+lustoykov
+16 B
+5 gün önce
+
+
+
+25:33
+
+Yeni
+I found the ultimate ChatGPT 6.3 Astra cheat code (feels illegal)
+Alex Finn
+93 B
+1 gün önce
+
+
+
+7:29
+
+Yeni
+AI Can Now Read Your Lips. That's Not the Scary Part.
+Bilawal Sidhu
+
+338 B
+2 gün önce
+
+
+
+47:23
+
+Yeni
+Skydive, realtime waifus, Gemini Helium, Kling 4.5, Seedance 2.6, Lyria 4, new math: AI NEWS
+AI Search
+
+355 B
+1 gün önce
+
+
+
+19:03
+You HAVE to try OpenBot (goodbye Grokbot)
+Oliur Online
+193 B
+3 hf. önce
+
+
+
+20:31
+Why Is Everyone Mad at Theo?
+Ebenezer Don
+56 B
+2 hf. önce
+
+
+
+9:17
+10 Advanced T3 Code Features, Plus 9 Small Tips That Make Every Day Easier
+Professor LoulouLon
+12 B
+1 ay önce
+
+
+
+30:50
+My F-You To Sam Altman
+Linus Tech Tips
+
+8,1 Mn
+1 ay önce
+
+
+
+55:26
+
+Yeni
+SKANDAL FIRTINASI | KARGA KAHVALTISINI YAPMADAN | 21 ARALIK PAZARTESİ | TİMUR SOYKAN
+Onlar
+
+14 B
+15 dk. önce yayınlandı
+
+
+
+12:56
+I LOVE the herdr desktop app
+typecraft
+197 B
+1 ay önce
+
+
+
+25:21
+
+Yeni
+Görünmez siber tuzak: MİT sokakta yürüyen Wi-Fi casuslarını nasıl çökertti?
+GZT
+
+94 B
+13 sa. önce
+
+
+
+22:26
+Why the Ghostty Creator Stopped Using Ghostty | Mitchell Hashimoto
+Julia Rosenberg
+221 B
+2 hf. önce
+
+
+
+24:57
+Local AI Explained: The Full Beginner Course (Master In 25 Minutes)
+Bart Explains Local AI ve Bart Slodyczka
+442 B
+1 ay önce
+
+
+
+19:36
+Orca Dev: The Workspace for All Your Coding Agents (It's VERY Powerful)
+lustoykov
+74 B
+1 ay önce
+
+
+
+8:10
+cmux vs Orca: which one should run your AI agents?
+Batraz Botsiti
+1,6 B
+2 ay önce
+
+
+
+18:56
+Google AI Pro Is Suddenly TOO GOOD To Ignore (INSANE Value)
+lustoykov
+118 B
+3 hf. önce
+
+
+
+24:40
+His Chess Literally BROKE Computers
+GothamChess
+
+3,5 Mn
+1 yıl önce
+
+
+
+6:14
+
+Yeni
+Anthropic Rattle in 6 Minutes
+Developers Digest
+278 B
+1 gün önce
+
+
+
+19:26
+I put ChatGPT, Claude, Gemini and Grok in a Trading Tournament
+Revelio Trading
+167 B
+2 hf. önce
+
+
+
+39:03
+Stop Building AI Agents. One Folder Helped Me Make $753,000 in 3 Months
+Jake Van Clief
+565 B
+11 gün önce
+
+
+
+25:35
+Orca, T3 Code, Herdr. Где лучше работать с AI-агентами?
+Кирилл Сачков
+86 B
+1 ay önce
+
+
+
+53:44
+Building the PERFECT Linux PC with Linus Torvalds
+Linus Tech Tips
+
+9,9 Mn
+1 yıl önce
+
+
+
+17:32
+All Code Is Slop (Except Mine) — Lauren Tan, SpaceXSI
+AI Engineer
+3 Mn
+1 ay önce
+
+
+
+28:42
+
+Yeni
+İnternet kesilirse diye uçakları ve sinyalleri takip eden bir sistem kurdum (Sadece bir USB ile)
+Schematrix
+14 B
+1 gün önce
+
+
+
+28:36
+
+Yeni
+KUZEY KORE'NİN YETİŞTİRDİĞİ ÖLÜM MAKİNESİ - KIM HYUN HEE
+Onur Can Yenilmez
+
+169 B
+17 sa. önce
+
+
+
+28:28
+T3 Code is getting out of hand
+Matt Feroz
+43 B
+2 hf. önce
+
+
+
+1:09:30
+Watch me ship a 21,000-line feature with mattpocock/skills
+Matt Pocock
+525 B
+1 ay önce
+
+
+
+21:01
+Skylight Calendar? I Built My Own (and It's Better)
+NetworkChuck
+
+1,2 Mn
+2 hf. önce
+
+
+
+10:20
+
+Yeni
+A GREEN STAR is Discovered - Sixty Symbols
+Sixty Symbols
+
+99 B
+15 sa. önce
+
+
+
+39:45
+
+Yeni
+GECE 3 Tüm Petrolleri Test Ettim
+Enes Batur
+
+2,1 Mn
+1 gün önce
+
+
+
+2:47:35
+
+Yeni
+Gerçek mühendislik nedir, nasıl yapılacak? | 16 Aralık Çarşamba 22.00 | Canlı Yayın
+Armağan Amcalar
+11 B
+4 gün önce yayınlandı
+
+
+
+43:30
+
+Yeni
+YENİ PARTİ 'FON RAPORU' AÇIKLAYACAK !
+Özlem Gürses
+
+4,7 B
+1 sa. önce
+
+
+
+44:03
+
+Yeni
+AVRUPA İŞİ BİTTİ | Türkiye dışarıda mı kaldı? #otomobilhaberleri
+Mesut Çevik
+
+ve 3Şerit
+67 B
+1 gün önce
+
+
+
+9:50
+Is T3 Code Worth It If You Already Use Claude Code?
+Jason Sims
+7,6 B
+3 hf. önce
+
+
+
+21:47
+Best AI agent IDE: T3 Code VS Capy
+Batraz Botsiti
+1,2 B
+3 hf. önce
+
+
+
+2:02:36
+How to Actually Code with AI (ft. Matt Pocock)
+NetworkChuck
+
+ve Matt Pocock
+1 Mn
+1 ay önce
+
+
+
+11:04
+I tested Conductor VS T3 Code (Not Even Close)
+Batraz Botsiti
+1,8 B
+1 ay önce
+
+
+
+27:24
+
+Yeni
+kız grupları ona göre değil
+drama pasta
+
+61 B
+12 sa. önce
+
+
+
+1:13:16
+
+Yeni
+How To Be A Great Engineer In The AI Era | Mitchell Hashimoto
+Ryan Peterman
+
+287 B
+6 gün önce
+
+
+
+24:28
+
+Yeni
+Yolunu Erken Çizenler Yanlış Yere Varıyor
+Barış Özcan
+
+365 B
+2 gün önce
+
+
+
+9:52
+
+Yeni
+OpenAI Skydive Gerçekten Şaşırtıcı – İnsanların Yaptığı 16 Şey
+Tech with Sahand
+100 B
+5 gün önce
+Dublajlı
+
+
+
+19:28
+T3 Code: All Your Coding Agents In One App
+NeuralNine
+
+43 B
+3 hf. önce
+
+
+
+25:44
+
+Yeni
+Orca Bots: Always-On AI Agents (Free Grok Bot Alternative)
+Just a Dev
+423
+4 gün önce
+
+
+
+15:14
+
+Yeni
+Anthropic Just Released A New Playbook For Using Claude Code
+AI LABS
+26 B
+1 gün önce
+
+
+
+1:02:38
+Why AI Agents Are Turning Into Bots — Lauren Tan & Matt Palmer
+Latent Space
+140 B
+2 hf. önce
+
+
+
+22:18
+
+Yeni
+Dünyanın En Önemli Şirketi: TSMC Belgeseli
+Bebar Bilim
+
+209 B
+23 sa. önce
+
+
+
+27:12
+ИИ от А до Я вся теория. LLM, токены и вероятности, Нейронные сети, RAG, MCP, Агенты и Harness
+Ulbi TV
+
+746 B
+2 ay önce
+
+
+
+29:22
+
+Yeni
+Haftalık Gündem Değerlendirmesi #815
+TeknoSeyir
+
+28 B
+1 gün önce
+
+
+
+25:09
+
+Yeni
+This Might Change Computers Forever
+Theo - t3․gg
+
+392 B
+5 gün önce
+
+
+
+20:24
+12 Rules for a Software Factory That Doesn't Ship Slop — Dex Horthy, Factory
+AI Engineer
+443 B
+3 hf. önce
+
+
+
+1:17:12
+How to make a Video Game - Godot Beginner Tutorial
+Brackeys
+
+10 Mn
+2 yıl önce
+
+
+34:08
+Open Source: Adobe, browser gets past blocks, Apple’s design style, and more
+The Next New Thing
+88 B
+3 hf. önce
+
+
+1:01:19
+Build a Coding Agent Harness From an Empty Loop — Tejas Kumar, IBM
+AI Engineer
+146 B
+2 hf. önce
+
+
+15:12
+
+Yeni
+Connect Claude Code to your design system with Bezel MCP
+Bezel
+10
+5 gün önce
+
+
+30:39
+I Built a Software Factory with 9 AI Bots in Orca (Full Setup + Which Model for Which Bot)
+Linhtoji
+3,1 B
+2 hf. önce
+
+
+47:31
+
+Yeni
+350 TL vs 10.000 TL’LİK RESTORANDA ÇALIŞMAK!
+Orkun Işıtmak
+
+3,3 Mn
+2 gün önce
+
+
+24:39
+Why Domain-specific Agents Are the Future - Justin Schroeder, Standard Agents
+Agentic AI Foundation
+608 B
+1 ay önce
+
+
+1:50:45
+How Anthropic builds software in 2026 with Katelyn Lesse
+The Pragmatic Engineer
+362 B
+3 hf. önce
+
+
+21:45
+
+Yeni
+Portazo a Google: la IA avanza más rápido de lo que aprendemos a controlarla
+Juan Ramón Rallo
+
+270 B
+1 gün önce
+
+
+4:50
+THE world's shortest Claude Code course (5 mins)
+Nick Saraev
+716 B
+1 ay önce
+
+
+35:09
+HW News - SteamOS SOON™, Intel Has a New CEO (Again), Scams on Steam, AMD GPU Supply
+Gamers Nexus
+
+505 B
+1 yıl önce
+
+
+20:51
+This Tiny Server Board is Wild...
+Hardware Haven
+
+387 B
+8 gün önce
+
+
+1:14:47
+
+Yeni
+ChatGPT Artık Bilgisayarımı Kullanıyor! Skydive CANLI TEST
+Umut İLHAN ile Sonraki Adım
+6,5 B
+4 gün önce yayınlandı
+
+24 bölüm
+Syntax AI
+Syntax
+
+2 gün önce güncellendi
+Podcast'in tamamını görüntüleyin
+
+
+32:11
+
+Yeni
+The brilliant scam of the cheap streaming box
+Slidebean
+
+308 B
+4 gün önce
+
+
+8:00
+
+Yeni
+Stop Turning V-sync off
+Techquickie
+
+797 B
+2 gün önce
+
+
+51:46
+
+Yeni
+Siegmunds Finanz-Minister packt aus: Das ist unser Plan – Peter Kurth im Gespräch
+Apollo News
+
+181 B
+21 sa. önce
+
+
+1:00:20
+I just wanted a router. It escalated.
+Made By Dennis
+928 B
+12 gün önce
+
+
+10:05
+Orca vs T3 Code vs Herdr: Run Fleets of Claude Code and Codex Agents
+StackWhiz
+625
+3 hf. önce
+
+
+14:35
+
+Yeni
+RIP 2026
+Paul's Hardware
+
+98 B
+21 sa. önce
+
+    
+i
+
+
+Makine Öğrenmesi
+Yorum ekleyin...
+
+@lustoykov tarafından sabitlendi
+@lustoykov
+13 gün önce (düzenlendi)
+My mic's sync is off by 140ms, which gives a weird AI-looking illusion - apologies! Fixing next time. Orca bots ftw, subscribe <3
+
+8
+
+
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@DJ369-Miami
+13 gün önce
+I took the cold water plunge with orca like 2 weeks ago. I am a professional AI researcher with a hedge fund - max plans with every major AI. A bit of a steep learning curve with Orca but once you get the hang of it its amazing. Supervise and control a small army of agents from anywhere via your phone (iPhone Duo recommended)
+
+9
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@ytubeanon
+11 saat önce
+good to finally have clear info on this
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@marckeelingiv9405
+13 gün önce
+ $2,00
+Very informative! I've been using orca for 3 months and learned new stuff here!
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@heliovicente2939
+9 gün önce
+I've realized that while i'm using the Orca bots, my daily limits got full faster than when i'm using Claude Code on the terminal. Did you realized it as well?
+
+1
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@simon.stjohn
+13 gün önce
+Another great video. I hope you keep diving deeper into Orca and Orca bots. Would be interesting to get some idea of token usage for tasks. How hungry is it?
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@DavidMartinez-vz6zt
+3 gün önce
+Can you share your prompts for the agents?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@lazut273
+13 gün önce
+very good one that i was looking for
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@Andy-h3i9c
+12 gün önce
+Is it just a pre-configured ordinary Orca chat in a pre-configured project folder? What is the difference from a normal chat/thread with crons?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@TheNigerian220
+10 gün önce
+How do you deal with not being able to delete bot task items? I want to use it to review PRs as they come in but each run adds more items and even when they complete they just sit there
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@theaipreneur
+13 gün önce
+asking for numbered approval before the cleaner trashes anything is a good default. does the memory file persist between scheduled runs, or can one bad note carry over into the next?
+
+
+
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@gia-co-m_o
+11 gün önce (düzenlendi)
+We use the Slack connection as the front door. I post the job in a Slack thread and mention the orchestrator. It opens the project in Orca and starts the other agents on it: one writes, one reviews, and one on my Mac handles anything that needs the local machine. The others stay quiet unless named. The Slack thread is the record, and the same work shows up in the Orca project.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@herbuen
+12 gün önce
+Is this orca better than hermes agent?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@DaSnipy
+13 gün önce
+helpful .. thanks.
+
+2
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@frosti7
+12 gün önce
+Ok but phone app?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@jenshaizmann
+11 gün önce
+You have waaayyyyyyy too less subscribers compared to the great content you produce. Fingers crossed that this goes through the roof!
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@artfitch1
+12 gün önce
+On "home chat" vs. any other chat in Orca Bots - my theory is, scenario 1 - imagine you have a ticket-master bot and you run multiple jobs/tasks/tickets within one orca bot - the home chat can be the orchestrator/coordinator where you interact with the bot. Every other chat session covers one ticket/issue/job in its own session as their own worktree, that all report their findings and outputs to the home chat. The same might work for a PR-Reviewer bot that reviews PRs across a whole team/department. It lets you separate the sessions so you don't use all the context within the home chat session. (In theory you can also run subagents which does the same thing, but then its harder to gain visibility into them and what they do).
+ 
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@ven5227
+13 gün önce
+i just wish they had a way to have a voice conversational function like grokbot, openbot, dots etc....
+
+i had to create an mcp that routes to my  orcabot to grokbot so i can talk to it, lol
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@hinatahyuga7685
+13 gün önce
+i think Orca has amazing potential however it ran poorly on my laptop too slow for me to work professionally on it where T3 code and codex antigravity claude desktop all worked perfectly idk why its slow can anyone pls explain to me the reason why its slow
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+4 yanıt
+
+@samparkx
+13 gün önce
+How on earth are you doing the tax thing every month? Is it connected to ur bank and then it pulls the statements or something?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+5 yanıt
+
+@thephatarmadillow
+12 gün önce
+Hey brother, thanks for the video. How would you say this compares to grok bot for ease of use out of the box? I was considering starting a grok bot subscription but am now considering this.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@cleisonsantos3435
+13 gün önce
+Tried it, but honestly, it didn't work well for me.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@ixoza
+13 gün önce
+you look like bryan johnson
+
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@bcsfreitas
+11 gün önce
+I want to move from Hermes to Orca now. Please change my mind.
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@gojh64
+12 gün önce
+My brother compared openbot which is good
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@mengasebastiaoagnem4980
+7 gün önce
+Great
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@mfreddy22
+12 gün önce
+Openbot, Hermes, n8n nod, duskbot, mausbot, I'm tired
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+2 yanıt
+
+@RandomQs-iw9om
+7 gün önce
+I haven't used much of Grok bot but Orca bots based on my use isn't very good. They stop and ask too many questions. A task the I sent ai agent on T3 code gets it done pretty quickly while Orca doesn't get it done. 
+
+I've used Orca before a couple of months ago and I recall having this same issue in this environment. I guess that translate also to the bots as well. 
+You will definitely burn through more tokens and managing it in this environment compared to others.
+ 
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+3 yanıt
+
+@hub2dev
+12 gün önce
+AI bot Disk and memory Cleaner face-orange-biting-nails
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@pablocotaimich
+11 gün önce
+Another good video, thank you.
+I am looking for a kind of orchestrator that would allow to use the existing payed subscriptions that I have from a single interface, and Orca and T3 code were the candidates.
+T3 code seems to be more compliant with the AI providers terms, especially google, because it uses ACP, and does not send tasks from agents to agents. That is a risk in Orca.
+
+Besides, I used AI to check if we could run Orca totally self-hosted and isolated from the company who built it, and apparently that is not 100% possible. It seems to check the license periodically, even for the personal use case. This seems not be the case with T3 code, that allows to use it without any connection to their server (for example using LAN or Tailscale).
+
+What I especially find useful in Orca is this mixture of T3-code and OpenBot. Being able to create bots is useful, especially for some simpler usages. 
+
+Has anyone found a better tool considering what I wrote in this message?
+I do not want to be limited to a single provider like GrokBot, Muse, Dot, etc., and I neither I trust them enough to let them manage all the information and tasks that my agents do.
+ 
+1
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@madelinechristopher7705
+12 gün önce
+AI is gay but free is good
+
+
+
+Yanıtla
+
+
+@ziephk
+13 gün önce
+What about the Hermes bots? Is it better?
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+
+@Ragnarok.Phantom
+12 gün önce
+....so it's an agent.....
+
+
+
+ 
+Yanıtla
+
+lustoykov
+·
+
+1 yanıt
+i
+
+
+Makine Öğrenmesi
+Yorum ekleyin...
+
+@MeticsMedia tarafından sabitlendi
+@MeticsMedia
+2 hafta önce
+✅ Hostinger OpenBot VPS (Exclusive Discount): https://meticsmedia.com/hostinger-RFL
+
+My backup model is called Big Pickle. Your backup plan for missing the next tutorial is the subscribe button. 🔔
+
+3
+
+
+Yanıtla
+
+
+@m.a.s9443
+2 hafta önce
+imagine youtube without hostinger
+
+17
+
+
+Yanıtla
+
+
+1 yanıt
+
+@digitalvoyage4879
+2 hafta önce
+The video is more about hostinger, but I get it.
+
+24
+
+
+Yanıtla
+
+
+@omermindivanli2981
+2 hafta önce
+Is it time for a hermes agent vs openbot video? Or even better idea how to run Hermes as main agent platform then, delegate to openbot for realted use case if there are any and what those use cases would be?
+
+11
+
+
+Yanıtla
+
+Metics Media
+·
+
+3 yanıt
+
+@Anaborforexjourney01
+6 gün önce (düzenlendi)
+Can we connect MCP and skills just like claude and Grokbot because and thinking of fully switching to openbot if everything can be done there????? So in general am buying a big vps model like 8GB so I cab fully run all task on there.. because am thinking of going into Trading, Ecommerce, and other work flow am trying to train an agent to learn
+
+1
+
+
+Yanıtla
+
+
+@69httpsjessek
+11 saat önce
+So can I use my Claude subscription or not? I'm confused lol
+
+
+
+Yanıtla
+
+
+@Raj_Bandra
+13 gün önce
+But why I choose OpenBot over Hermes ?
+
+2
+
+
+Yanıtla
+
+Metics Media
+·
+
+1 yanıt
+
+@jasko38
+8 gün önce
+Local or cloud???
+
+
+
+Yanıtla
+
+
+@ubqrvllenthw
+9 gün önce
+What about openmausbot
+
+
+
+Yanıtla
+
+
+@tahoraonline
+11 gün önce
+It's not about views, it's about keeping eyes on your content. Nail those first 10 seconds. From my many launches, it's clear: value wins every time. Focus on making viewers stay, not just click.
+
+1
+
+
+Yanıtla
+
+
+1 yanıt
+
+@norchcircles
+2 hafta önce
+Is Connecting the chatgpt model compulsory?
+
+1
+
+
+Yanıtla
+
+Metics Media
+·
+
+2 yanıt
+
+@WernerHarbin
+4 gün önce
+I want to run at least 8 agents in openbot but the hostinger KVM1 won't handle it or is it possible?
+
+
+
+Yanıtla
+
+Metics Media
+·
+
+1 yanıt
+
+@ènouhg
+2 hafta önce
+thanks for video 😘
+
+
+
+Yanıtla
+
+
+@Steven-xk9mi
+3 gün önce
+Ma gli agenti posso essere addestrati a creare articoli e revisioni di articoli… si può collegare a WordPress in modo gli lavorano al posto mio ??
+
+
+
+Yanıtla
+
+Metics Media
+·
+
+2 yanıt
+
+@amiralideylamipour9223
+11 gün önce
+Nice
+
+
+
+Yanıtla
+
+
+@Anaborforexjourney01
+7 gün önce
+Can I be able to build a trading bot on openbot that works just like grokbot and claude????
+And can the same prompts been use on grok bot be used on open bot??
+
+
+
+Yanıtla
+
+Metics Media
+·
+
+4 yanıt
+
+@AhmadAgrod
+2 hafta önce
+🧑‍💻👍
+
+
+
+Yanıtla
+
+
+@ManthanSoni-sk6ec
+13 gün önce
+why it is showing 0% tax for you, do you live in dubai?
+
+
+
+Yanıtla
+
+Metics Media
+·
+
+1 yanıt
+
+@anlukinha8764
+1 gün önce
+11:10 FART?
+
+
+
+Yanıtla
+
+
+@ridalamhadri777
+13 gün önce
+Thank u so much, a question, maybe for next videos. Is it simple to make the broswer of openbot work on server and how ? For example right my bots in openbot, use  broswer to do some tasks or searching in my connected account like LinkedIn! So the bots need the broswer.
+
+
+
+Yanıtla
+
+Metics Media
+·
+
+1 yanıt
+
+@mengasebastiaoagnem4980
+8 gün önce
+ 
+
+
+Yanıtla
+
+
+@genxaiau
+11 gün önce
+Great explainer video. Have you worked out a way to connect OpenBot to OpenRouter?
+
+
+
+Yanıtla
+
+Metics Media
+·
+
+1 yanıt
+
+@ww86eu
+8 gün önce
+Scheduled prompts/actions on Gemini Plus is far simpler and cheaper (as comes to picked demo usecase).
+
+
+
+Yanıtla
+
+Metics Media
+·
+
+1 yanıt
+
+@betoharres
+11 gün önce
+that's not a tutorial, that's a setup guide ONLY
+
+
+
+Yanıtla
+
+Metics Media
+·
+
+1 yanıt
+
+@Erivan_lim
+3 gün önce
+🤬🤬🤬🤬🤬
+
+
+
+Yanıtla
+
+
+@Trogls
+2 hafta önce
+OpenBot отстой платный
+
+
+
+Yanıtla
+
+Metics Media
+·
+
+2 yanıt
+En iyiler seçildiğinde öne çıkan yorumları görürsünüzii
+
+
+I've ever used (Orca)
+Better Stack
+Better Stack
+295 B abone
+
+Abone ol
+
+2,2 B
+
+
+
+
+
+235 B görüntüleme  1 ay önce
+ Orca is a free, open-source app that runs Claude Code, Codex and any other coding agent side by side, with git worktrees, a built-in browser, usage tracking and multi-agent orchestration wrapped around a plain terminal. It's the biggest improvement to my agent workflow I've seen. If you juggle more than one coding agent, give it a try. …
+212 Yorum
+ Makine Öğrenmesi
+Yorum ekleyin...
+
+@rpggio
+1 ay önce
+I am both glad and disappointed they didn't call the feature Orcastrations
+
+87
+
+
+Yanıtla
+
+
+@CraigHollabaugh
+1 ay önce
+Consider a comparison of Orca vs T3Code.
+
+164
+
+
+Yanıtla
+
+
+@SogoHotelX
+1 ay önce
+Not sure if they’ve updated it, but orca doesn’t have a way to manage multiple clause subs at the same time unfortunately
+
+1
+
+
+Yanıtla
+
+
+@Heyimjoshcarter
+9 gün önce
+ @SogoHotelX  Yeah it can
+
+1
+
+
+Yanıtla
+
+
+@daShadoSage
+1 ay önce
+​ @SogoHotelX  id there an ADE that can?
+
+
+
+Yanıtla
+
+
+@m.n152
+4 hafta önce
+ @daShadoSage  T3 can natively, multi subs, multi machine
+
+2
+
+
+Yanıtla
+
+
+@Aminsx_
+1 ay önce
+THIS !
+
+
+
+Yanıtla
+
+
+@maxziebell4013
+1 ay önce
+Yeah, another one, this
+
+
+
+Yanıtla
+
+
+@Repatch
+1 ay önce
+And Conductor!
+
+
+
+Yanıtla
+
+
+@ahmedabdate
+1 ay önce
+And Cmux ?
+
+
+
+Yanıtla
+
+
+@ChrisCrossCraft
+1 ay önce
+ @ahmedabdate  not even close to the same league
+
+4
+
+
+Yanıtla
+
+
+@aleckaczmarek4569
+1 ay önce
+Compare to PodCode!!!!
+
+
+
+Yanıtla
+
+
+Daha fazla yanıt göster
+
+@William0271
+1 ay önce
+It's wild how every single video on this channel is the best thing they've ever used. What are the odds they've encountered a new groundbreaking AI or AI tool every single day without stop?
+
+89
+
+
+Yanıtla
+
+
+@ManuelMeurer
+1 ay önce
+I agree, but in this case they actually hit the nail on the head - Orca is actually the best ADE out there. :)
+
+4
+
+
+Yanıtla
+
+
+@enterpassword3313
+4 hafta önce
+​ @ManuelMeurer  the point you missed is that he makes ads for paid sponsors
+
+1
+
+
+Yanıtla
+
+
+Yanıtları gizle
+ 
+@MikhailOnyanov
+16 saat önce
+Hi! What about ZED IDE? Does someone still use it?
+
+
+
+Yanıtla
+
+
+@jsharding
+1 ay önce
+Orca support for ssh sessions is also so much better than the competition. You have access to file system including source tree, git diff, and can drag and drop images from local to ssh harness and it drops the file.
+
+25
+
+
+Yanıtla
+
+
+@gotyouatissue
+1 ay önce (düzenlendi)
+Paseo has been rock solid for me for some time. Might need to spend the weekend playing with Orca as that browser tooling looks good!
+
+10
+
+
+Yanıtla
+
+
+3 yanıt
+
+@snowfluke
+1 ay önce
+herdr-gpui is enough for me
+
+16
+
+
+Yanıtla
+
+
+1 yanıt
+
+@benji511-j7g
+1 ay önce
+Just now realizing how powerful agent harness harnesses are, and also hate that we have 2 layers of tooling around the LLM, in regards to training others.
+
+8
+
+
+Yanıtla
+
+
+1 yanıt
+
+@ShlomiBazel
+1 ay önce
+"the best payment we ever got" should be the title, because you do it every week
+
+3
+
+
+Yanıtla
+
+
+@som45oul
+1 ay önce
+Thank you for this. What an absolute GEM of a find!  I'm switching immediately.  I have been looking for something EXACTLY like this for months - and I've tried fruitlessly to use all the first party and third party alternatives without success.  This just nails it.
+
+3
+
+
+Yanıtla
+
+
+@amazingjoe76
+1 ay önce
+Thanks for this overview, looks like I know what I am up to this evening.
+
+3
+
+
+Yanıtla
+
+
+@gamer_anon
+1 ay önce
+yaaaa! been a huge fan since i heard of it months ago. i've shown it to my team and almost everyone has ditched traditional IDEs. incredible tool
+
+3
+
+
+Yanıtla
+
+
+1 yanıt
+
+@theaipreneur
+1 ay önce
+giving each agent its own git worktree solves the file collision problem when claude and codex run side by side. what happens at merge time if both touched the same module, does orca flag it?
+
+1
+
+
+Yanıtla
+
+
+@QuyNguyenXuan-g4m
+4 hafta önce
+This is really helpful video about Orca. I decided to move my workspace from CMUX to Orca right now. Thank you a lot!!
+
+
+
+Yanıtla
+
+
+@SuburbCams
+1 ay önce
+damn i need to take this seriously
+
+2
+
+
+Yanıtla
+
+
+@lucidramon
+1 ay önce
+Orca vs Paseo please. Thanks!
+
+7
+
+
+Yanıtla
+
+
+@AelfricLake
+1 ay önce
+it doesn't just let me connect to my local ai with api endpoint lol. keeps asking for which harness do I have. wtf is it to you just do what I say...
+
+2
+
+
+Yanıtla
+
+
+@celunah
+1 ay önce
+love it how everyone is competing in the agent harness market alongside making better and better language models that those harnesses can take advantage of 
+
+shit's the peak game of catch-up
+
+2
+
+
+Yanıtla
+
+
+4 yanıt
+
+@Sands_Of_Arrakis
+1 ay önce
+Setting it up on my Strix Halo machine now 😎
+
+1
+
+
+Yanıtla
+
+
+@KhurramA-f4i
+1 ay önce
+Do we connect the IDE to Harness ? like ORCA ->  DeepSeek / OMP / OpenCode  ->  LLM Models ?
+
+
+
+Yanıtla
+
+
+@TimoSurfs
+1 ay önce
+I just love Better Stack so much ❤
+
+
+
+Yanıtla
+
+
+@hendricks4wd476
+4 hafta önce
+Every time you mention the word terminal I get offended 😂
+
+
+
+Yanıtla
+
+
+@Danielo515
+1 ay önce
+Is the worktree location configurable?
+
+
+
+Yanıtla
+
+
+@AddyRazz
+1 ay önce (düzenlendi)
+Loving Orca, I have gone from T3 codes and Traycer and then finally settled on Orca, especially now it has the new chat feature
+
+1
+
+
+Yanıtla
+
+
+1 yanıt
+
+@ChrisLuton
+2 hafta önce
+Great video!  SicTerm is a great Windows option for searching, resuming, and managing AI terminal sessions for multiple AI tools.
+
+
+
+Yanıtla
+
+
+@ShootingUtah
+1 ay önce
+I've been really liking herdr, but that inspect element tool built right into orca is a pretty killer feature.
+
+
+
+Yanıtla
+
+
+@tommytigerpants
+1 ay önce
+How does it compare to Paseo? As that is good with its hub
+
+
+
+Yanıtla
+
+
+@dodokod
+3 hafta önce
+this is my 10th orca video and I see nobody used the herdr skill to orchestrate and create panes for agentic progress tracking. :/
+
+
+
+Yanıtla
+
+
+@codingfrysk
+1 ay önce
+A little-known meta-harness called Omnigent is also worth a look, especially because you can create specialized agents, give them specific guardrails, define how they should behave and orchestrate subagents... and a lot of different goodies I haven't seen anywhere else yet 😁
+
+
+
+Yanıtla
+
+
+@vaughanjackson2262
+1 ay önce (düzenlendi)
+Can you log into multiple Claude sub accounts at the same time?
+
+
+
+Yanıtla
+
+
+@rainerZufall95
+1 ay önce
+Nice! How is the convinience when working with the code directly compared to say VSCode?
+
+
+
+Yanıtla
+
+
+@sarthakuprety7457
+1 ay önce
+Please also review Multica, it's one of the unique ones among IDEs
+
+1
+
+
+Yanıtla
+
+
+@Dreamcatcher4723
+1 ay önce
+How is it if I mostly work on remote sessions? I run an remote coding server because i manage my projects everywhere (even on the toilet 😂)
+
+
+
+Yanıtla
+
+
+@ejunker
+1 ay önce
+I’m the same, switching from herdr to Orca. Have you also tried Conductor?
+
+2
+
+
+Yanıtla
+
+
+@ShootingUtah
+1 ay önce
+How do you live in light mode like this?
+
+1
+
+
+Yanıtla
+
+
+1 yanıt
+
+@CyberTechBits
+1 ay önce
+Nice! How does it compare to T3 Code. Would love a comparison video on that
+
+
+
+Yanıtla
+
+
+@PrinceGonyok
+1 ay önce
+Starting from herder, started using both t3 and orca, I stuck with orca
+
+
+
+Yanıtla
+
+
+@JuanLopez006
+1 ay önce
+Thanks man, this is great!
+
+
+
+Yanıtla
+
+
+@joshuaott7278
+1 ay önce
+What about Traycer?
+
+1
+
+
+Yanıtla
+
+
+@207512386
+1 ay önce
+Gonna give this a go, have been using Warp for too long now and looking for something good to move to.
+
+
+
+Yanıtla
+
+
+@defaultHandle1110
+1 ay önce
+Remote server is glitchy right now? Sleeping sessions locally are actually running on server.
+
+
+
+Yanıtla
+
+
+@Obi-Ryder
+1 ay önce
+The point about an agent showing as finished while a background task is still running is the bit I would love to see tested. Could you show Orca handling a long-running command and a failed subagent, then how that appears on mobile? Knowing when to step in matters as much as launching more agents.
+
+
+
+Yanıtla
+
+
+@TrevorMatthews
+1 ay önce
+I’m sold
+
+
+
+Yanıtla
+
+
+@bdg88
+1 ay önce
+I don't understand all these GUI's that just wrap the TUI. I am yet to find a Codex like GUI that works with my Cursor, Codex and Claude subscriptions. This way I can fire off en Opus main thread which spins up Grok subagents for example.
+
+Cursor can do this obviously but their new business model is basically only offering Composer/Grok as built-in models and the rest is paid API usage. So I need something new.
+ 
+
+
+Yanıtla
+
+
+@biggervisionagency
+3 hafta önce
+I love orca. The mobile is Amazing
+
+
+
+Yanıtla
+
+
+@drekcari
+1 ay önce
+Been using Orca and its been great. Only missing is a way to see the diff
+
+1
+
+
+Yanıtla
+
+
+1 yanıt
+
+@L1orB
+1 ay önce
+just stopped using orca yesterday, I literally used 0 of the features shown, didn't see a reason to use it..
+working with herds for the last day or two and its been much more productive for me.
+
+1
+
+
+Yanıtla
+
+
+@indylawi5021
+4 hafta önce
+Thank you for your review. I have Orca on my radar and considering its use as my AI Agent IDE. One of the critiques about Orca is that its quite aggressive timeline in pushing out new features (like daily), even the ones still in Alpha. In understand the AI space in general is moving at the 'insane' rapid pace and Orca needs to keep up. but at the same time  I don't want to deal with such features overload on my main AI Agent tool. would like to hear your opinion and experience on this.
+
+
+
+Yanıtla
+
+
+@llaumegui
+1 ay önce
+Orca also does ship with computer use meaning orca can actually use the computer, including orca itself...
+
+
+
+Yanıtla
+
+
+@gxtoast2221
+1 ay önce (düzenlendi)
+I want to strip out the Electron / Node stack and reimplement Orca natively on Bun with a pure web frontend and Bun's sqlite instance backend. No desktop or mobile apps. I'd also want to strip out the Python, Swift and Powershell code. Gone. Just Javascript and Typescript on Bun with HTML and some CSS. All agents running in microvm's inside a virtual machine, none on personal computer.
+
+
+
+Yanıtla
+
+
+@BretMogilefsky
+1 ay önce
+Paseo and the Paseo plugin directory would like a word, please.
+
+
+
+Yanıtla
+
+
+@StefanMrsevic
+1 ay önce
+I aint sure that it is that different then regular Claude Desktop workflow with worktrees.. Unless you use other providers.
+
+
+
+Yanıtla
+
+
+@PrateekVarshney_PV
+1 ay önce
+Herdr and superset
+
+
+
+Yanıtla
+
+
+@dennis8787
+1 ay önce
+What about bb? 😊
+
+
+
+Yanıtla
+
+
+@marcoa6142
+1 ay önce
+Just one thing having in my mind now,  How does Orca securely manage SSH access and agent secrets without hardcoding credentials?
+While orchestrating multiple agents from a single source of truth like Orca is incredibly efficient but, it raises some security questions. specifically, how do you secure SSH access to remote servers, and how do you handle sensitive secrets like API tokens and SSH key-pairs? I want to avoid hardcoding any credentials. What are the recommended best practices or built-in mechanisms for secret management in this workflow? How do you approach this important process? I feel like giving permissions to access to repos sounds good but also scary. Btw, nice video and thanks in advance for your comments, ideas and feedback!!
+ 
+
+
+Yanıtla
+
+
+@aymenbachiri-yh2hd
+1 ay önce
+Good tool
+
+
+
+Yanıtla
+
+
+@voruscreative
+1 ay önce
+do a video about RexaDB : )
+
+
+
+Yanıtla
+
+
+@ryanjdev87
+1 ay önce
+never trust a lightmode user. the end
+
+74
+
+
+Yanıtla
+
+
+10 yanıt
+
+@qazyhn94
+1 ay önce
+Well I can do all of this in Cursor, no?
+
+1
+
+
+Yanıtla
+
+
+@includenull
+1 ay önce
+I always hated this TUI trend, that's why I love T3 Code.
+
+1
+
+
+Yanıtla
+
+
+@docminus
+1 ay önce
+pretty cool. Will look into it. 
+A tid bit annoying it is called Orca,  don't they have any imagination? There are other apps called Orca, thinking esp. of Orca Slicer in the 3d-world which has been around a bit longer and isn't particularly unknown to put it mildly.
+
+
+
+Yanıtla
+
+
+@ilya-strelov
+4 hafta önce
+My favorite is bb after trying all of this
+
+
+
+Yanıtla
+
+
+1 yanıt
+
+@vim55k
+1 ay önce
+I only care if I can use it fully from mobile.
+
+
+
+Yanıtla
+
+
+@DavidTch
+1 ay önce
+Mmmmmmm I mean, same thing I have in herdr with plugins
+
+
+
+Yanıtla
+
+
+@maxkehayov
+1 ay önce
+After using T3 code for 6 months cool tools like Orca seem like bronze age artefacts. 😄
+
+1
+
+
+Yanıtla
+
+
+@dahahaka
+1 ay önce
+I honestly prefer Paseo, it's extremely underrated
+
+
+
+Yanıtla
+
+
+@ManuelMeurer
+3 hafta önce
+Orca has bots now, which was the last missing piece to the puzzle. Time for an updated review video! 😃
+
+
+
+Yanıtla
+
+
+@frustratedalien666
+1 ay önce
+Nah, I still prefer herdr. I run agents on headless nodes and herdr is so much nicer to deal with when most of my work happens in the cli
+
+1
+
+
+Yanıtla
+
+
+@chinmayghule8272
+1 ay önce
+I wish they add these things to opencode desktop & opencode web.
+
+
+
+Yanıtla
+
+
+@gardnmi
+1 ay önce
+you haven't tried bb yet, it magical, you can just ask to change it however you want
+
+1
+
+
+Yanıtla
+
+
+1 yanıt
+
+@brainrot_coding
+1 ay önce
+Idk I think I still prefer Terax
+
+1
+
+
+Yanıtla
+
+
+@neonbyte1337
+1 ay önce
+I've personally switched to Tern - fully.
+
+1
+
+
+Yanıtla
+
+
+1 yanıt
+
+@cbunn81
+1 ay önce
+It's tempting, but one reason I like herdr is that it runs in a terminal and will restore all its sessions after a restart. Another nice feature is that it just as nicely manages regular terminal sessions as agent sessions. Most other tools seem to focus on agents to the detriment of regular terminal sessions.
+
+
+
+Yanıtla
+
+
+2 yanıt
+
+@chethelesser
+1 ay önce
+0:42 "if you enjoy working inside a terminal orca is for you"
+Contradiction, it's a gui
+
+
+
+Yanıtla
+
+
+@EricSimoneau
+1 ay önce
+Orca is amazing... amazing.. been using for months...
+
+
+
+Yanıtla
+
+
+2 yanıt
+
+@AjaySingh-jz8qx
+1 ay önce
+Just a AI coding wrapper nothing fancy
+
+2
+
+
+Yanıtla
+
+
+@THE4ECHOK
+1 ay önce
+This bs eats 20% of cpu for text rendering when i have bunch of spinned subagents lol. Also there are like 5fps when i scroll diffs.
+
+
+
+Yanıtla
+
+
+@sighup124
+1 ay önce
+Okay so where’s the 100x happening? Watched the video, didn’t see it. Even if one hasn’t been using herdr or anything like that the X would be maybe 1.1x? But really man where is it, how did the thought “this is a 100x speed up” enter your mind? How? Why?
+
+
+
+Yanıtla
+
+
+@kabadayus
+1 ay önce
+Why does this stuff always has to be vibecoded electron apps that hug so much resources, "Claude rewrite in rust using gpui pls"
+
+
+
+Yanıtla
+
+
+@SalimMalibari_Comments
+1 ay önce
+To be honest i feel im not a developer im just vibe coder ... but when i saw the failure of this industry of not knowing thier new users... i just built my own platform which uses claude code subscription not like t3 code and also genuinly much much easier to use that orca ..... also because if i need to implement any feature i can let cc inspect those and implement them easily but believe me if you made spmething yourself its much much much better workflow than any tool that built for other people ...
+
+1
+
+
+Yanıtla
+
+
+@AmasarYT
+1 ay önce
+Not really usable on Windows + WSL. Yes, 100k stars on Github, but also 4.4k open issues. Thanks, but no thanks.
+There are many multi-agent orchestration tools out there with even more features and better implementations
+
+4
+
+
+Yanıtla
+
+
+2 yanıt
+
+@Leon-r6y6y
+1 ay önce
+so its just a worse version of bb which is opensource too(i suppose the too)
+
+1
+
+
+Yanıtla
+
+
+@TheRonpe
+1 ay önce
+A lot of similarities with T3, which i've been using a lately.
+
+3
+
+
+Yanıtla
+
+
+3 yanıt
+
+@johnson_reviews
+1 ay önce
+This
+
+
+
+Yanıtla
+
+
+@notsomate
+1 ay önce
+It’s a clone of supacode 😂
+
+2
+
+
+Yanıtla
+
+
+@ajdkde
+1 ay önce
+you look like it
+
+
+
+Yanıtla
+
+
+@RezaulKarimArif
+1 ay önce
+Paseo > Orca
+
+
+
+Yanıtla
+
+
+@maxziebell4013
+1 ay önce
+Oh man, somebody needs to rewrite this in something more lean. 700 plus megabytes? That's too much.
+
+3
+
+
+Yanıtla
+
+
+3 yanıt
+
+@R__T
+1 ay önce
+A lot of open issues
+
+
+
+Yanıtla
+
+
+@mustafa-naeem-dev
+1 ay önce (düzenlendi)
+So it is just an Antigravity IDE? yeah whatever.
+
+1
+
+
+Yanıtla
+
+
+@Wubwub772
+1 ay önce
+orca/herdr feels like last gen solutions to a current gen problem 
+the ai native solution should just be something directly integrated with the issue tracker or observability suite
+
+
+
+Yanıtla
+
+
+2 yanıt
+
+@jfjfjf
+1 ay önce
+Feel like this orchestration stuffs gonna be solved soon within the harnesses themselves, cc, opencode, omp all have their own subagent and orchestration features and orca level feels a bit bloated and unnecessary
+
+
+
+Yanıtla
+
+
+@Henry-zw2ys
+1 ay önce
+Not mature enough yet for serious work. They need to resolve the OOM issues.
+
+
+
+Yanıtla
+
+
+@IterateImprovement
+1 ay önce
+this guy is such a performative clown
+
+1
+
+
+Yanıtla
+
+
+@scriptingkata6923
+1 ay önce
+>enters video
+>lightmode
+>leaves
+
+4
+
+
+Yanıtla
+
+
+@tiberiu_biking
+1 ay önce
+Bullshit content.
+
+1
+
+
+Yanıtla
+
+
+@GoodWill-s8j
+1 ay önce
+How is this better than vs code?
+
+3
+
+
+Yanıtla
+
+
+1 yanıt
+
+@harambeexpress
+1 ay önce
+Yeah T3 code has pretty much all of this plus better remote/multi computer support with even more stuff in the nightly release.
+
+2
+
+
+Yanıtla
+
+
+1 yanıt
+
+@chathulasampath3257
+1 ay önce
+Paseo looks much better
+
+
+
+Yanıtla
+
+
+2 yanıt
+
+@nothingtoseehere5760
+1 ay önce
+Why would anyone ENJOY working in a terminal???
+
+
+
+Yanıtla
+
+
+@moot6794
+1 ay önce
+This is awesome. Even the little touches like not having to use caffeinate in the terminal 🤌
+
+
+
+Yanıtla
+
+
+@adamcbrewer
+1 ay önce
+T3 nightly hands down.
+
+2
+
+
+Yanıtla
+
+
+@硖
+1 ay önce
+Orca is so bloat bro
+
+
+
+Yanıtla
+
+
+@tclark
+1 ay önce
+T3 ftw
+
+4
+
+
+Yanıtla
+
+
+@nenoroalzafen30
+1 ay önce
+You want the truth > Orca is NO IDE NOR Harness it's another layer > llama > harness (pi or else) > ORCA (useless)
+
+
+
+Yanıtla
+
+
+@Mr.BinarySniper
+1 ay önce
+Another Electron app in AI era. shame.
+
+
+
+Yanıtla
+
+
+@axer552
+1 ay önce
+yo
+
+
+
+Yanıtla
+
+
+@glowing_kitty
+1 ay önce
+Can we please stop pretending that a terminal is a great user experience design for building software? There is a difference between “I as a software developer have worked with terminals for years and therefore I like keeping it that way” and an actual good user experience design and workflow.
+
+
+
+Yanıtla
+
+
+@siriusfables
+1 ay önce
+terminals are so ugly. I hate them. Yes I am low IQ.
+
+
+
+Yanıtla
+
+
+@hackel137
+1 ay önce
+Sadly it uses Chromium for its integrated web view—totally unacceptable.  I can't support any project that contributes to Google's monopolization and ruining of the open web.
+
+
+
+Yanıtla
+
+
+@nbombergoy
+1 ay önce
+Why must you blind us?
+
+8
+
+
+Yanıtla
+
+En iyiler seçildiğinde öne çıkan yorumları görürsünüz
