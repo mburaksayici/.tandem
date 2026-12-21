@@ -163,8 +163,13 @@ function Appearance() {
         <div className="set-themes" role="radiogroup" aria-label="Theme">
           {THEMES.map((t) => (
             <button key={t.value} role="radio" aria-checked={s.theme === t.value} className="set-theme" onClick={() => update({ theme: t.value })}>
-              <span className="set-theme-preview" data-preview={t.value} aria-hidden>
+              <span className="set-theme-preview" data-style={s.style} data-theme={t.value === "light" ? "light" : "dark"} aria-hidden>
                 <span className="tp-rail" /><span className="tp-card" /><span className="tp-card tp-card-2" /><span className="tp-dock" />
+                {t.value === "system" && (
+                  <span className="tp-light-half" data-style={s.style} data-theme="light">
+                    <span className="tp-rail" /><span className="tp-card" /><span className="tp-card tp-card-2" /><span className="tp-dock" />
+                  </span>
+                )}
               </span>
               <span className="set-theme-label"><t.icon size={16} aria-hidden /> {t.label}{s.theme === t.value && <Check size={16} aria-hidden className="set-theme-check" />}</span>
             </button>

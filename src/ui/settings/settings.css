@@ -132,21 +132,17 @@
   --p-bg: #1f1f1f; --p-surface: #181818; --p-line: #333; --p-accent: #4daafc;
   background: var(--p-bg);
 }
-/* style tiles: the span carries data-style + data-theme, so the real tokens of that style apply inside it */
-.set-theme-preview[data-style] { --p-bg: var(--bg); --p-surface: var(--surface); --p-line: var(--border); --p-accent: var(--primary); }
+/* tiles carry data-style + data-theme, so the real tokens of the chosen style apply inside them */
+.set-theme-preview[data-style], .tp-light-half { --p-bg: var(--bg); --p-surface: var(--surface); --p-line: var(--border); --p-accent: var(--primary); }
 .set-styles { grid-template-columns: repeat(4, 1fr); }
-.set-theme-preview[data-preview="light"] { --p-bg: #fff; --p-surface: #f3f3f3; --p-line: #ddd; --p-accent: #005fb8; }
-.set-theme-preview[data-preview="system"] { background: linear-gradient(90deg, #1f1f1f 50%, #fff 50%); }
+/* System: the light half of the same style, clipped over the dark one */
+.tp-light-half { position: absolute; inset: 0; background: var(--p-bg); clip-path: inset(0 0 0 50%); }
 .set-theme[aria-checked="true"] .set-theme-preview { border-color: var(--accent); }
 .set-theme:hover .set-theme-preview { border-color: color-mix(in srgb, var(--accent) 50%, var(--set-line)); }
 .tp-rail { position: absolute; inset: 0 auto 0 0; width: 11%; background: var(--p-surface); border-right: 1px solid var(--p-line); }
 .tp-card { position: absolute; left: 20%; top: 18%; width: 30%; height: 26%; border-radius: 4px; background: var(--p-surface); border: 1px solid var(--p-line); }
 .tp-card-2 { left: 26%; top: 54%; width: 34%; border-top: 2px solid var(--p-accent); }
 .tp-dock { position: absolute; inset: 0 0 0 auto; width: 26%; background: var(--p-surface); border-left: 1px solid var(--p-line); }
-.set-theme-preview[data-preview="system"] .tp-rail { background: #181818; border-color: #333; }
-.set-theme-preview[data-preview="system"] .tp-card { background: #181818; border-color: #333; }
-.set-theme-preview[data-preview="system"] .tp-card-2 { background: #f3f3f3; border-color: #ddd; left: 50%; width: 28%; border-top-color: #005fb8; }
-.set-theme-preview[data-preview="system"] .tp-dock { background: #f3f3f3; border-color: #ddd; }
 .set-theme-label { display: flex; align-items: center; gap: var(--s2); font-size: 15px; font-weight: 550; }
 .set-theme-check { margin-left: auto; color: var(--accent); }
 
