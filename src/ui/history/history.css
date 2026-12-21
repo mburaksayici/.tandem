@@ -33,7 +33,7 @@
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 21px;
+  font-size: 22px;
 }
 .hsearch input::placeholder { color: var(--text-dim); }
 .hsearch-keys { display: flex; align-items: center; gap: var(--s4); font-size: 14px; white-space: nowrap; }
@@ -74,7 +74,7 @@
 }
 .hit[aria-selected="true"] { background: var(--surface); border-color: var(--border); }
 .hit-top { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
-.hit-title { min-width: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hit-title { min-width: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hit-fill { flex: 1; }
 .hit-summary, .hit-snippet { margin: var(--s1) 0 0; }
 .hit-summary {

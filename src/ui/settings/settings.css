@@ -39,7 +39,7 @@
 .set-main { overflow-y: auto; scrollbar-gutter: stable; }
 .set-col { max-width: 800px; margin: 0 auto; padding: var(--s7) var(--s6) var(--s8); }
 .set-head { margin-bottom: var(--s6); }
-.set-head h2 { margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
+.set-head h2 { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
 .set-head p { margin: var(--s2) 0 0; font-size: 16px; color: var(--text-dim); max-width: 62ch; }
 
 /* a section: small heading above one card of rows */

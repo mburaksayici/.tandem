@@ -16,7 +16,7 @@
 .app-shot-none { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); font-size: 16px; }
 .app-info { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4) var(--s5) var(--s4); }
 .app-top { display: flex; align-items: center; gap: var(--s3); min-width: 0; font-size: 15px; }
-.app-top h2 { margin: 0; min-width: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-top h2 { margin: 0; min-width: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-run {
   display: block;
   padding: var(--s2) var(--s3);
@@ -51,7 +51,7 @@
   box-shadow: -16px 0 48px rgb(0 0 0 / 0.25);
 }
 .app-logs header { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s3) var(--s3) var(--s5); border-bottom: 1px solid var(--border); }
-.app-logs h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.app-logs h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .app-logs pre { flex: 1; min-height: 0; margin: 0; padding: var(--s4) var(--s5); overflow: auto; background: var(--bg); font-family: var(--mono); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-logs .form-error { margin: var(--s3) var(--s5); }
 

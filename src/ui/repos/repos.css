@@ -4,7 +4,7 @@
 .gh, .plg, .apps { height: 100%; display: flex; flex-direction: column; --pcol: 1560px; --mono: "JetBrains Mono Variable", ui-monospace, monospace; }
 .page-head { padding: var(--s5) var(--s6); border-bottom: 1px solid var(--border); background: var(--surface); }
 .page-head-in { max-width: var(--pcol); margin: 0 auto; display: flex; align-items: center; gap: var(--s4); }
-.page-head h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
+.page-head h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
 .page-sub { margin: var(--s1) 0 0; font-size: 16px; color: var(--text-dim); }
 .page-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s5) var(--s6) var(--s8); scrollbar-gutter: stable; }
 .page-body > * { max-width: var(--pcol); margin-left: auto; margin-right: auto; }
@@ -45,7 +45,7 @@
 }
 .gh-token-icon { flex: none; margin-top: 4px; color: var(--accent); }
 .gh-token-body { flex: 1; display: flex; flex-direction: column; gap: var(--s3); }
-.gh-token h2 { margin: 0; font-size: 21px; font-weight: 600; }
+.gh-token h2 { margin: 0; font-size: 22px; font-weight: 600; }
 .gh-token-body > p:not(.form-error) { margin: 0; max-width: 760px; font-size: 16px; color: var(--text-dim); }
 .gh-token p strong { color: var(--text); font-weight: 550; }
 .gh-token-row { display: flex; gap: var(--s3); max-width: 640px; }
