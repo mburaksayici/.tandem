@@ -161,3 +161,6 @@ select {
   background-repeat: no-repeat !important;
 }
 select:disabled { cursor: default; opacity: 0.6; }
+
+/* press feedback: the control answers the click before the result arrives */
+:is(.btn-primary, .btn-ghost, .btn-danger, .expand-btn, .icon-btn, .composer-send):active:not(:disabled) { transform: scale(0.97); }

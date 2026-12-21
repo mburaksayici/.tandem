@@ -41,7 +41,7 @@ export default function TasksPage() {
         <div className="page-head-in">
           <div>
             <h1>Tasks</h1>
-            <p className="page-sub">{accounts ? `${shown.length} of ${tasks.length} assigned to you` : "Loading…"}{newest > 0 && ` · checked ${ago(newest)} ago`}</p>
+            <p className="page-sub">{!accounts ? "Loading…" : accounts.length === 0 ? "Tasks assigned to you in Jira, Trello, Asana and others" : `${shown.length} of ${tasks.length} assigned to you`}{newest > 0 && ` · checked ${ago(newest)} ago`}</p>
           </div>
           <span className="fill" />
           <label className="tk-search"><Search size={16} aria-hidden /><input value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} placeholder="Search tasks" aria-label="Search tasks" /></label>
