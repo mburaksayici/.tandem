@@ -132,6 +132,9 @@
   --p-bg: #1f1f1f; --p-surface: #181818; --p-line: #333; --p-accent: #4daafc;
   background: var(--p-bg);
 }
+/* style tiles: the span carries data-style + data-theme, so the real tokens of that style apply inside it */
+.set-theme-preview[data-style] { --p-bg: var(--bg); --p-surface: var(--surface); --p-line: var(--border); --p-accent: var(--primary); }
+.set-styles { grid-template-columns: repeat(4, 1fr); }
 .set-theme-preview[data-preview="light"] { --p-bg: #fff; --p-surface: #f3f3f3; --p-line: #ddd; --p-accent: #005fb8; }
 .set-theme-preview[data-preview="system"] { background: linear-gradient(90deg, #1f1f1f 50%, #fff 50%); }
 .set-theme[aria-checked="true"] .set-theme-preview { border-color: var(--accent); }

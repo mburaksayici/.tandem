@@ -33,28 +33,41 @@ export function transcriptFrom(frames: string[]): string {
   return said.join(" ").trim();
 }
 
-/** `pcm`: 16 kHz mono 16-bit little-endian. */
-export async function transcribeWithClaude(pcm: Uint8Array, language: string): Promise<string> {
+export interface ClaudeStream {
+  send(pcm: Uint8Array<ArrayBuffer>): void; // 16 kHz mono 16-bit little-endian
+  finish(): void; // no more audio: the stream ends once the last words are in
+  close(): void;
+}
+
+/** A live transcription: `onText` gets everything said so far each time it changes; `onEnd` fires once, with the error if there was one. */
+export async function claudeStream(language: string, onText: (text: string) => void, onEnd: (error?: Error) => void): Promise<ClaudeStream> {
   const token = await claudeToken();
   if (!token) throw new Error("no Claude Code login (or it has expired: run claude once)");
   const q = new URLSearchParams({ encoding: "linear16", sample_rate: "16000", channels: "1", endpointing_ms: "300", utterance_end_ms: "1000", language, use_conversation_engine: "true" });
   const ws = new WebSocket(`${URL_}?${q}`, { headers: { Authorization: `Bearer ${token}`, "User-Agent": "AIDE", "x-app": "cli" } } as unknown as string[]);
   const frames: string[] = [];
-  return new Promise<string>((ok, fail) => {
-    const timer = setTimeout(() => { ws.close(); fail(new Error("speech recognition timed out")); }, 20_000);
-    const done = () => { clearTimeout(timer); ok(transcriptFrom(frames)); };
-    ws.onopen = () => {
-      ws.send('{"type":"KeepAlive"}');
-      for (let i = 0; i < pcm.length; i += CHUNK) ws.send(pcm.slice(i, i + CHUNK));
-      ws.send('{"type":"CloseStream"}');
-    };
-    ws.onmessage = (e) => {
-      frames.push(String(e.data));
-      const m = (() => { try { return JSON.parse(String(e.data)); } catch { return {}; } })();
-      if (m.type === "TranscriptError" || m.type === "error") { clearTimeout(timer); ws.close(); fail(new Error(m.description ?? m.message ?? "speech recognition failed")); }
-      else if (m.type === "TranscriptEndpoint" && ws.bufferedAmount === 0) setTimeout(() => ws.close(), 300); // CloseStream sent: the last endpoint ends it
-    };
-    ws.onerror = () => { clearTimeout(timer); fail(new Error("could not reach Claude's speech recognition")); };
-    ws.onclose = done;
-  });
+  const queue: Uint8Array<ArrayBuffer>[] = [];
+  let finishing = false, ended = false, idle: ReturnType<typeof setTimeout> | undefined;
+  const end = (error?: Error) => { if (ended) return; ended = true; clearTimeout(idle); onEnd(error); };
+  const closeSoon = (ms: number) => { clearTimeout(idle); idle = setTimeout(() => ws.close(), ms); };
+  ws.onopen = () => { ws.send('{"type":"KeepAlive"}'); for (const c of queue.splice(0)) ws.send(c); if (finishing) ws.send('{"type":"CloseStream"}'); };
+  ws.onmessage = (e) => {
+    const frame = String(e.data);
+    const m = (() => { try { return JSON.parse(frame); } catch { return {}; } })();
+    if (m.type === "TranscriptError" || m.type === "error") { end(new Error(m.description ?? m.message ?? "speech recognition failed")); return ws.close(); }
+    frames.push(frame);
+    onText(transcriptFrom(frames));
+    if (finishing) closeSoon(m.type === "TranscriptEndpoint" ? 300 : 1500); // CloseStream sent: the last endpoint, or a quiet 1.5 s, ends it
+  };
+  ws.onerror = () => end(new Error("could not reach Claude's speech recognition"));
+  ws.onclose = () => end();
+  return {
+    send(pcm) { if (ws.readyState === WebSocket.OPEN) ws.send(pcm); else queue.push(pcm); },
+    finish() {
+      finishing = true;
+      if (ws.readyState === WebSocket.OPEN) ws.send('{"type":"CloseStream"}');
+      closeSoon(4000);
+    },
+    close() { end(); ws.close(); },
+  };
 }

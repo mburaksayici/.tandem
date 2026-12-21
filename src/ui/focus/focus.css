@@ -1,0 +1,28 @@
+.focus { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+
+.focus-bar { display: flex; align-items: center; gap: var(--s3); min-height: 56px; padding: 0 var(--s4); border-bottom: 1px solid var(--border); background: var(--surface); }
+.focus-bar h1 { margin: 0 var(--s2) 0 0; font-size: 20px; font-weight: 600; }
+.focus-scope { height: 38px; padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); color: var(--text); font-size: 15px; }
+.focus-seg { display: flex; border: 1px solid var(--border); border-radius: var(--r2); overflow: hidden; }
+.focus-seg button { height: 38px; min-width: 38px; border: 0; background: none; color: var(--text-dim); font-size: 15px; }
+.focus-seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+
+/* panes touch: one hairline between them, no gaps */
+.focus-panes { flex: 1; min-height: 0; display: grid; gap: 0; }
+.fp { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+.fp + .fp { border-left: 1px solid var(--border); }
+.fp > .chat { flex: 1; min-height: 0; height: auto; }
+.fp-head { display: flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 0 var(--s1) 0 var(--s3); border-bottom: 1px solid var(--border); background: var(--surface); }
+.fp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-head .state { flex: none; }
+.fp-panel { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-dim); }
+
+/* something happened here: the edges pulse until the pane is clicked */
+.fp[data-alert]::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 2px solid var(--glow); animation: fp-glow 1.4s ease-in-out infinite; }
+.fp[data-alert="needs-you"] { --glow: var(--warn); }
+.fp[data-alert="done"] { --glow: var(--ok); }
+@keyframes fp-glow {
+  0%, 100% { opacity: 1; box-shadow: inset 0 0 18px color-mix(in srgb, var(--glow) 40%, transparent); }
+  50% { opacity: 0.35; box-shadow: inset 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .fp[data-alert]::after { animation: none; } }

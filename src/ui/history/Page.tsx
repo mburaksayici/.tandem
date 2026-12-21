@@ -74,6 +74,11 @@ export default function HistoryPage() {
   useEffect(() => setSel(0), [hits]);
   useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel]); // newer Chrome returns a Promise here
   useEffect(() => { if (!reading) input.current?.focus(); }, [reading]);
+  useEffect(() => { // ⌘F / Ctrl+F jumps to the search box
+    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") { e.preventDefault(); input.current?.focus(); input.current?.select(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const restore = async (hit: HistoryHit) => {
     setBusy(true);

@@ -15,3 +15,9 @@ test("no conversation, or another section, is no route", () => {
   expect(parseDiffHash("#/canvas/c-1/2")).toBeNull();
   expect(parseDiffHash("")).toBeNull();
 });
+
+test("head and main are the uncommitted and branch comparisons", () => {
+  expect(parseDiffHash("#/diff/c1/head")).toEqual({ convId: "c1", turn: 0 });
+  expect(parseDiffHash("#/diff/c1/main")).toEqual({ convId: "c1", turn: -1 });
+  expect(parseDiffHash("#/diff/c1/0")).toEqual({ convId: "c1", turn: null });
+});

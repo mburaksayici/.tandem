@@ -34,4 +34,7 @@ export function dueLabel(due: number, now = Date.now()): { text: string; overdue
 }
 
 /** The prompt that hands a task to the agent. */
-export const taskPrompt = (t: Task) => `Work on this task from ${t.kind}:\n\n${t.key}: ${t.title}\nStatus: ${t.status}${t.project ? `\nProject: ${t.project}` : ""}\n${t.url}`;
+export const taskPrompt = (t: Task) => {
+  const fields: [string, string | null][] = [["Status", t.status], ["Project", t.project], ["Priority", t.priority], ["Assignee", t.assignee], ["Due", t.due ? dueLabel(t.due).text : null]];
+  return `Work on this task from ${t.kind}:\n\n${t.key}: ${t.title}\n${fields.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n")}\n${t.url}`;
+};

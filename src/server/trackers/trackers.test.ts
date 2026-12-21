@@ -132,3 +132,36 @@ test("smartsheet: nothing watched is a readable error; scope ids can't inject in
   await createSmartsheet(fn).mine("smartsheet.com", { token: "t" }, ["sheet:5", "sheet:../../users/me", "evil:5"]);
   expect(calls.map((c) => c.url).filter((u) => u.includes("/sheets/"))).toHaveLength(1);
 });
+
+test("create: each tracker posts to its own API, assigned to the token's owner", async () => {
+  const body = (c: { init: RequestInit }) => JSON.parse(String(c.init.body));
+  const post = (calls: { url: string; init: RequestInit }[]) => calls.find((c) => c.init.method === "POST")!;
+
+  let r = fake([["/user", { user: { id: 7 } }], ["/list/L1/task", { url: "https://app.clickup.com/t/x" }]]);
+  expect(await createClickUp(r.fn).create("clickup.com", { token: "pk" }, { title: "T", destination: "L1" })).toEqual({ url: "https://app.clickup.com/t/x" });
+  expect(body(post(r.calls))).toMatchObject({ name: "T", assignees: [7] });
+
+  r = fake([["/tasks", { data: { permalink_url: "https://app.asana.com/0/1/2" } }]]);
+  await createAsana(r.fn).create("app.asana.com", { token: "t" }, { title: "T", notes: "n", destination: "P1" });
+  expect(body(post(r.calls))).toEqual({ data: { name: "T", notes: "n", projects: ["P1"], assignee: "me" } });
+
+  r = fake([["/users/current.json", { user: { id: 3, login: "d" } }], ["/issues.json", { issue: { id: 42 } }]]);
+  expect(await createRedmine(r.fn).create("redmine.example.com", { token: "k" }, { title: "T", destination: "5" })).toEqual({ url: "https://redmine.example.com/issues/42" });
+  expect(body(post(r.calls)).issue).toMatchObject({ project_id: "5", subject: "T", assigned_to_id: 3 });
+
+  r = fake([["/members/me", { id: "m1" }], ["/cards", { shortUrl: "https://trello.com/c/a" }]]);
+  await createTrello(r.fn).create("trello.com", { token: "t", username: "key" }, { title: "T", destination: "list1" });
+  expect(body(post(r.calls))).toMatchObject({ idList: "list1", name: "T", idMembers: ["m1"] });
+
+  r = fake([["/myself", { accountId: "acc" }], ["/rest/api/3/issue", { key: "ABC-1" }]]);
+  expect(await createJira(r.fn).create("acme.atlassian.net", { token: "t", username: "me@acme.com" }, { title: "T", destination: "ABC" })).toEqual({ url: "https://acme.atlassian.net/browse/ABC-1" });
+  expect(body(post(r.calls)).fields).toMatchObject({ project: { key: "ABC" }, summary: "T", assignee: { accountId: "acc" } });
+
+  r = fake([["/sheets/9/rows", {}], ["/sheets/9", { permalink: "https://app.smartsheet.com/sheets/x", columns: [{ id: 1, primary: true }, { id: 2, type: "CONTACT_LIST" }] }], ["/users/me", { email: "d@x.com" }]]);
+  await createSmartsheet(r.fn).create("smartsheet.com", { token: "t" }, { title: "T", destination: "9" });
+  expect(body(post(r.calls)).cells).toEqual([{ columnId: 1, value: "T" }, { columnId: 2, value: "d@x.com" }]);
+
+  // monday answers every query on one URL: the body tells them apart
+  r = fake([["monday.com", (init: RequestInit) => ({ data: String(init.body).includes("boards(") ? { boards: [{ id: "b1", name: "B", columns: [{ id: "p", type: "people" }] }] } : { me: { id: "5" } } })]]);
+  await expect(createMonday(r.fn).create("monday.com", { token: "t" }, { title: "T", destination: "nope" })).rejects.toThrow("not one of your recent boards");
+});

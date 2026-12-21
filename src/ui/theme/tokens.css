@@ -1,5 +1,7 @@
-/* AIDE design tokens. Components use only these (ui-craft skill). Dark by default. */
-:root {
+/* AIDE design tokens. Components use only these (ui-craft skill). Dark by default.
+   A style (Settings → Appearance) is a token set: html[data-style] picks it, html[data-theme] its light half.
+   Order matters: classic dark, classic light, then each style's dark and (more specific) light set. */
+:root, [data-style="classic"] {
   --bg: #1f1f1f;
   --surface: #181818;
   --surface-2: #2a2a2a;
@@ -7,6 +9,9 @@
   --text: #d4d4d4;
   --text-dim: #9d9d9d;
   --accent: #4daafc;
+  --accent-fg: #1f1f1f; /* text on an accent fill */
+  --primary: #4daafc; /* the one filled button per screen */
+  --primary-fg: #1f1f1f;
   --ok: #3fb950;
   --warn: #d9a520;
   --err: #f85149;
@@ -37,11 +42,59 @@
   --text: #3b3b3b;
   --text-dim: #616161;
   --accent: #005fb8;
+  --accent-fg: #fff;
+  --primary: #005fb8;
+  --primary-fg: #fff;
   --ok: #1a7f37;
   --warn: #8a6100;
   --err: #cf222e;
 
   color-scheme: light;
+}
+
+/* Graphite: cool near-black, hairline borders, neutral primary, indigo accent */
+[data-style="graphite"] {
+  --bg: #0e0f12; --surface: #15171b; --surface-2: #1c1f25; --border: #262a31;
+  --text: #e8eaee; --text-dim: #8f95a0; --accent: #8b93ff; --accent-fg: #0e0f12;
+  --primary: #e8eaee; --primary-fg: #0e0f12;
+  --ok: #4cc38a; --warn: #e5a23b; --err: #ef6461;
+  --r1: 6px; --r2: 8px; --r3: 12px;
+}
+[data-style="graphite"][data-theme="light"] {
+  --bg: #f7f7f8; --surface: #ffffff; --surface-2: #f0f1f3; --border: #e1e3e8;
+  --text: #1b1d22; --text-dim: #5f6570; --accent: #5b5fe0; --accent-fg: #fff;
+  --primary: #1b1d22; --primary-fg: #fff;
+  --ok: #1f8a5b; --warn: #a86400; --err: #cf3b37;
+}
+
+/* Studio: warm neutrals, clay accent, rounder */
+[data-style="studio"] {
+  --bg: #1a1917; --surface: #21201d; --surface-2: #2a2925; --border: #36342f;
+  --text: #ede9e2; --text-dim: #a39e94; --accent: #d97757; --accent-fg: #1a1917;
+  --primary: #d97757; --primary-fg: #1a1917;
+  --ok: #8fbf7a; --warn: #e0b04a; --err: #e2725b;
+  --r1: 8px; --r2: 12px; --r3: 16px;
+}
+[data-style="studio"][data-theme="light"] {
+  --bg: #f5f2ec; --surface: #fbf9f5; --surface-2: #efebe3; --border: #e0dbd0;
+  --text: #2a2723; --text-dim: #6e685e; --accent: #c25e3e; --accent-fg: #fff;
+  --primary: #c25e3e; --primary-fg: #fff;
+  --ok: #4f7f3c; --warn: #9a6a00; --err: #b8452f;
+}
+
+/* Console: near-black, crisp lines, teal accent, tight radii */
+[data-style="console"] {
+  --bg: #0a0a0b; --surface: #111113; --surface-2: #18181b; --border: #26262b;
+  --text: #dcdce0; --text-dim: #8a8a94; --accent: #4fd1c5; --accent-fg: #0a0a0b;
+  --primary: #4fd1c5; --primary-fg: #0a0a0b;
+  --ok: #4ade80; --warn: #fbbf24; --err: #f87171;
+  --r1: 2px; --r2: 4px; --r3: 6px;
+}
+[data-style="console"][data-theme="light"] {
+  --bg: #fafafa; --surface: #ffffff; --surface-2: #f2f2f3; --border: #dcdce1;
+  --text: #17171a; --text-dim: #63636d; --accent: #0f8f84; --accent-fg: #fff;
+  --primary: #17171a; --primary-fg: #fff;
+  --ok: #15803d; --warn: #a16207; --err: #c2410c;
 }
 
 html, body, #root {

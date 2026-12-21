@@ -22,7 +22,7 @@ export function useConversations(panelId: string | undefined) {
         const c = e.conversation;
         setConvs((prev) => (c.status === "closed" ? prev.filter((p) => p.id !== c.id) : prev.some((p) => p.id === c.id) ? prev.map((p) => (p.id === c.id ? c : p)) : [...prev, c]));
       }
-      if (e.type === "state.changed") setConvs((prev) => prev.map((c) => (c.id === e.convId ? { ...c, state: e.to } : c)));
+      if (e.type === "state.changed") setConvs((prev) => prev.map((c) => (c.id === e.convId ? { ...c, state: e.to, updatedAt: Date.now() } : c)));
     });
     return () => { stale = true; unsubscribe(); };
   }, [panelId]);

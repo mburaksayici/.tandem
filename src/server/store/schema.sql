@@ -18,8 +18,14 @@ CREATE TABLE IF NOT EXISTS tracker_accounts (
   kind TEXT NOT NULL, host TEXT NOT NULL, login TEXT, username TEXT, scope TEXT, saved_at INTEGER NOT NULL,
   PRIMARY KEY (kind, host)
 );
+-- a feature: conversations the user lassoed together on the canvas
+CREATE TABLE IF NOT EXISTS features (
+  id TEXT PRIMARY KEY, panel_id TEXT NOT NULL REFERENCES panels(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS conversations (
   id TEXT PRIMARY KEY, panel_id TEXT NOT NULL REFERENCES panels(id) ON DELETE CASCADE,
+  feature_id TEXT REFERENCES features(id) ON DELETE SET NULL,
   agent TEXT NOT NULL DEFAULT 'claude', model TEXT, permission_mode TEXT NOT NULL DEFAULT 'default', effort TEXT, thinking INTEGER NOT NULL DEFAULT 1, agent_session_id TEXT,
   title TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '',
   state TEXT NOT NULL DEFAULT 'idle', status TEXT NOT NULL DEFAULT 'open',

@@ -1,36 +1,40 @@
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useState } from "react";
+import type { Panel } from "@shared/types";
 import { StateBadge } from "../canvas/StateBadge";
 import { useConversations } from "../canvas/useConversations";
-import { ChatView } from "../chat/ChatView";
 import type { PanelsState } from "../panels/usePanels";
 
-const SHOWN = 3;
+/** One panel's running conversations, by name. Renders nothing when none run. */
+function PanelGroup(props: { panel: Panel; onOpen: (convId: string) => void }) {
+  const { convs } = useConversations(props.panel.id);
+  const running = convs.filter((c) => c.state === "running");
+  if (running.length === 0) return null;
+  return (
+    <section className="live-group">
+      <h3>{props.panel.name}</h3>
+      {running.map((c) => (
+        <button key={c.id} className="live-row" title={c.title} onClick={() => props.onOpen(c.id)}>
+          <StateBadge state={c.state} /><span>{c.title || "New conversation"}</span>
+        </button>
+      ))}
+    </section>
+  );
+}
 
-/** Right-hand column: the latest open conversations stacked live, so you watch them without switching pages. */
+/** Right-hand column: conversations that are running right now, grouped by panel. */
 export function LiveDock(props: { panels: PanelsState; open: boolean; onToggle: () => void }) {
-  const { convs } = useConversations(props.panels.active?.id);
-  const [focus, setFocus] = useState<string | null>(null);
-  const latest = [...convs].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, SHOWN);
-
   if (!props.open) return (
     <aside className="live-dock" data-collapsed>
-      <button className="icon-btn" aria-label="Show live conversations" title="Show live conversations" onClick={props.onToggle}><PanelRightOpen size={18} /></button>
+      <button className="icon-btn" aria-label="Show running conversations" title="Show running conversations" onClick={props.onToggle}><PanelRightOpen size={18} /></button>
     </aside>
   );
   return (
-    <aside className="live-dock" aria-label="Active conversations">
+    <aside className="live-dock" aria-label="Running conversations">
       <header className="live-head">
-        <b>Active conversations</b>
-        <button className="icon-btn" aria-label="Hide live conversations" title="Hide" onClick={props.onToggle}><PanelRightClose size={18} /></button>
+        <b>Running</b>
+        <button className="icon-btn" aria-label="Hide running conversations" title="Hide" onClick={props.onToggle}><PanelRightClose size={18} /></button>
       </header>
-      {latest.length === 0 && <p className="live-none">No open conversations.</p>}
-      {latest.map((c) => (
-        <section key={c.id} className="live-item" data-focus={focus === c.id || undefined} onClick={() => setFocus(c.id)}>
-          <header><StateBadge state={c.state} /><span title={c.title}>{c.title || "New conversation"}</span></header>
-          <ChatView conv={c} folders={props.panels.folders} compact />
-        </section>
-      ))}
+      {props.panels.panels.map((p) => <PanelGroup key={p.id} panel={p} onOpen={(id) => { props.panels.select(p.id); location.hash = `#/canvas/${id}`; }} />)}
     </aside>
   );
 }

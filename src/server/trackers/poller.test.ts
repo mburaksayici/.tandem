@@ -20,7 +20,7 @@ function setup(answers: Partial<Record<TrackerKind, (string[] | string)[]>>) {
   const trackers = Object.fromEntries(["jira", "monday", "trello", "smartsheet", "asana", "clickup", "redmine"].map((kind) => {
     let i = 0;
     const t: Tracker = {
-      kind: kind as TrackerKind, label: kind, defaultHost: null, verify: async () => "me",
+      kind: kind as TrackerKind, label: kind, defaultHost: null, verify: async () => "me", destinations: async () => [], create: async () => ({ url: "" }),
       async mine() {
         calls.push(kind);
         const list = answers[kind as TrackerKind] ?? [[]];

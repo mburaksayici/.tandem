@@ -55,6 +55,21 @@ export const createSmartsheet = (fetchFn: typeof fetch = fetch): Tracker => {
         ...((sheets.data ?? []) as { id: number; name: string }[]).map((s) => ({ id: `sheet:${s.id}`, name: s.name })),
       ];
     },
+    async destinations(_host, cred) {
+      const sheets = await get("/sheets?pageSize=200", cred.token);
+      return ((sheets.data ?? []) as { id: number; name: string }[]).map((s) => ({ id: String(s.id), name: s.name }));
+    },
+    async create(_host, cred, { title, notes, destination }) {
+      if (!/^\d+$/.test(destination)) throw new Error("Smartsheet: pick a sheet");
+      const [me, sheet] = await Promise.all([get("/users/me", cred.token), get(`/sheets/${destination}?pageSize=1`, cred.token) as Promise<Doc>]);
+      const cols = sheet.columns ?? [];
+      const primary = cols.find((c) => c.primary) ?? cols[0];
+      const contact = cols.find((c) => c.type === "CONTACT_LIST");
+      const cells = [{ columnId: primary?.id, value: title }, ...(contact ? [{ columnId: contact.id, value: me.email }] : [])];
+      await httpJson(fetchFn, "Smartsheet", `${API}/sheets/${destination}/rows`, { method: "POST", headers: { Authorization: `Bearer ${cred.token}` },
+        json: { toBottom: true, cells, ...(notes && { comment: { text: notes } }) } });
+      return { url: safeUrl(sheet.permalink) };
+    },
     async mine(host, cred, scope) {
       if (!scope?.length) throw new Error("Choose which sheets or reports to watch");
       const email = ((await get("/users/me", cred.token)).email as string | undefined) ?? null;

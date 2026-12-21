@@ -274,7 +274,7 @@
 .chat[data-compact] .chat-head .chips, .chat[data-compact] .chat-usage { display: none; }
 .expand-btn {
   display: inline-flex; align-items: center; gap: var(--s2); height: 36px; padding: 0 var(--s3);
-  border: 0; border-radius: var(--r2); background: var(--accent); color: var(--bg);
+  border: 0; border-radius: var(--r2); background: var(--primary); color: var(--primary-fg);
   font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .expand-btn:hover { filter: brightness(1.08); }
@@ -319,6 +319,19 @@
   position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; display: grid; place-items: center; padding: 0;
   border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer;
 }
+/* `models.py:71-78` pills: lines from VS Code, sent with the message */
+.composer-refs { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0; padding: var(--s1) var(--s2) 0; list-style: none; }
+.composer-refs li {
+  display: flex; align-items: center; gap: var(--s1); height: 28px; padding: 0 2px 0 var(--s2);
+  border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface-2);
+  font-family: var(--mono); font-size: 13px; color: var(--text);
+}
+.composer-refs .dim { color: var(--text-dim); }
+.composer-refs button {
+  width: 22px; height: 22px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); cursor: pointer;
+}
+.composer-refs button:hover { background: var(--border); color: var(--text); }
 .composer-bar { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
 .composer-add, .composer-split { position: relative; display: flex; align-items: center; flex: none; }
 .composer-icon {
@@ -326,8 +339,12 @@
   border: 0; border-radius: 50%; background: none; color: var(--text-dim); cursor: pointer;
 }
 .composer-icon:hover, .composer-icon[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
-.composer-mic[aria-pressed="true"] { color: var(--err); animation: mic-pulse 1.2s ease-in-out infinite; }
-@keyframes mic-pulse { 50% { opacity: 0.45; } }
+.composer-mic { position: relative; }
+.composer-mic[aria-pressed="true"] { color: var(--accent); }
+.composer-mic[aria-pressed="true"]::after { /* a blue arc running round the button while it listens */
+  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent;
+  border-top-color: var(--accent); border-right-color: var(--accent); animation: spin 800ms linear infinite;
+}
 .conv-settings { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
 .conv-settings select {
   height: 30px; flex: none; padding: 0 var(--s2);

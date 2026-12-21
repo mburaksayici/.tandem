@@ -1,5 +1,5 @@
 // Pure helpers for the VS Code bridge: diff URIs, the panel's workspace file, and which window gets a command.
-import { basename, isAbsolute, join } from "node:path";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ChangedFile, Folder, Id, TurnDiff } from "@shared/types";
 
@@ -11,27 +11,61 @@ export const isSafeRelPath = (p: string) =>
 export const snapUri = (folderId: Id, sha: string, path: string) =>
   `aide-snap:/${folderId}/${sha}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
-export interface DiffTarget { left: string; right: string; title: string }
+export interface DiffTarget { left: string; right: string; title: string; resource: string; deleted: boolean }
 
-/** Left = the file before the turn (its old path for renames), right = the file now on disk (or after the turn, if deleted). */
+/** Left = the file before the turn (its old path for renames), right = the file now on disk (or after the turn, if deleted).
+ *  `resource` is always the on-disk path: VS Code's list labels and icons come from it. */
 export function diffTarget(diff: TurnDiff, folder: Pick<Folder, "id" | "path" | "name">, file: ChangedFile, multiFolder: boolean): DiffTarget {
   const before = diff.before[folder.id], after = diff.after[folder.id];
-  if (!before || !after) throw new Error(`turn ${diff.turn} has no snapshot of folder ${folder.name}`);
+  if (!before || !after) throw new Error(`this diff has no snapshot of folder ${folder.name}`);
   for (const p of [file.path, file.oldPath].filter((p): p is string => p !== undefined)) {
     if (!isSafeRelPath(p)) throw new Error(`unsafe path: ${p}`);
   }
   const left = snapUri(folder.id, before, file.oldPath ?? file.path);
-  const right = file.status === "D" ? snapUri(folder.id, after, file.path) : pathToFileURL(join(folder.path, file.path)).href;
+  const resource = pathToFileURL(join(folder.path, file.path)).href;
+  const deleted = file.status === "D";
+  const right = deleted ? snapUri(folder.id, after, file.path) : resource;
   const name = multiFolder ? `${folder.name}/${file.path}` : file.path;
-  return { left, right, title: `${name} (turn ${diff.turn})` };
+  return { left, right, resource, deleted, title: `${name} (${diff.label ? `vs ${diff.label}` : `turn ${diff.turn}`})` };
+}
+
+/** AIDE's design tokens the UI sends, painted onto VS Code's surfaces so the workbench reads as part of AIDE. */
+export const TOKENS = ["bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg"] as const;
+export type Tokens = Partial<Record<(typeof TOKENS)[number], string>>;
+
+/** Only `#rgb`..`#rrggbbaa` survive: the values land in a settings file VS Code trusts. */
+export function parseTokens(json: string | null): Tokens {
+  let raw: unknown;
+  try { raw = JSON.parse(json ?? "{}"); } catch { return {}; }
+  if (!raw || typeof raw !== "object") return {};
+  const r = raw as Record<string, unknown>;
+  return Object.fromEntries(TOKENS.flatMap((k) => (typeof r[k] === "string" && /^#[0-9a-f]{3,8}$/i.test(r[k]) ? [[k, r[k]]] : [])));
+}
+
+export function colorCustomizations(t: Tokens) {
+  const paint: Record<string, string | undefined> = {};
+  const set = (value: string | undefined, keys: string[]) => { for (const k of keys) paint[k] = value; };
+  set(t.bg, ["editor.background", "editorGutter.background", "tab.activeBackground", "breadcrumb.background", "panel.background", "terminal.background"]);
+  set(t.surface, ["sideBar.background", "sideBarSectionHeader.background", "activityBar.background", "titleBar.activeBackground", "titleBar.inactiveBackground",
+    "statusBar.background", "statusBar.noFolderBackground", "editorGroupHeader.tabsBackground", "tab.inactiveBackground", "menu.background", "quickInput.background"]);
+  set(t["surface-2"], ["list.hoverBackground", "list.inactiveSelectionBackground", "input.background", "dropdown.background", "editorWidget.background"]);
+  set(t.border, ["sideBar.border", "activityBar.border", "titleBar.border", "statusBar.border", "panel.border", "editorGroup.border",
+    "editorGroupHeader.tabsBorder", "tab.border", "sideBarSectionHeader.border", "input.border", "dropdown.border", "widget.border"]);
+  set(t.text, ["foreground", "editor.foreground", "sideBar.foreground", "tab.activeForeground", "titleBar.activeForeground", "statusBar.foreground"]);
+  set(t["text-dim"], ["descriptionForeground", "tab.inactiveForeground", "titleBar.inactiveForeground", "activityBar.inactiveForeground"]);
+  set(t.accent, ["focusBorder", "button.background", "activityBarBadge.background", "activityBar.activeBorder", "tab.activeBorderTop", "progressBar.background", "badge.background"]);
+  set(t["accent-fg"], ["button.foreground", "activityBarBadge.foreground", "badge.foreground"]);
+  return Object.fromEntries(Object.entries(paint).filter(([, v]) => v));
 }
 
 /** A `.code-workspace` for a panel. Settings trim VS Code's chrome so the code gets the room. */
-export function workspaceJson(folders: Pick<Folder, "path" | "name">[], theme: "dark" | "light") {
+export function workspaceJson(folders: Pick<Folder, "path" | "name">[], theme: "dark" | "light", tokens: Tokens = {}) {
   return {
     folders: folders.map((f) => ({ path: f.path, name: f.name })),
     settings: {
       "workbench.colorTheme": theme === "light" ? "Light Modern" : "Dark Modern", // AIDE's theme (VSCodium theme ids)
+      "workbench.colorCustomizations": colorCustomizations(tokens), // ...in AIDE's colours, whatever style is picked
+      "workbench.layoutControl.enabled": false,
       "window.commandCenter": false,
       "window.title": "${activeEditorMedium}", // the default shows the workspace file name, a panel uuid
       "editor.fontSize": 15,
@@ -53,4 +87,22 @@ export function panelOfWorkspace(dir: string, workspace: unknown): Id | null {
   if (typeof workspace !== "string") return null;
   const m = /^([\w-]+)\.code-workspace$/.exec(basename(workspace));
   return m && workspacePath(dir, m[1]!) === workspace ? m[1]! : null;
+}
+
+/** `git rev-parse --abbrev-ref HEAD --git-dir --git-common-dir --show-toplevel` run in `dir` -> how a reference names its checkout:
+ *  a linked worktree by its name, anything else by its branch. */
+export function gitWhere(out: string, dir: string): string | null {
+  const [branch, gitDir, commonDir, top] = out.trim().split("\n");
+  if (!branch || !gitDir || !commonDir || !top) return null;
+  if (resolve(dir, gitDir) !== resolve(dir, commonDir)) return `worktree ${basename(top)}`;
+  return branch === "HEAD" ? null : `branch ${branch}`; // HEAD: detached, no name to give
+}
+
+/** The panel folder a file sits in and its path there; null if it is in none of them. */
+export function inFolder(folders: Pick<Folder, "path">[], file: string) {
+  for (const f of folders) {
+    const rel = relative(f.path, file);
+    if (isSafeRelPath(rel)) return { folder: f, rel };
+  }
+  return null;
 }

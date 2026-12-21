@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { ServerEvent } from "@shared/api";
 import type { ServerCtx } from "../ctx";
 import { openDb } from "../store/db";
-import { diffSnapshots, readSnapshotFile, recordTurnDiff, snapshots, takeSnapshot } from "./index";
+import { compareToRepo, diffSnapshots, readSnapshotFile, recordTurnDiff, snapshots, takeSnapshot } from "./index";
 
 const tmps: string[] = [];
 afterEach(() => { for (const d of tmps.splice(0)) rmSync(d, { recursive: true, force: true }); });
@@ -118,4 +118,28 @@ test("recordTurnDiff stores, emits and serves the turn's diff", async () => {
   expect(events).toEqual([{ type: "turn.diff", diff }]);
   const handler = snapshots(ctx)[0]!.handler;
   expect(await handler({ params: { id: "c" }, body: undefined as never, url: new URL("http://x") })).toEqual([diff]);
+});
+
+test("compareToRepo: vs last commit and vs the branch it forked from", async () => {
+  const { ctx, folder, write, dir } = setup();
+  const g = (...a: string[]) => sh(dir, "-c", "user.name=t", "-c", "user.email=t@t", ...a);
+  g("init", "-q", "-b", "main");
+  write("a.txt", "one\n"); g("add", "."); g("commit", "-qm", "base");
+  g("checkout", "-qb", "feature");
+  write("b.txt", "two\n"); g("add", "."); g("commit", "-qm", "feat");
+  write("a.txt", "one\nedit\n"); // uncommitted
+
+  const head = await compareToRepo(ctx, folder, "head");
+  expect(head!.files.map((f) => `${f.status}:${f.path}`)).toEqual(["M:a.txt"]);
+  const main = await compareToRepo(ctx, folder, "main");
+  expect(main!.label).toBe("main");
+  expect(main!.files.map((f) => `${f.status}:${f.path}`).sort()).toEqual(["A:b.txt", "M:a.txt"]);
+  expect(await readSnapshotFile(ctx, "f1", main!.base, "a.txt").then((b) => new TextDecoder().decode(b!))).toBe("one\n");
+});
+
+test("compareToRepo: null without a repo or a main branch", async () => {
+  const { ctx, folder, write } = setup();
+  write("a.txt", "x");
+  expect(await compareToRepo(ctx, folder, "head")).toBeNull();
+  expect(await compareToRepo(ctx, folder, "main")).toBeNull();
 });

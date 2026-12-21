@@ -54,7 +54,10 @@
 .tk-dialog p { margin: 0; }
 .tk-dialog label { display: flex; flex-direction: column; gap: var(--s1); font-size: 14px; color: var(--text-dim); }
 .tk-dialog input[type="text"], .tk-dialog input:not([type]), .tk-dialog input[type="password"] { height: 44px; padding: 0 var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); color: var(--text); font-size: 16px; }
-.tk-dialog input:focus { outline: 0; border-color: var(--accent); }
+.tk-dialog select, .tk-dialog textarea { padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+.tk-dialog select { height: 44px; }
+.tk-dialog textarea { resize: vertical; }
+.tk-dialog select:focus, .tk-dialog textarea:focus, .tk-dialog input:focus { outline: 0; border-color: var(--accent); }
 .tk-note { font-size: 14px; }
 .tk-dialog-actions { display: flex; justify-content: flex-end; gap: var(--s3); margin-top: var(--s3); }
 .tk-choices { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }

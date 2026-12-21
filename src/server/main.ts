@@ -3,10 +3,11 @@
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { Server } from "bun";
+import type { Server, ServerWebSocket } from "bun";
 import { areas } from "./areas";
 import type { ServerCtx } from "./ctx";
-import { EVENTS_TOPIC, startServer } from "./server";
+import { EVENTS_TOPIC, startServer, type Mount } from "./server";
+import { createStt } from "./stt";
 import { openDb } from "./store/db";
 import { createVscode } from "./vscode";
 
@@ -30,5 +31,13 @@ const ctx: ServerCtx = {
   emit: (event) => server?.publish(EVENTS_TOPIC, JSON.stringify(event)),
 };
 const vscode = createVscode(ctx);
-server = startServer({ port: Number(process.env.AIDE_PORT ?? 0), token, routes: [...areas.flatMap((area) => area(ctx)), ...vscode.routes], mount: vscode.mount });
+/** Two mounts side by side: the first that answers a request owns it, and a socket goes back to the mount that upgraded it (`data.kind`). */
+const combine = (a: Mount, b: Mount): Mount => {
+  const of = (ws: ServerWebSocket<any>) => (ws.data.kind === "stt" ? b : a);
+  return {
+    fetch: async (req, server) => (await b.fetch(req, server)) ?? a.fetch(req, server),
+    websocket: { open: (ws) => of(ws).websocket.open(ws), message: (ws, m) => of(ws).websocket.message(ws, m), close: (ws) => of(ws).websocket.close(ws) },
+  };
+};
+server = startServer({ port: Number(process.env.AIDE_PORT ?? 0), token, routes: [...areas.flatMap((area) => area(ctx)), ...vscode.routes], mount: combine(vscode.mount, createStt(token)) });
 console.log(`AIDE_READY ${JSON.stringify({ port: server.port, token })}`);

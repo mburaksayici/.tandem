@@ -1,24 +1,30 @@
 import type { AgentKind, Folder, PermissionMode } from "@shared/types";
-import { ArrowUp, Check, FolderGit2, Folder as FolderIcon, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowUp, Check, FolderGit2, Folder as FolderIcon, ImagePlus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { AGENTS, agentOf, MODES } from "../chat/agents";
 import { getSettings } from "../settings/store";
-import { MicButton } from "../chat/Dictation";
+import { IMAGE_TYPES, toImages } from "../chat/ChatView";
+import { append, MicButton } from "../chat/Dictation";
+import type { Image } from "../chat/useChat";
 import "../chat/chat.css";
 
 /** Pick folders (in click order; the first is the primary cwd) and write the first prompt. */
 export function NewConversation(props: {
   initialPrompt?: string;
   folders: Folder[];
-  onCreate: (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode) => Promise<void>;
+  onCreate: (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => Promise<void>;
   onCancel: () => void;
   onConnectFolders: () => void;
 }) {
   const [picked, setPicked] = useState<string[]>(() => props.folders.map((f) => f.id));
   const [prompt, setPrompt] = useState(props.initialPrompt ?? "");
+  const [live, setLive] = useState("");
   const [agent, setAgent] = useState<AgentKind>(() => getSettings().defaultAgent);
   const [model, setModel] = useState<string | null>(() => getSettings().defaultModel);
   const [mode, setMode] = useState<PermissionMode>(() => getSettings().defaultMode);
+  const [images, setImages] = useState<(Image & { url: string })[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,14 +36,19 @@ export function NewConversation(props: {
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const all = picked.length === props.folders.length;
-  const ready = picked.length > 0 && prompt.trim().length > 0 && !busy;
+  const ready = picked.length > 0 && (prompt.trim().length > 0 || images.length > 0) && !busy;
+
+  const attach = async (files: Iterable<File>) => {
+    const added = await toImages([...files], setError); // copy now: input, paste and drop lists empty after the event
+    setImages((prev) => [...prev, ...added].slice(0, 8));
+  };
 
   const submit = async () => {
     if (!ready) return;
     setBusy(true);
     setError(null);
     try {
-      await props.onCreate(picked, prompt.trim(), agent, model, mode);
+      await props.onCreate(picked, prompt.trim(), agent, model, mode, images.map(({ mediaType, data }) => ({ mediaType, data })));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -45,7 +56,10 @@ export function NewConversation(props: {
   };
 
   return (
-    <div className="chat" aria-label="New conversation">
+    <div className="chat" aria-label="New conversation" data-dragging={dragging || undefined}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
+      onDrop={(e) => { setDragging(false); if (!e.dataTransfer.files.length) return; e.preventDefault(); void attach(e.dataTransfer.files); }}>
       <header className="chat-head">
         <h1 className="chat-title">New conversation</h1>
         <span className="chat-head-fill" />
@@ -87,10 +101,23 @@ export function NewConversation(props: {
 
       <footer className="chat-foot">
         <div className="composer">
-          <textarea autoFocus rows={1} value={prompt} placeholder={`What should ${agentOf(agent).label} do?`} aria-label="First prompt"
+          {images.length > 0 && (
+            <ul className="composer-images" aria-label="Attached images">
+              {images.map((img, i) => (
+                <li key={img.url.slice(-32) + i}>
+                  <img src={img.url} alt={`Attachment ${i + 1}`} />
+                  <button aria-label={`Remove attachment ${i + 1}`} onClick={() => setImages((p) => p.filter((_, k) => k !== i))}><X size={12} aria-hidden /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <input ref={fileInput} type="file" accept={IMAGE_TYPES.join(",")} multiple hidden onChange={(e) => { void attach(e.target.files ?? []); e.target.value = ""; }} />
+          <textarea autoFocus rows={1} value={live ? append(live)(prompt) : prompt} readOnly={!!live} placeholder={`What should ${agentOf(agent).label} do?`} aria-label="First prompt"
             onChange={(e) => setPrompt(e.target.value)}
+            onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files); } }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }} />
           <div className="composer-bar">
+            <button className="composer-icon" aria-label="Attach images" title="Attach images (or paste, drop)" onClick={() => fileInput.current?.click()}><ImagePlus size={18} aria-hidden /></button>
             <div className="conv-settings">
               <select aria-label="Agent" value={agent} onChange={(e) => { setAgent(e.target.value as AgentKind); setModel(null); }}>
                 {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
@@ -103,7 +130,7 @@ export function NewConversation(props: {
               </select>
             </div>
             <span className="chat-head-fill" />
-            <MicButton agent={agent} onText={setPrompt} onError={setError} />
+            <MicButton agent={agent} onLive={setLive} onText={(said) => setPrompt(append(said))} onError={setError} />
             <button className="composer-send" aria-label="Start conversation" title="Start (Enter)" disabled={!ready} onClick={() => void submit()}><ArrowUp size={18} aria-hidden /></button>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import type { ChangedFile, Conversation, Folder, TurnDiff } from "@shared/types";
+import type { ChangedFile, Conversation, TurnDiff } from "@shared/types";
 import { FileDiff, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useConversations } from "../canvas/useConversations";
@@ -9,7 +9,6 @@ import { EmptyState } from "../shell/EmptyState";
 import "./diff.css";
 import { diffHash, parseDiffHash } from "./route";
 
-const fileKey = (f: Pick<ChangedFile, "folderId" | "path">) => `${f.folderId}\0${f.path}`;
 const BOOT_TIMEOUT_MS = 45_000; // VS Code start + workbench + extension host + bridge; ~5 s measured
 
 /** A conversation's turn diffs, kept live. */
@@ -29,23 +28,43 @@ function useTurnDiffs(convId: string | undefined) {
   return { diffs, error };
 }
 
+/** Working tree vs the last commit (turn 0) or vs main/master (turn -1), fetched fresh each time it is opened. */
+function useChanges(convId: string | undefined, turn: number | undefined, route: unknown) {
+  const [state, setState] = useState<{ diff?: TurnDiff; error?: string; loading: boolean }>({ loading: false });
+  useEffect(() => {
+    if (!convId || (turn !== 0 && turn !== -1)) return setState({ loading: false });
+    let stale = false;
+    setState({ loading: true });
+    api("GET /api/conversations/:id/changes/:scope", { params: { id: convId, scope: turn === 0 ? "head" : "main" } })
+      .then((diff) => stale || setState({ diff, loading: false }), (err: Error) => stale || setState({ error: err.message, loading: false }));
+    return () => { stale = true; };
+  }, [convId, turn, route]);
+  return state;
+}
+
 const htmlTheme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+// AIDE's colours, sent along so VS Code is painted in the style picked in Settings
+const TOKENS = ["bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg"];
+const htmlLook = () => {
+  const css = getComputedStyle(document.documentElement);
+  return `theme=${htmlTheme()}&tokens=${encodeURIComponent(JSON.stringify(Object.fromEntries(TOKENS.map((t) => [t, css.getPropertyValue(`--${t}`).trim()]))))}`;
+};
 
 /** The VS Code workbench for the panel: started on first use, then kept (the page itself stays mounted, see App). */
 function useVscodeUrl(panelId: string | undefined, folderCount: number, enabled: boolean) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [theme, setTheme] = useState(htmlTheme);
+  const [look, setLook] = useState(htmlLook);
   useEffect(() => {
-    const watch = new MutationObserver(() => setTheme(htmlTheme()));
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const watch = new MutationObserver(() => setLook(htmlLook()));
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-style"] });
     return () => watch.disconnect();
   }, []);
   useEffect(() => {
     if (!panelId || !enabled) return;
     let stale = false;
-    // re-asked when folders or the theme change: the server rewrites the workspace file and the open window follows it
-    fetch(serverUrl(`/api/panels/${encodeURIComponent(panelId)}/vscode?theme=${theme}`))
+    // re-asked when folders or the look change: the server rewrites the workspace file and the open window follows it
+    fetch(serverUrl(`/api/panels/${encodeURIComponent(panelId)}/vscode?${look}`))
       .then(async (res) => {
         const body = (await res.json()) as { url?: string; error?: string };
         if (!body.url) throw new Error(body.error ?? `VS Code: ${res.status}`);
@@ -53,36 +72,14 @@ function useVscodeUrl(panelId: string | undefined, folderCount: number, enabled:
       })
       .catch((err: Error) => stale || setError(err.message));
     return () => { stale = true; };
-  }, [panelId, folderCount, enabled, theme]);
+  }, [panelId, folderCount, enabled, look]);
   return { url, error };
 }
 
-function FileRow(props: { file: ChangedFile; selected: boolean; onOpen: () => void }) {
-  const { file } = props;
-  const slash = file.path.lastIndexOf("/");
+/** Which conversation and which changes VS Code shows; the files themselves are listed in VS Code's side bar. */
+function Pickers(props: { convs: Conversation[]; diff: TurnDiff; turns: TurnDiff[]; onTurn: (turn: number) => void }) {
   return (
-    <li>
-      <button className="diff-file" aria-current={props.selected || undefined} title={file.oldPath ? `${file.oldPath} → ${file.path}` : file.path} onClick={props.onOpen}>
-        <span className="diff-status" data-status={file.status}>{file.status}</span>
-        <span className="diff-name">{file.path.slice(slash + 1)}<span className="diff-dir">{slash > 0 ? file.path.slice(0, slash) : ""}</span></span>
-        {file.binary ? <span className="diff-num">bin</span> : <span className="diff-num"><span className="add">+{file.added}</span> <span className="del">−{file.removed}</span></span>}
-      </button>
-    </li>
-  );
-}
-
-function ChangedFiles(props: { convs: Conversation[]; diff: TurnDiff; turns: TurnDiff[]; folders: Folder[]; selected: string | null; onOpen: (f: ChangedFile) => void; onTurn: (turn: number) => void }) {
-  const folderIds = [...new Set(props.diff.files.map((f) => f.folderId))];
-  // ↑/↓ walk the list; Enter/Space open (they are buttons)
-  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const rows = [...e.currentTarget.querySelectorAll<HTMLButtonElement>(".diff-file")];
-    const i = rows.indexOf(document.activeElement as HTMLButtonElement);
-    rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
-    e.preventDefault();
-  };
-  return (
-    <nav className="diff-files" aria-label="Changed files" onKeyDown={onKeyDown}>
+    <div className="diff-pickers">
       <label className="diff-turn">
         <span>Chat</span>
         <select value={props.diff.convId} onChange={(e) => { location.hash = `#/diff/${encodeURIComponent(e.target.value)}`; }}>
@@ -90,18 +87,14 @@ function ChangedFiles(props: { convs: Conversation[]; diff: TurnDiff; turns: Tur
         </select>
       </label>
       <label className="diff-turn">
-        <span>Turn</span>
+        <span>Show</span>
         <select value={props.diff.turn} onChange={(e) => props.onTurn(Number(e.target.value))}>
-          {props.turns.map((d) => <option key={d.turn} value={d.turn}>{d.turn} · {d.files.length} file{d.files.length === 1 ? "" : "s"}</option>)}
+          <option value={0}>Local changes</option>
+          <option value={-1}>Vs main{props.diff.turn === -1 && props.diff.label ? ` (vs ${props.diff.label})` : ""}</option>
+          {props.turns.map((d) => <option key={d.turn} value={d.turn}>Turn {d.turn} · {d.files.length} file{d.files.length === 1 ? "" : "s"}</option>)}
         </select>
       </label>
-      {folderIds.map((folderId) => (
-        <section key={folderId}>
-          {folderIds.length > 1 && <h2 className="diff-folder">{props.folders.find((f) => f.id === folderId)?.name ?? "removed folder"}</h2>}
-          <ul>{props.diff.files.filter((f) => f.folderId === folderId).map((f) => <FileRow key={fileKey(f)} file={f} selected={props.selected === fileKey(f)} onOpen={() => props.onOpen(f)} />)}</ul>
-        </section>
-      ))}
-    </nav>
+    </div>
   );
 }
 
@@ -120,11 +113,12 @@ export default function DiffPage() {
   const conv = convs.find((c) => c.id === convId);
   const { diffs, error: diffsError } = useTurnDiffs(convId);
   const turns = diffs.filter((d) => d.files.length > 0);
-  const diff = turns.find((d) => d.turn === route?.turn) ?? (route?.turn ? undefined : turns.at(-1));
+  const compared = useChanges(convId, route?.turn ?? undefined, route);
+  const scoped = route?.turn === 0 || route?.turn === -1;
+  const diff = scoped ? (compared.diff?.files.length ? compared.diff : undefined) : turns.find((d) => d.turn === route?.turn) ?? (route?.turn ? undefined : turns.at(-1));
 
   const vscode = useVscodeUrl(active?.id, folders.length, !!diff);
   const [phase, setPhase] = useState<"starting" | "connecting" | "ready">("starting");
-  const [selected, setSelected] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(true);
   const attempt = useRef(0); // the newest open wins; older retry loops stop
@@ -132,7 +126,6 @@ export default function DiffPage() {
 
   const open = async (d: TurnDiff, f: ChangedFile) => {
     const mine = ++attempt.current;
-    setSelected(fileKey(f));
     setOpenError(null);
     const started = Date.now();
     for (;;) {
@@ -163,12 +156,13 @@ export default function DiffPage() {
   }, []);
 
   if (!diff) {
-    const waiting = !loaded || (convId && !diffs.length && !diffsError);
+    const waiting = !loaded || (scoped ? compared.loading : convId && !diffs.length && !diffsError);
     if (waiting) return <div className="diff-empty" />;
+    const what = route?.turn === 0 ? "Nothing uncommitted" : route?.turn === -1 ? "This branch matches the base branch" : null;
     return (
       <div className="diff-empty">
-        <EmptyState icon={FileDiff} title={route?.turn ? `Turn ${route.turn} changed no files` : "No changes to review yet"}
-          text={diffsError ?? "When Claude edits files in a conversation, each turn's changes open here in VS Code, next to the chat."}
+        <EmptyState icon={FileDiff} title={what ?? (route?.turn ? `Turn ${route.turn} changed no files` : "No changes to review yet")}
+          text={(scoped ? compared.error : diffsError) ?? "When Claude edits files in a conversation, each turn's changes open here in VS Code, next to the chat."}
           action="Go to the canvas" onAction={() => { location.hash = "#/canvas"; }} />
       </div>
     );
@@ -177,9 +171,6 @@ export default function DiffPage() {
   const status = vscode.error ?? openError ?? (phase === "starting" ? "Starting VS Code…" : phase === "connecting" ? "Opening the diff…" : null);
   return (
     <div className="diff" data-chat={chatOpen || undefined}>
-      <ChangedFiles convs={convs} diff={diff} turns={turns} folders={folders} selected={selected}
-        onOpen={(f) => void open(diff, f)} onTurn={(t) => { location.hash = diffHash(diff.convId, t); }} />
-
       <div className="diff-code">
         {vscode.url && (
           <iframe src={vscode.url} title="VS Code" allow="clipboard-read; clipboard-write"
@@ -197,13 +188,17 @@ export default function DiffPage() {
         <aside className="diff-chat" aria-label="Conversation">
           <header className="diff-chat-head">
             <h1 title={conv?.title}>{conv?.title || "Conversation"}</h1>
-            {conv && <button className="icon-btn" aria-label="Open conversation" title="Open this conversation full screen" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /></button>}
+            {conv && <button className="expand-btn" title="Back to this conversation, full screen" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /> Back to chat</button>}
             <button className="icon-btn" aria-label="Hide chat" title="Hide chat (⇧⌘L)" onClick={() => setChatOpen(false)}><PanelRightClose size={18} aria-hidden /></button>
           </header>
+          <Pickers convs={convs} diff={diff} turns={turns} onTurn={(t) => { location.hash = diffHash(diff.convId, t); }} />
           {conv ? <ChatView conv={conv} folders={folders} compact /> : <p className="diff-chat-none">This conversation is closed or on another panel. Reopen it from History to keep chatting.</p>}
         </aside>
       ) : (
-        <button className="diff-chat-show icon-btn" aria-label="Show chat" title="Show chat (⇧⌘L)" onClick={() => setChatOpen(true)}><PanelRightOpen size={18} aria-hidden /></button>
+        <div className="diff-chat-show">
+          {conv && <button className="expand-btn" title="Back to this conversation, full screen" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /> Back to chat</button>}
+          <button className="icon-btn" aria-label="Show chat" title="Show chat (⇧⌘L)" onClick={() => setChatOpen(true)}><PanelRightOpen size={18} aria-hidden /></button>
+        </div>
       )}
     </div>
   );

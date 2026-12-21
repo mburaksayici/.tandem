@@ -2,10 +2,42 @@
   "name": "aide-bridge",
   "publisher": "aide",
   "version": "0.1.0",
-  "description": "AIDE: read shadow-git snapshots (aide-snap:), list a turn's changed files and open their diffs",
+  "description": "AIDE: read shadow-git snapshots (aide-snap:), list a turn's changed files, open their diffs, send code to the chat",
   "license": "MIT",
-  "engines": { "vscode": "^1.90.0" },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
   "main": "./extension.js",
-  "extensionKind": ["workspace"],
-  "activationEvents": ["onStartupFinished", "onFileSystem:aide-snap"]
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onFileSystem:aide-snap"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "aide.addToChat",
+        "title": "Add to AIDE Chat"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "aide.addToChat",
+        "key": "ctrl+l",
+        "mac": "cmd+l",
+        "when": "editorTextFocus"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "aide.addToChat",
+          "group": "navigation@0",
+          "when": "resourceScheme == file"
+        }
+      ]
+    }
+  }
 }

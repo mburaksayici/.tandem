@@ -34,6 +34,19 @@ export const createJira = (fetchFn: typeof fetch = fetch): Tracker => {
       const me = await get(host, `/rest/api/${cloud(host) ? 3 : 2}/myself`, cred);
       return me.displayName ?? me.emailAddress ?? "Jira user";
     },
+    async destinations(host, cred) {
+      const res = cloud(host) ? (await get(host, "/rest/api/3/project/search?maxResults=100", cred)).values : await get(host, "/rest/api/2/project", cred);
+      return ((res ?? []) as { key: string; name: string }[]).map((p) => ({ id: p.key, name: `${p.name} (${p.key})` }));
+    },
+    async create(host, cred, { title, notes, destination }) {
+      const me = await get(host, `/rest/api/${cloud(host) ? 3 : 2}/myself`, cred);
+      // shortcut: issue type "Task" is assumed; a project without it answers with Jira's own error. Upgrade: pick the type.
+      const fields = { project: { key: destination }, summary: title, issuetype: { name: "Task" }, assignee: cloud(host) ? { accountId: me.accountId } : { name: me.name },
+        ...(notes && { description: cloud(host) ? { type: "doc", version: 1, content: [{ type: "paragraph", content: [{ type: "text", text: notes }] }] } : notes }) };
+      const Authorization = cloud(host) ? basic(cred.username!, cred.token) : `Bearer ${cred.token}`;
+      const made = await httpJson(fetchFn, "Jira", `https://${host}/rest/api/${cloud(host) ? 3 : 2}/issue`, { method: "POST", headers: { Authorization }, json: { fields } }) as { key: string };
+      return { url: `https://${host}/browse/${made.key}` };
+    },
     async mine(host, cred) {
       const out: Task[] = [];
       if (cloud(host)) {

@@ -1,12 +1,13 @@
-import { MicButton } from "./Dictation";
-import type { Conversation, Folder, TurnDiff } from "@shared/types";
-import { AppWindow, ArrowUp, AtSign, ChevronDown, FileDiff, FileText, FolderPlus, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
+import { append, MicButton } from "./Dictation";
+import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
+import { AppWindow, ArrowUp, AtSign, ChevronDown, Code, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Streamdown } from "streamdown";
 import { StateBadge } from "../canvas/StateBadge";
 import { FolderChips } from "../panels/Folders";
 import "./chat.css";
-import { api, serverUrl } from "../lib/api";
+import { api, serverUrl, subscribe } from "../lib/api";
+import { isSameCode, refLabel, refPrompt } from "./codeRefs";
 import { ConvControls, ConvSettings, useAddFolder } from "./ConvControls";
 import { PermissionCard } from "./PermissionCard";
 import { toTurns, type ChatItem } from "./render";
@@ -16,6 +17,13 @@ import { useChat, type Image } from "./useChat";
 const Prose = ({ text, live }: { text: string; live?: boolean }) => (
   <div className="prose"><Streamdown mode={live ? "streaming" : "static"} isAnimating={live} controls={false}>{text}</Streamdown></div>
 );
+
+/** Opens the Diff section on the working tree: "head" = uncommitted, "main" = whole branch. */
+function openDiff(convId: string, scope: "head" | "main") {
+  const hash = `#/diff/${convId}/${scope}`;
+  if (location.hash === hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+  else location.hash = hash;
+}
 
 /** "3 files changed +42 −7": opens the Diff section on this turn (agent K's page reads the hash). */
 export function TurnDiffRow({ diff }: { diff: TurnDiff }) {
@@ -69,11 +77,11 @@ const formatTokens = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_0
 /** The "@word" being typed at the caret, if any. */
 const mentionAt = (text: string, caret: number) => /(^|\s)@([^\s@]*)$/.exec(text.slice(0, caret));
 
-const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
+export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
 const MAX_IMAGE = 5 * 1024 * 1024;
 
 /** Files the user pasted, dropped or picked -> base64 images; anything else is reported. */
-async function toImages(files: Iterable<File>, onError: (message: string) => void): Promise<(Image & { url: string })[]> {
+export async function toImages(files: Iterable<File>, onError: (message: string) => void): Promise<(Image & { url: string })[]> {
   const out: (Image & { url: string })[] = [];
   for (const f of files) {
     if (!(IMAGE_TYPES as readonly string[]).includes(f.type)) { onError(`${f.name}: only PNG, JPEG, GIF and WebP images can be attached.`); continue; }
@@ -84,13 +92,25 @@ async function toImages(files: Iterable<File>, onError: (message: string) => voi
   return out;
 }
 
-function Composer(props: { conv: Conversation; running: boolean; settings: React.ReactNode; compact?: boolean; onError: (message: string) => void;
+let copied: (CodeRef & { panelId: string }) | null = null; // the lines last selected in VS Code, for any composer's paste
+
+function Composer(props: { conv: Conversation; running: boolean; settings: React.ReactNode; compact?: boolean; codeTarget?: boolean; onError: (message: string) => void;
   attachRef: React.MutableRefObject<(files: File[]) => void>; onSend: (text: string, images: Image[]) => Promise<boolean>; onFork: (text: string) => Promise<void>; onStop: () => void }) {
   const { running, onSend, onStop, onError } = props;
   const convId = props.conv.id;
   const [text, setText] = useState("");
+  const [live, setLive] = useState(""); // words being typed out by the mic, shown after the draft until they are committed
+  const shown = live ? append(live)(text) : text;
   const [images, setImages] = useState<(Image & { url: string })[]>([]);
+  const [refs, setRefs] = useState<CodeRef[]>([]);
   const ref = useRef<HTMLTextAreaElement>(null);
+  const plainPaste = useRef(false); // ⇧⌘V: paste the code itself, not a pill
+  const panelId = props.conv.panelId, codeTarget = props.codeTarget;
+  useEffect(() => subscribe((e) => {
+    if (e.type !== "code.copied" && e.type !== "code.added") return;
+    if (e.type === "code.copied") copied = { ...e.ref, panelId: e.panelId };
+    else if (codeTarget && e.panelId === panelId) { setRefs((p) => [...p, e.ref]); ref.current?.focus(); } // ⌘L in VS Code
+  }), [panelId, codeTarget]);
   const fileInput = useRef<HTMLInputElement>(null);
   const addFolder = useAddFolder(props.conv, onError);
   useEffect(() => { if (!props.compact) ref.current?.focus(); }, [props.compact]);
@@ -98,28 +118,33 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
     const el = ref.current!;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, window.innerHeight / 3)}px`;
-  }, [text]);
+  }, [shown]);
   const attach = async (files: Iterable<File>) => {
     const added = await toImages([...files], onError); // copy now: input, paste and drop lists empty after the event
     setImages((prev) => [...prev, ...added].slice(0, 8));
   };
   props.attachRef.current = (files) => void attach(files); // the whole chat is the drop zone, see ChatView
-  const canSend = !!text.trim() || images.length > 0;
+  const canSend = !!text.trim() || images.length > 0 || refs.length > 0;
+  const withRefs = (draft: string) => [...refs.map(refPrompt), draft].filter(Boolean).join("\n\n");
   const send = async () => {
     if (!canSend) return;
-    const [prompt, pics] = [text.trim(), images];
+    const [draft, pics, sent] = [text.trim(), images, refs];
     setText("");
     setImages([]);
+    setRefs([]);
     setMenu(null);
     // a failed send puts the draft back
-    if (!(await onSend(prompt, pics.map(({ mediaType, data }) => ({ mediaType, data }))))) { setText((t) => t || prompt); setImages((p) => (p.length ? p : pics)); }
+    if (!(await onSend(withRefs(draft), pics.map(({ mediaType, data }) => ({ mediaType, data }))))) {
+      setText((t) => t || draft); setImages((p) => (p.length ? p : pics)); setRefs((p) => (p.length ? p : sent));
+    }
   };
   const fork = () => {
     const prompt = text.trim();
     if (!prompt) return;
     setText("");
+    setRefs([]);
     setMenu(null);
-    void props.onFork(prompt);
+    void props.onFork(withRefs(prompt));
   };
 
   // "@" opens a file picker over the conversation's folders; picking writes `@path`, which Claude Code reads as a file mention
@@ -161,6 +186,16 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
     window.addEventListener("keydown", onKey, true);
     return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey, true); };
   }, [menu]);
+  // "/" at the start lists the agent's slash commands and skills; picking one writes `/name `
+  const slash = /^\/(\S*)$/.exec(text)?.[1];
+  const [commands, setCommands] = useState<{ name: string; description: string }[]>([]);
+  const [slashPick, setSlashPick] = useState(0);
+  const hasSlash = slash !== undefined;
+  useEffect(() => {
+    if (hasSlash) void api("GET /api/conversations/:id/commands", { params: { id: convId } }).then(setCommands, () => undefined);
+  }, [hasSlash, convId]);
+  const slashHits = slash === undefined ? [] : commands.filter((c) => c.name.toLowerCase().includes(slash.toLowerCase())).sort((a, b) => +b.name.startsWith(slash) - +a.name.startsWith(slash)).slice(0, 12);
+  const slashOpen = slashHits.length > 0 && !dismissed;
   const popup = query !== undefined && files.length > 0;
 
   return (
@@ -176,6 +211,17 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
           ))}
         </ul>
       )}
+      {slashOpen && (
+        <ul className="mention" role="listbox" aria-label="Commands">
+          <li className="mention-tabs"><span>Commands <b>{slashHits.length}</b></span></li>
+          {slashHits.map((c, i) => (
+            <li key={c.name} role="option" aria-selected={i === slashPick} data-active={i === slashPick || undefined}
+              onMouseDown={(e) => { e.preventDefault(); setText(`/${c.name} `); }}>
+              <span className="mention-name">/{c.name}</span><span className="mention-dir">{c.description}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {images.length > 0 && (
         <ul className="composer-images" aria-label="Attached images">
           {images.map((img, i) => (
@@ -186,11 +232,34 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
           ))}
         </ul>
       )}
-      <textarea ref={ref} rows={1} value={text} placeholder={running ? "Add to the conversation while Claude works…" : "Reply to Claude…  @ files · paste or drop images"}
-        aria-label="Message" onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart); setDismissed(false); }}
+      {refs.length > 0 && (
+        <ul className="composer-refs" aria-label="Code references">
+          {refs.map((r, i) => (
+            <li key={`${r.absPath}:${r.start}:${i}`} title={`${r.path}:${r.start}-${r.end}${r.where ? ` · ${r.where}` : ""}`}>
+              <Code size={14} aria-hidden /><span>{refLabel(r)}</span>
+              {r.where && <span className="dim">{r.where.replace(/^branch /, "")}</span>}
+              <button aria-label={`Remove ${refLabel(r)}`} onClick={() => setRefs((p) => p.filter((_, k) => k !== i))}><X size={12} aria-hidden /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <textarea ref={ref} rows={1} value={shown} readOnly={!!live} placeholder={running ? "Add to the conversation while Claude works…" : "Reply to Claude…  @ files · / commands · paste or drop images"}
+        aria-label="Message" onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart); setDismissed(false); setSlashPick(0); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-        onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files); } }}
+        onPaste={(e) => {
+          const plain = plainPaste.current;
+          plainPaste.current = false;
+          if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files); return; }
+          const code = copied;
+          if (!plain && code && code.panelId === panelId && isSameCode(e.clipboardData.getData("text/plain"), code)) { e.preventDefault(); setRefs((p) => [...p, code]); }
+        }}
         onKeyDown={(e) => {
+          plainPaste.current = (e.metaKey || e.ctrlKey) && (e.shiftKey || e.altKey) && e.key.toLowerCase() === "v";
+          if (slashOpen) {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setSlashPick((p) => (p + (e.key === "ArrowDown" ? 1 : slashHits.length - 1)) % slashHits.length); return; }
+            if ((e.key === "Tab" || (e.key === "Enter" && slash !== slashHits[slashPick]!.name)) && !e.nativeEvent.isComposing) { e.preventDefault(); setText(`/${slashHits[slashPick]!.name} `); return; }
+            if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setDismissed(true); return; }
+          }
           if (popup) {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setPick((p) => (p + (e.key === "ArrowDown" ? 1 : files.length - 1)) % files.length); return; }
             if ((e.key === "Enter" || e.key === "Tab") && !e.nativeEvent.isComposing) { e.preventDefault(); choose(files[pick]!); return; }
@@ -212,7 +281,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
         </div>
         {props.settings}
         <span className="chat-head-fill" />
-        <MicButton agent={props.conv.agent} onText={setText} onError={onError} />
+        <MicButton agent={props.conv.agent} onLive={setLive} onText={(said) => setText(append(said))} onError={onError} />
         {running && (
           <button className="composer-stop" onClick={onStop} aria-label="Stop" title="Stop (interrupt the turn)">
             <Square size={12} fill="currentColor" aria-hidden />
@@ -265,6 +334,8 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
         <FolderChips folders={convFolders} />
         <span className="chat-head-fill" />
         {conv.tokens > 0 && <span className="chat-usage" title="Tokens (input + output) and cost so far in this conversation">{formatTokens(conv.tokens)} tokens · ${conv.costUsd.toFixed(2)}</span>}
+        <button className="expand-btn" title="Changes since the last commit" onClick={() => openDiff(conv.id, "head")}><FileDiff size={18} aria-hidden /> Local changes</button>
+        <button className="expand-btn" title="Everything this branch changed against main/master" onClick={() => openDiff(conv.id, "main")}><GitCompare size={18} aria-hidden /> Vs main</button>
         <button className="icon-btn" aria-label={conv.isApp ? "Show in Apps" : "Save as internal app"} title={conv.isApp ? "Show in Apps" : "Save as internal app"}
           onClick={() => { location.hash = conv.isApp ? "#/apps" : `#/apps/flag/${conv.id}`; }}><AppWindow size={18} aria-hidden /></button>
         {props.onExpand
@@ -296,7 +367,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
       </div>
 
       <footer className="chat-foot">
-        <Composer conv={conv} running={running} compact={props.compact} attachRef={attachRef} onSend={chat.send} onStop={chat.interrupt} onError={chat.setError}
+        <Composer conv={conv} running={running} compact={props.compact} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} onSend={chat.send} onStop={chat.interrupt} onError={chat.setError}
           settings={<ConvSettings conv={conv} onError={chat.setError} />}
           onFork={(prompt) => api("POST /api/conversations/:id/fork", { params: { id: conv.id }, body: { prompt } })
             .then(() => { if (!props.compact) props.onCollapse(); }, (err: Error) => chat.setError(err.message))} />

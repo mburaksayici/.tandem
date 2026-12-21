@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ChangedFile, TurnDiff } from "@shared/types";
-import { diffTarget, isSafeRelPath, panelOfWorkspace, workspaceJson, workspacePath } from "./uris";
+import { diffTarget, gitWhere, inFolder, isSafeRelPath, panelOfWorkspace, parseTokens, workspaceJson, workspacePath } from "./uris";
 
 const folder = { id: "f1", path: "/work/my api", name: "api" };
 const diff: TurnDiff = { convId: "c", turn: 2, files: [], before: { f1: "a".repeat(40) }, after: { f1: "b".repeat(40) } };
@@ -8,7 +8,7 @@ const file = (f: Partial<ChangedFile>): ChangedFile => ({ folderId: "f1", path: 
 
 test("modified file: snapshot before on the left, the file on disk on the right", () => {
   const t = diffTarget(diff, folder, file({}), false);
-  expect(t).toEqual({ left: `aide-snap:/f1/${"a".repeat(40)}/src/x.ts`, right: "file:///work/my%20api/src/x.ts", title: "src/x.ts (turn 2)" });
+  expect(t).toEqual({ left: `aide-snap:/f1/${"a".repeat(40)}/src/x.ts`, right: "file:///work/my%20api/src/x.ts", resource: "file:///work/my%20api/src/x.ts", deleted: false, title: "src/x.ts (turn 2)" });
 });
 
 test("rename: left uses the old path", () => {
@@ -16,7 +16,7 @@ test("rename: left uses the old path", () => {
 });
 
 test("deleted file: right side is the snapshot after the turn", () => {
-  expect(diffTarget(diff, folder, file({ status: "D" }), true)).toMatchObject({ right: `aide-snap:/f1/${"b".repeat(40)}/src/x.ts`, title: "api/src/x.ts (turn 2)" });
+  expect(diffTarget(diff, folder, file({ status: "D" }), true)).toMatchObject({ right: `aide-snap:/f1/${"b".repeat(40)}/src/x.ts`, resource: "file:///work/my%20api/src/x.ts", deleted: true, title: "api/src/x.ts (turn 2)" });
 });
 
 test("rejects paths that leave the folder", () => {
@@ -39,4 +39,27 @@ test("a window's panel comes from its workspace file, only inside our workspaces
   expect(panelOfWorkspace("/d/ws", workspacePath("/d/ws", "p-1"))).toBe("p-1");
   expect(panelOfWorkspace("/d/ws", "/elsewhere/p-1.code-workspace")).toBeNull();
   expect(panelOfWorkspace("/d/ws", undefined)).toBeNull();
+});
+
+test("VS Code is painted in AIDE's colours; only known tokens with hex values get through", () => {
+  const tokens = parseTokens(JSON.stringify({ bg: "#0e0f12", accent: "red; }", evil: "#fff", border: "#262a31" }));
+  expect(tokens).toEqual({ bg: "#0e0f12", border: "#262a31" });
+  const paint = workspaceJson([folder], "dark", tokens).settings["workbench.colorCustomizations"];
+  expect(paint["editor.background"]).toBe("#0e0f12");
+  expect(paint["sideBar.border"]).toBe("#262a31");
+  expect(paint["button.background"]).toBeUndefined();
+  expect(parseTokens("not json")).toEqual({});
+});
+
+test("a reference names a linked worktree by its name, a normal checkout by its branch", () => {
+  expect(gitWhere("main\n.git\n.git\n/work/api\n", "/work/api")).toBe("branch main");
+  expect(gitWhere("feat\n/work/api/.git/worktrees/api-feat\n/work/api/.git\n/work/api-feat\n", "/work/api-feat/src")).toBe("worktree api-feat");
+  expect(gitWhere("HEAD\n.git\n.git\n/work/api\n", "/work/api")).toBeNull();
+  expect(gitWhere("", "/tmp")).toBeNull(); // not a repo: git printed nothing on stdout
+});
+
+test("a selection is referenced relative to the panel folder it is in, never outside them", () => {
+  expect(inFolder([{ path: "/work/web" }, folder], "/work/my api/app/models.py")?.rel).toBe("app/models.py");
+  expect(inFolder([folder], "/work/my api/../secrets.txt")).toBeNull();
+  expect(inFolder([folder], "/etc/passwd")).toBeNull();
 });

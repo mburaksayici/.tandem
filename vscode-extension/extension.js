@@ -2,10 +2,12 @@
 // into the server's extensions dir on start.
 // 1. `aide-snap:/<folderId>/<sha>/<relpath>` -> `git --git-dir=$AIDE_SNAP_ROOT/<folderId>.git show <sha>:<relpath>` (read-only).
 // 2. Dials OUT to $AIDE_VSCODE_BRIDGE_URL, says hello {workspace}, then runs the commands it receives:
-//    {id, op: "changes", label, files: [{left, right, title}]} -> "AIDE changes" list in the Source Control view
-//    {id, op: "open-diff", left, right, title}                 -> vscode.diff
-//    and replies {id, ok: true} | {id, error}. Outbound, so every window (and reload) registers itself and AIDE
-//    targets the newest window of a panel; a closed window's extension host lingers and must not win.
+//    {id, op: "changes", label, files: [{left, right, title, resource, deleted}]} -> "AIDE changes" list, shown in the side bar
+//    {id, op: "open-diff", left, right, title}                                    -> vscode.diff
+//    and replies {id, ok: true} | {id, error}. It also sends {op: "selection", path, start, end, text, add?}: every
+//    selection of 2+ lines (a paste of that text in AIDE's chat becomes a `file:71-78` pill), and Cmd+L (add: true).
+//    Outbound, so every window (and reload) registers itself and AIDE targets the newest window of a panel; a closed
+//    window's extension host lingers and must not win.
 const vscode = require("vscode");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
@@ -50,11 +52,14 @@ function toUri(s) {
   return uri;
 }
 
-/** AIDE writes its theme into the workspace file, but the web workbench only applies a user-level colorTheme. */
+/** AIDE writes its theme and colours into the workspace file, but the web workbench only applies user-level ones. */
+const THEME_KEYS = ["workbench.colorTheme", "workbench.colorCustomizations"];
 async function followAideTheme() {
   const cfg = vscode.workspace.getConfiguration();
-  const want = cfg.inspect("workbench.colorTheme")?.workspaceValue;
-  if (want && cfg.inspect("workbench.colorTheme")?.globalValue !== want) await cfg.update("workbench.colorTheme", want, vscode.ConfigurationTarget.Global);
+  for (const key of THEME_KEYS) {
+    const { workspaceValue: want, globalValue: have } = cfg.inspect(key) ?? {};
+    if (want !== undefined && JSON.stringify(have) !== JSON.stringify(want)) await cfg.update(key, want, vscode.ConfigurationTarget.Global);
+  }
 }
 
 /** Give the code the room: no Welcome tab, no chat side bar (AIDE's chat is beside the editor). */
@@ -68,9 +73,18 @@ async function trimChrome() {
     await vscode.workspace.getConfiguration().update(key, value, global).then(undefined, (err) => console.warn(`[aide-bridge] ${key}: ${err}`));
   }
   await vscode.commands.executeCommand("workbench.action.closeAuxiliaryBar");
-  await vscode.commands.executeCommand("workbench.action.closeSidebar"); // AIDE lists the changed files; Cmd+B brings it back
   const welcome = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => !t.input && /^Welcome|Walkthrough/.test(t.label));
   if (welcome.length) await vscode.window.tabGroups.close(welcome);
+}
+
+/** The lines a selection covers, 1-based; a drag that ends at column 0 of the next line does not cover that line. */
+function selectedLines(editor, wholeLineIfEmpty) {
+  const sel = editor.selection;
+  if (sel.isEmpty && !wholeLineIfEmpty) return null;
+  const start = sel.start.line;
+  const end = sel.end.character === 0 && sel.end.line > start ? sel.end.line - 1 : sel.end.line;
+  const range = sel.isEmpty ? editor.document.lineAt(start).range : sel;
+  return { path: editor.document.uri.fsPath, start: start + 1, end: end + 1, text: editor.document.getText(range) };
 }
 
 function activate(context) {
@@ -83,7 +97,7 @@ function activate(context) {
   const diffCommand = (f) => ({ title: "Open diff", command: "vscode.diff", arguments: [toUri(f.left), toUri(f.right), String(f.title ?? ""), { preview: false }] });
 
   followAideTheme();
-  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration("workbench.colorTheme") && followAideTheme()));
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => THEME_KEYS.some((k) => e.affectsConfiguration(k)) && followAideTheme()));
   // The Welcome tab can open after we activate; try again once the workbench settles.
   trimChrome();
   setTimeout(trimChrome, 1500);
@@ -93,13 +107,29 @@ function activate(context) {
   const run = async (msg) => {
     if (msg.op === "changes") {
       group.label = String(msg.label ?? "Changed by agent");
-      group.resourceStates = msg.files.map((f) => ({ resourceUri: toUri(f.right), command: diffCommand(f) }));
+      group.resourceStates = msg.files.map((f) => ({ resourceUri: toUri(f.resource ?? f.right), command: diffCommand(f), decorations: { strikeThrough: !!f.deleted, tooltip: f.title } }));
+      await vscode.commands.executeCommand("workbench.view.scm"); // the changed files are the side bar: AIDE has no list of its own
     } else if (msg.op === "open-diff") {
       const { arguments: args } = diffCommand(msg);
       await vscode.commands.executeCommand("vscode.diff", ...args);
     } else throw new Error(`unknown op: ${msg.op}`);
   };
   let stopped = false, ws;
+  const post = (msg) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify(msg));
+  const isFile = (editor) => editor?.document.uri.scheme === "file";
+  let timer;
+  context.subscriptions.push(vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const lines = isFile(textEditor) && selectedLines(textEditor, false);
+      if (lines && lines.end > lines.start) post({ op: "selection", ...lines }); // one line pastes as plain text, like Cursor
+    }, 150);
+  }));
+  context.subscriptions.push(vscode.commands.registerCommand("aide.addToChat", () => {
+    const editor = vscode.window.activeTextEditor;
+    if (!isFile(editor)) return vscode.window.showInformationMessage("Only files on disk can be added to the AIDE chat.");
+    post({ op: "selection", add: true, ...selectedLines(editor, true) });
+  }));
   const connect = () => {
     ws = new WebSocket(url); // Node 22+ global
     ws.onopen = () => ws.send(JSON.stringify({ op: "hello", workspace: vscode.workspace.workspaceFile?.fsPath ?? null }));

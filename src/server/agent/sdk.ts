@@ -9,6 +9,7 @@ import type { PermissionMode } from "@shared/types";
 export interface AgentQuery extends AsyncIterable<SDKMessage> {
   interrupt(): Promise<unknown>;
   setPermissionMode?(mode: PermissionMode): Promise<unknown>; // absent = applies at the next session
+  supportedCommands?(): Promise<{ name: string; description: string }[]>; // absent = only the basics are offered
   setModel?(model?: string): Promise<void>; // switch model mid-session; absent = applies at the next session
 }
 

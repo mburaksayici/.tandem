@@ -26,6 +26,24 @@ export const createClickUp = (fetchFn: typeof fetch = fetch): Tracker => {
       const me = await get("/user", cred.token);
       return me.user?.username ?? me.user?.email ?? "ClickUp user";
     },
+    async destinations(_host, cred) {
+      const out: { id: string; name: string }[] = [];
+      const lists = (xs: unknown) => ((xs ?? []) as { id: string; name: string }[]);
+      for (const team of lists((await get("/team", cred.token)).teams)) {
+        for (const space of lists((await get(`/team/${team.id}/space?archived=false`, cred.token)).spaces)) {
+          const [loose, folders] = await Promise.all([get(`/space/${space.id}/list?archived=false`, cred.token), get(`/space/${space.id}/folder?archived=false`, cred.token)]);
+          for (const l of lists(loose.lists)) out.push({ id: l.id, name: `${space.name} / ${l.name}` });
+          for (const f of (folders.folders ?? []) as { name: string; lists?: { id: string; name: string }[] }[]) for (const l of f.lists ?? []) out.push({ id: l.id, name: `${space.name} / ${f.name} / ${l.name}` });
+        }
+      }
+      return out;
+    },
+    async create(_host, cred, { title, notes, destination }) {
+      const me = await get("/user", cred.token);
+      const made = await httpJson(fetchFn, "ClickUp", `${API}/list/${encodeURIComponent(destination)}/task`, { method: "POST", headers: { Authorization: cred.token },
+        json: { name: title, ...(notes && { description: notes }), assignees: [me.user.id] } }) as { url?: string };
+      return { url: safeUrl(made.url) };
+    },
     async mine(host, cred) {
       const me = await get("/user", cred.token);
       const teams = await get("/team", cred.token);

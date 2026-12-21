@@ -121,3 +121,31 @@ export async function readSnapshotFile(ctx: ServerCtx, folderId: Id, sha: string
   if (/does not exist|exists on disk, but not in|not a valid object name/i.test(r.err)) return null;
   throw new Error(`[snapshot] read ${path}@${sha} failed: ${r.err.trim()}`);
 }
+
+export type CompareScope = "head" | "main";
+const BASE_CANDIDATES = ["origin/HEAD", "main", "master", "origin/main", "origin/master"];
+
+/**
+ * The folder's working tree against its own repo: its last commit ("head"), or the commit it forked from main/master ("main").
+ * The base is fetched into the shadow repo so the VS Code extension reads it like any snapshot. Null if the folder has no such base.
+ * shortcut: the snapshot skips node_modules/dist/build etc. and files over 5 MB, so a repo that tracks those shows them deleted; upgrade if that bites.
+ */
+export async function compareToRepo(ctx: ServerCtx, folder: FolderRef, scope: CompareScope): Promise<{ base: string; after: string; label: string; files: ChangedFile[] } | null> {
+  const repo = (args: string[]) => run(args, folder.path).then((r) => (r.code === 0 ? new TextDecoder().decode(r.out).trim() : null));
+  let ref = "HEAD", label = "last commit";
+  if (scope === "main") {
+    for (const c of BASE_CANDIDATES) {
+      if (await repo(["rev-parse", "--verify", "-q", `${c}^{commit}`])) { ref = c; label = (await repo(["rev-parse", "--abbrev-ref", c]))!.replace(/^origin\//, ""); break; }
+    }
+    if (ref === "HEAD") return null;
+  }
+  const base = scope === "main" ? await repo(["merge-base", "HEAD", ref]) : await repo(["rev-parse", "--verify", "-q", "HEAD^{commit}"]);
+  if (!base || !SHA.test(base)) return null;
+  const after = await takeSnapshot(ctx, folder);
+  const snap = snapshotDir(ctx, folder.id);
+  if ((await run(["--git-dir", snap, "cat-file", "-e", `${base}^{commit}`])).code !== 0) {
+    await git(["--git-dir", snap, "fetch", "-q", "--no-tags", folder.path, base]);
+    await git(["--git-dir", snap, "update-ref", `refs/aide/base/${base}`, base]); // keeps it from gc
+  }
+  return { base, after, label, files: await diffSnapshots(ctx, folder, base, after) };
+}

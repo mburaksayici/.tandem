@@ -29,6 +29,16 @@ export const createRedmine = (fetchFn: typeof fetch = fetch): Tracker => {
       const me = await get(host, "/users/current.json", cred.token);
       return me.user?.login ?? "Redmine user";
     },
+    async destinations(host, cred) {
+      const res = await get(host, "/projects.json?limit=100", cred.token);
+      return ((res.projects ?? []) as { id: number; name: string }[]).map((p) => ({ id: String(p.id), name: p.name }));
+    },
+    async create(host, cred, { title, notes, destination }) {
+      const me = await get(host, "/users/current.json", cred.token);
+      const made = await httpJson(fetchFn, "Redmine", `${baseUrl(host)}/issues.json`, { method: "POST", headers: { "X-Redmine-API-Key": cred.token },
+        json: { issue: { project_id: destination, subject: title, ...(notes && { description: notes }), assigned_to_id: me.user.id } } }) as { issue?: { id: number } };
+      return { url: `${baseUrl(host)}/issues/${made.issue?.id}` };
+    },
     async mine(host, cred) {
       const statuses = await get(host, "/issue_statuses.json", cred.token);
       const closed = new Set<number>(((statuses.issue_statuses ?? []) as { id: number; is_closed?: boolean }[]).filter((s) => s.is_closed).map((s) => s.id));

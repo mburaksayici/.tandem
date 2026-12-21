@@ -18,6 +18,7 @@ export function openDb(path: string): Database {
     db.exec("ALTER TABLE conversations ADD COLUMN cost_usd REAL NOT NULL DEFAULT 0");
     db.exec("ALTER TABLE conversations ADD COLUMN tokens INTEGER NOT NULL DEFAULT 0");
   }
+  if (!db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all().some((c) => c.name === "feature_id")) db.exec("ALTER TABLE conversations ADD COLUMN feature_id TEXT REFERENCES features(id) ON DELETE SET NULL");
   // folders made before AIDE knew forges other than GitHub
   if (!db.query<{ name: string }, []>("PRAGMA table_info(folders)").all().some((c) => c.name === "remote_url")) db.exec("ALTER TABLE folders ADD COLUMN remote_url TEXT");
   return db;

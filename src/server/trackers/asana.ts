@@ -27,6 +27,20 @@ export const createAsana = (fetchFn: typeof fetch = fetch): Tracker => {
       const me = await get("/users/me", cred.token);
       return me.data?.name ?? me.data?.email ?? "Asana user";
     },
+    async destinations(_host, cred) {
+      const me = await get("/users/me", cred.token);
+      const out: { id: string; name: string }[] = [];
+      for (const ws of (me.data?.workspaces ?? []) as { gid: string; name?: string }[]) {
+        const res = await get(`/projects?${new URLSearchParams({ workspace: ws.gid, archived: "false", opt_fields: "name", limit: "100" })}`, cred.token);
+        for (const p of (res.data ?? []) as { gid: string; name: string }[]) out.push({ id: p.gid, name: `${ws.name ?? "Workspace"} / ${p.name}` });
+      }
+      return out;
+    },
+    async create(_host, cred, { title, notes, destination }) {
+      const made = await httpJson(fetchFn, "Asana", `${API}/tasks?opt_fields=permalink_url`, { method: "POST", headers: { Authorization: `Bearer ${cred.token}` },
+        json: { data: { name: title, ...(notes && { notes }), projects: [destination], assignee: "me" } } }) as { data?: { permalink_url?: string } };
+      return { url: safeUrl(made.data?.permalink_url) };
+    },
     async mine(host, cred) {
       const me = await get("/users/me", cred.token);
       const out: Task[] = [];

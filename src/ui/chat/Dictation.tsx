@@ -1,7 +1,7 @@
 import type { AgentKind } from "@shared/types";
-import { Loader2, Mic } from "lucide-react";
+import { Mic } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { api } from "../lib/api";
+import { serverUrl } from "../lib/api";
 
 type Recognizer = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void;
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
@@ -11,46 +11,39 @@ const Speech = (window as unknown as { SpeechRecognition?: new () => Recognizer;
 
 const RATE = 16_000;
 
-/** Microphone -> 16 kHz mono 16-bit PCM. shortcut: ScriptProcessor is deprecated but works everywhere; move to an AudioWorklet if it goes. */
-async function record() {
+/** Microphone -> `send` as 16 kHz mono 16-bit PCM, chunk by chunk. shortcut: ScriptProcessor is deprecated but works everywhere; move to an AudioWorklet if it goes. */
+async function record(send: (pcm: ArrayBuffer) => void) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const ctx = new AudioContext({ sampleRate: RATE });
   const source = ctx.createMediaStreamSource(stream);
-  const tap = ctx.createScriptProcessor(4096, 1, 1);
-  const chunks: Float32Array[] = [];
-  tap.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  const tap = ctx.createScriptProcessor(2048, 1, 1);
+  tap.onaudioprocess = (e) => {
+    const x = e.inputBuffer.getChannelData(0);
+    const out = new Int16Array(Math.floor(x.length * RATE / ctx.sampleRate)); // the rate is 16 kHz already where sampleRate is honoured
+    for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, x[Math.floor(i * ctx.sampleRate / RATE)]!)) * 0x7fff;
+    send(out.buffer);
+  };
   source.connect(tap);
   tap.connect(ctx.destination); // silent: nothing is written to the output; the node only runs when connected
-  return async (): Promise<string> => {
-    source.disconnect(); tap.disconnect();
-    stream.getTracks().forEach((t) => t.stop());
-    const rate = ctx.sampleRate;
-    await ctx.close();
-    const samples = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
-    chunks.reduce((at, c) => (samples.set(c, at), at + c.length), 0);
-    const out = new Int16Array(Math.floor(samples.length * RATE / rate)); // rate is 16 kHz already where sampleRate is honoured
-    for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, samples[Math.floor(i * rate / RATE)]!)) * 0x7fff;
-    let bin = "";
-    const bytes = new Uint8Array(out.buffer);
-    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(bin);
-  };
+  return () => { source.disconnect(); tap.disconnect(); stream.getTracks().forEach((t) => t.stop()); void ctx.close(); };
 }
 
-const append = (said: string) => (t: string) => (t && !/\s$/.test(t) ? `${t} ${said}` : t + said);
+export const append = (said: string) => (t: string) => (t && !/\s$/.test(t) ? `${t} ${said}` : t + said);
 
 /**
- * Mic button for a text box: click to dictate, hold to talk. Words go in through `onText`.
- * The conversation's agent transcribes first (Claude's own speech recognition, server side);
- * if it can't, the system's is used from then on, or the error is shown when there is none.
+ * Mic button for a text box: click to dictate, hold to talk. The conversation's agent transcribes live (Claude's own speech
+ * recognition, through the server); `onLive` gets the words as they are typed out, `onText` the whole of them once at the end.
+ * If the agent's recognition can't be reached the system's is used from then on, or the error is shown when there is none.
  */
-export function MicButton({ agent, onText, onError }: { agent: AgentKind; onText: (update: (text: string) => string) => void; onError: (message: string) => void }) {
-  const [state, setState] = useState<"idle" | "listening" | "working">("idle");
-  const stopRecording = useRef<(() => Promise<string>) | null>(null);
+export function MicButton({ agent, onLive, onText, onError }: { agent: AgentKind; onLive?: (text: string) => void; onText: (text: string) => void; onError: (message: string) => void }) {
+  const [state, setState] = useState<"idle" | "listening" | "finishing">("idle");
+  const live = useRef<{ ws: WebSocket; stop: () => void } | null>(null);
   const system = useRef<Recognizer | null>(null);
   const useSystem = useRef(false); // set once the agent's own recognition failed
   const pressedAt = useRef(0);
-  useEffect(() => () => { system.current?.stop(); void stopRecording.current?.(); }, []);
+  const cb = useRef({ onLive, onText, onError });
+  cb.current = { onLive, onText, onError };
+  useEffect(() => () => { system.current?.stop(); live.current?.stop(); live.current?.ws.close(); }, []);
 
   const startSystem = () => {
     const r = new Speech!();
@@ -60,7 +53,7 @@ export function MicButton({ agent, onText, onError }: { agent: AgentKind; onText
     r.onresult = (e) => {
       const said = Array.from({ length: e.results.length - e.resultIndex }, (_, i) => e.results[e.resultIndex + i]!)
         .filter((x) => x.isFinal).map((x) => x[0].transcript).join(" ").trim();
-      if (said) onText(append(said));
+      if (said) cb.current.onText(said);
     };
     r.onerror = (e) => console.error("[speech]", e.error);
     r.onend = () => { system.current = null; setState("idle"); };
@@ -68,35 +61,45 @@ export function MicButton({ agent, onText, onError }: { agent: AgentKind; onText
     setState("listening");
     r.start();
   };
-  const fail = (e: unknown) => { setState("idle"); onError(`Dictation: ${(e as Error).message}`); };
 
-  const dictate = async () => {
-    if (system.current) return system.current.stop();
-    if (stopRecording.current) { // second click: send what was recorded
-      const stop = stopRecording.current;
-      stopRecording.current = null;
-      setState("working");
-      try {
-        const { text } = await api("POST /api/stt", { body: { agent, audio: await stop(), language: navigator.language.split("-")[0]! } });
-        if (text) onText(append(text));
+  /** Words arrive in bursts; they are revealed a few letters at a time, faster the further behind, and committed once the last is out. */
+  const startLive = async () => {
+    const ws = new WebSocket(serverUrl(`/api/stt/live?agent=${agent}&language=${encodeURIComponent(navigator.language.split("-")[0]!)}`).replace(/^http/, "ws"));
+    let target = "", shown = 0, closed = false, heard = false, error = "";
+    const timer = setInterval(() => {
+      if (shown < target.length) { shown += Math.max(1, Math.ceil((target.length - shown) / 10)); cb.current.onLive?.(target.slice(0, shown)); }
+      else if (closed) { // everything is typed: hand the words over
+        clearInterval(timer);
+        cb.current.onLive?.("");
+        if (target) cb.current.onText(target);
         setState("idle");
-      } catch (e) {
-        useSystem.current = !!Speech;
-        fail(new Error(`${(e as Error).message}${Speech ? ". Using the system's speech recognition next time" : ""}`));
+        if (error && !heard) { useSystem.current = !!Speech; cb.current.onError(`Dictation: ${error}${Speech ? ". Using the system's speech recognition next time" : ""}`); }
       }
-      return;
-    }
-    if (state === "working") return;
+    }, 20);
+    ws.binaryType = "arraybuffer";
+    ws.onmessage = (e) => { heard = true; target = (JSON.parse(String(e.data)) as { text: string }).text; if (target.length < shown) shown = target.length; };
+    ws.onclose = (e) => { closed = true; if (e.code >= 4000) error = e.reason || "speech recognition failed"; stopMic?.(); live.current = null; setState((s) => (s === "listening" ? "finishing" : s)); };
+    let stopMic: (() => void) | undefined;
+    try {
+      stopMic = await record((pcm) => ws.readyState === WebSocket.OPEN && ws.send(pcm));
+    } catch (e) { clearInterval(timer); ws.close(); if (Speech) { useSystem.current = true; return startSystem(); } return cb.current.onError(`Dictation: ${(e as Error).message}`); }
+    live.current = { ws, stop: () => { stopMic?.(); stopMic = undefined; if (ws.readyState === WebSocket.OPEN) ws.send("end"); setState("finishing"); } };
+    setState("listening");
+  };
+
+  const dictate = () => {
+    if (system.current) return system.current.stop();
+    if (live.current) return live.current.stop();
+    if (state !== "idle") return;
     if (useSystem.current && Speech) return startSystem();
-    try { stopRecording.current = await record(); setState("listening"); }
-    catch (e) { if (Speech) { useSystem.current = true; startSystem(); } else fail(e); }
+    void startLive();
   };
   const listening = state === "listening";
   return (
-    <button type="button" className="composer-icon composer-mic" aria-label={listening ? "Stop dictation" : "Dictate"} aria-pressed={listening} disabled={state === "working"}
+    <button type="button" className="composer-icon composer-mic" aria-label={listening ? "Stop dictation" : "Dictate"} aria-pressed={listening || state === "finishing"} disabled={state === "finishing"}
       title={listening ? "Stop dictation" : "Dictate: click, or hold to talk"}
-      onPointerDown={() => { pressedAt.current = Date.now(); void dictate(); }}
-      onPointerUp={() => { if (Date.now() - pressedAt.current > 400 && (stopRecording.current || system.current)) void dictate(); }} // held = push-to-talk, a quick click stays on
-      onClick={(e) => { if (e.detail === 0) void dictate(); }}>{state === "working" ? <Loader2 size={18} className="spin" aria-hidden /> : <Mic size={18} aria-hidden />}</button>
+      onPointerDown={() => { pressedAt.current = Date.now(); dictate(); }}
+      onPointerUp={() => { if (Date.now() - pressedAt.current > 400 && (live.current || system.current)) dictate(); }} // held = push-to-talk, a quick click stays on
+      onClick={(e) => { if (e.detail === 0) dictate(); }}><Mic size={18} aria-hidden /></button>
   );
 }

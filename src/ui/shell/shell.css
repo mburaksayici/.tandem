@@ -277,8 +277,8 @@
   padding: 0 var(--s5);
   border: 0;
   border-radius: var(--r2);
-  background: var(--accent);
-  color: var(--bg);
+  background: var(--primary);
+  color: var(--primary-fg);
   font-size: 15px;
   font-weight: 600;
   transition: filter 120ms ease-out;
@@ -288,17 +288,14 @@
   filter: brightness(1.08);
 }
 
-/* ---- live dock: stacked active conversations ---- */
+/* ---- live dock: running conversations by panel ---- */
 .live-dock { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-left: 1px solid var(--border); background: var(--surface); }
 .live-dock[data-collapsed] { align-items: center; padding-top: var(--s2); }
 .live-head { display: flex; align-items: center; justify-content: space-between; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); font-size: 16px; }
-.live-none { margin: var(--s4); color: var(--text-dim); }
-.live-item { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
-.live-item[data-focus] { background: var(--bg); }
-.live-item > header { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); font-size: 15px; border-bottom: 1px solid var(--border); }
-.live-item > header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.live-item > .chat { flex: 1; min-height: 0; }
-.live-item .conv-controls { display: none; } /* folders and branch live on the full chat page; the dock is a glance */
+.live-group { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); }
+.live-group h3 { margin: 0 0 var(--s1); font-size: 13px; font-weight: 600; color: var(--text-dim); }
+.live-row { display: flex; align-items: center; gap: var(--s2); width: 100%; padding: var(--s1) 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.live-row span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* a full-screen chat takes the dock's column too: it would only repeat the same conversation */
 .shell:has(.content .expanded) { grid-template-columns: 56px 1fr 0; }
 .shell:has(.content .expanded) .live-dock { display: none; }

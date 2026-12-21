@@ -29,6 +29,16 @@ export const createTrello = (fetchFn: typeof fetch = fetch): Tracker => {
       const me = await get("/members/me", cred, { fields: "username,fullName" });
       return me.username ?? me.fullName ?? "Trello user";
     },
+    async destinations(_host, cred) {
+      const boards = await get("/members/me/boards", cred, { filter: "open", fields: "name", lists: "open" });
+      return ((boards ?? []) as { name: string; lists?: { id: string; name: string }[] }[]).flatMap((b) => (b.lists ?? []).map((l) => ({ id: l.id, name: `${b.name} / ${l.name}` })));
+    },
+    async create(_host, cred, { title, notes, destination }) {
+      const me = await get("/members/me", cred, { fields: "id" });
+      const made = await httpJson(fetchFn, "Trello", `${API}/cards?${new URLSearchParams({ key: cred.username!, token: cred.token })}`, { method: "POST",
+        json: { idList: destination, name: title, ...(notes && { desc: notes }), idMembers: [me.id] } }) as { shortUrl?: string };
+      return { url: safeUrl(made.shortUrl) };
+    },
     async mine(host, cred) {
       const me = await get("/members/me", cred, { fields: "username" });
       // /members/me/cards is reported to come back empty; search with @me is the dependable way

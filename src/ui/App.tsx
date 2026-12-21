@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppSuggestions } from "./apps/Suggestion";
 import DiffPage from "./diff/Page";
+import { FocusContext, useFocusData } from "./focus/Page";
 import { subscribe } from "./lib/api";
 import { beep, notify } from "./lib/beep";
 import { getSettings } from "./settings/store";
@@ -19,7 +20,8 @@ export function App() {
   const [section, setSection] = useState<SectionId>("canvas");
   const panels = usePanels();
   const needsYou = useNeedsYou();
-  const [dock, setDock] = useState(true);
+  const focus = useFocusData(panels.panels.map((p) => p.id));
+  const [dock, setDock] = useState(false);
 
   // Ctrl+1..7 switch sections (Cmd+1..3 are kept for panel tabs); e.code keeps it layout-independent
   useEffect(() => {
@@ -75,10 +77,12 @@ export function App() {
       <Rail active={section} onSelect={setSection} />
       <main className="content">
         <PanelsContext.Provider value={panels}>
-          {section !== "diff" && <Page key={panels.active?.id} />}
-          {diffOpened && <div className="keep-mounted" hidden={section !== "diff"}><DiffPage key={panels.active?.id} /></div>}
-          <Palette />
-          <AppSuggestions />
+          <FocusContext.Provider value={focus}>
+            {section !== "diff" && <Page key={panels.active?.id} />}
+            {diffOpened && <div className="keep-mounted" hidden={section !== "diff"}><DiffPage key={panels.active?.id} /></div>}
+            <Palette />
+            <AppSuggestions />
+          </FocusContext.Provider>
         </PanelsContext.Provider>
       </main>
       <LiveDock panels={panels} open={dock} onToggle={() => setDock((d) => !d)} />

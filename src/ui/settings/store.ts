@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 
 export interface Settings {
   theme: "dark" | "light" | "system";
+  style: "graphite" | "studio" | "console" | "classic"; // token set, see theme/tokens.css
   scale: number; // whole-UI zoom: 0.9 … 1.3
   reduceMotion: boolean;
   sounds: boolean; // beeps for "needs you" and "done"
@@ -16,7 +17,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  theme: "dark", scale: 1, reduceMotion: false, sounds: true, systemNotifications: true, ciFailures: true, ciPasses: true,
+  theme: "dark", style: "graphite", scale: 1, reduceMotion: false, sounds: true, systemNotifications: true, ciFailures: true, ciPasses: true,
   defaultAgent: "claude", defaultModel: null, defaultMode: "acceptEdits",
 };
 
@@ -57,6 +58,7 @@ export const resolvedTheme = (s = current) => (s.theme === "system" ? (darkQuery
 function apply() {
   const html = document.documentElement;
   html.dataset.theme = resolvedTheme();
+  html.dataset.style = current.style;
   html.style.zoom = current.scale === 1 ? "" : String(current.scale);
   if (current.reduceMotion) html.dataset.reduceMotion = ""; else delete html.dataset.reduceMotion;
 }

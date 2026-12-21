@@ -129,6 +129,33 @@ ALSO I DONT WANT YOU TO OPEN UP MODAL WHEN I CLICK ON CANBVAS, I WANT YOU TO WHE
 CREATE A SKILL ON REDEPLOYING APP ON NEW FEATURES WHERE YOU CLOSE THIS APP AND REBUILD AND REOPEN . MAY BE RUN CLI BY YOURSELF.  THEN EXECUTE THIS
 ```
 
+### 10
+```
+HOW TO MAKE UI PERFECTLY PROFESSIONAL, PROPOSE SOME DESIGNS SOMEHOW.
+```
+```
+ok do all
+```
+
+### 11
+```
+i dont like the diff mode. we let people use vscode. but we also show diff on aide left panel. rather yo ushould open up left panel of  vscode as  diff . and any idea making vscode look like native on aide?
+```
+
+### 12
+```
+vscode, when i choose code and place to chat, or highlight on chat, i want to comment on code or reference on chat by copy paste to my chat. i want cursor grok skills on chat. i mean you copy code and passte to chat and it says models.py:71-78 kind if thing.
+```
+(with a pasted explainer of Cursor/Grok Build reference pills: multi-line copy → `filename:line-range` pill on paste; single line pastes as plain text; Cmd/Ctrl+L forces a pill; Cmd/Ctrl+Shift+V pastes plain; "Copy Relative Path")
+```
+if worktree you should refenrece by it btw. if not you should reference by branch may be btw. do it
+```
+
+### 13
+```
+i want you to create focus mode feature. on left hand side we should have it. it should show 5 panes at most, latest convos. any popup or needs you  or completed tasks, should popup even if convo is closed. it should split the page into max N, horizontal. if user close the convo, but either needs you or completed happens, it should be brought back. also any window, should be animated on its edges to show sth happened till user clicks on this pane. panes should have no empty space bw. you should have an option on top on somewhere to group this either across all projects , or groups to filter.
+```
+
 ---
 
 ## B. Product mottos (extended)

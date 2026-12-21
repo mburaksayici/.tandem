@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import { beep } from "../lib/beep";
 import { CodeHosts } from "./CodeHosts";
 import "./settings.css";
-import { useSettings, type Settings } from "./store";
+import { resolvedTheme, useSettings, type Settings } from "./store";
 
 const TABS = [
   { id: "general", label: "General", icon: Bell, title: "General", sub: "Sounds and alerts for conversations and CI/CD." },
@@ -136,10 +136,29 @@ const THEMES = [
   { value: "system", label: "System", icon: Monitor },
 ] as const;
 
+const STYLES = [
+  { value: "graphite", label: "Graphite" },
+  { value: "studio", label: "Studio" },
+  { value: "console", label: "Console" },
+  { value: "classic", label: "Classic" },
+] as const;
+
 function Appearance() {
   const [s, update] = useSettings();
   return (
     <>
+      <Section title="Style" description="Colours, contrast and corners across the whole app. Each one has a dark and a light half.">
+        <div className="set-themes set-styles" role="radiogroup" aria-label="Style">
+          {STYLES.map((t) => (
+            <button key={t.value} role="radio" aria-checked={s.style === t.value} className="set-theme" onClick={() => update({ style: t.value })}>
+              <span className="set-theme-preview" data-style={t.value} data-theme={resolvedTheme(s)} aria-hidden>
+                <span className="tp-rail" /><span className="tp-card" /><span className="tp-card tp-card-2" /><span className="tp-dock" />
+              </span>
+              <span className="set-theme-label">{t.label}{s.style === t.value && <Check size={16} aria-hidden className="set-theme-check" />}</span>
+            </button>
+          ))}
+        </div>
+      </Section>
       <Section title="Theme">
         <div className="set-themes" role="radiogroup" aria-label="Theme">
           {THEMES.map((t) => (

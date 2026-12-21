@@ -86,9 +86,18 @@ export type SessionState = "idle" | "running" | "needs-you" | "done" | "error";
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 export type PermissionMode = "default" | "acceptEdits" | "auto" | "bypassPermissions";
 
+/** Conversations lassoed together on the canvas; drawn as one rectangle around its members. */
+export interface Feature {
+  id: Id;
+  panelId: Id;
+  name: string;
+  createdAt: Ms;
+}
+
 export interface Conversation {
   id: Id;
   panelId: Id;
+  featureId: Id | null;
   agent: AgentKind;
   model: string | null; // null = the agent's own default
   permissionMode: PermissionMode;
@@ -141,10 +150,21 @@ export interface ChangedFile {
   binary: boolean;
 }
 
+/** Lines of a file selected in VS Code, shown in the chat as a `models.py:71-78` pill. Lines are 1-based, inclusive. */
+export interface CodeRef {
+  path: string; // relative to its folder
+  absPath: string;
+  start: number;
+  end: number;
+  text: string;
+  where: string | null; // "worktree <name>" inside a linked git worktree, else "branch <name>"; null outside git
+}
+
 /** What one agent turn changed across all connected folders (from shadow-git snapshots). */
 export interface TurnDiff {
   convId: Id;
-  turn: number;
+  turn: number; // 0 = working tree vs the last commit, -1 = vs main/master (see `label`)
+  label?: string; // set for those two: "last commit" or the base branch name
   files: ChangedFile[];
   before: Record<Id, string>; // folderId -> snapshot commit sha before the turn
   after: Record<Id, string>; // folderId -> snapshot commit sha after the turn

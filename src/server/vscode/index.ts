@@ -10,7 +10,7 @@ import { HttpError, route, type RouteDef } from "../route";
 import type { Mount } from "../server";
 import { snapshotDir } from "../snapshot";
 import { startVscode, type VscodeProcess } from "./process";
-import { diffTarget, panelOfWorkspace, workspaceJson, workspacePath } from "./uris";
+import { diffTarget, gitWhere, inFolder, panelOfWorkspace, parseTokens, workspaceJson, workspacePath } from "./uris";
 
 type WsData =
   | { kind: "proxy"; path: string; up?: WebSocket; queue: (string | Buffer<ArrayBuffer>)[] }
@@ -19,6 +19,9 @@ type Reply = { ok?: true; error?: string };
 
 const secret = () => Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url");
 const REPLY_TIMEOUT_MS = 10_000;
+const MAX_REF_TEXT = 200_000; // a selection bigger than this is a file, not a reference
+
+type Selection = { op: "selection"; add?: boolean; path?: unknown; start?: unknown; end?: unknown; text?: unknown };
 
 export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: Mount } {
   // Own secrets, not the AIDE token: the workbench URL is visible to every VS Code extension.
@@ -51,6 +54,20 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
     if (reply.error) throw new HttpError(502, `VS Code: ${reply.error}`);
   }
 
+  /** A selection a window reported -> a pill for that panel's chats. The bridge token is visible to every VS Code
+   *  extension, so only files inside the panel's folders get through. */
+  async function onSelection(panelId: string, m: Selection) {
+    const { path, start, end, text } = m;
+    if (typeof path !== "string" || typeof text !== "string" || !text || text.length > MAX_REF_TEXT) return;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || (start as number) < 1 || (end as number) < (start as number)) return;
+    const folders = ctx.db.query<Pick<Folder, "path">, [string]>("SELECT path FROM folders WHERE panel_id = ?").all(panelId);
+    const hit = inFolder(folders, path);
+    if (!hit) return;
+    const dir = dirname(path);
+    const out = await Bun.$`git -C ${dir} rev-parse --abbrev-ref HEAD --git-dir --git-common-dir --show-toplevel`.quiet().nothrow().text();
+    ctx.emit({ type: m.add ? "code.added" : "code.copied", panelId, ref: { path: hit.rel, absPath: path, start: start as number, end: end as number, text, where: gitWhere(out, dir) } });
+  }
+
   const folderRow = (id: string) => ctx.db.query<Pick<Folder, "id" | "path" | "name">, [string]>("SELECT id, path, name FROM folders WHERE id = ?").get(id);
 
   const routes = [
@@ -61,7 +78,7 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
       const theme = url.searchParams.get("theme") === "light" ? "light" : "dark";
       mkdirSync(workspaces, { recursive: true });
       const file = workspacePath(workspaces, panelId);
-      writeFileSync(file, JSON.stringify(workspaceJson(folders, theme), null, 2)); // an open window picks up the edit live
+      writeFileSync(file, JSON.stringify(workspaceJson(folders, theme, parseTokens(url.searchParams.get("tokens"))), null, 2)); // an open window picks up the edit live
       await ensureStarted(url.host);
       return { url: `${url.origin}${basePath}/?workspace=${encodeURIComponent(file)}` };
     }),
@@ -82,7 +99,7 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
       });
       const target = targets.find((x) => x.f === file)?.t;
       if (!target) throw new HttpError(404, "that folder is no longer connected");
-      await send(conv.panel_id, { op: "changes", label: `Turn ${diff.turn}: ${diff.files.length} changed`, files: targets.map((x) => x.t) });
+      await send(conv.panel_id, { op: "changes", label: `${diff.label ? `vs ${diff.label}` : `Turn ${diff.turn}`}: ${diff.files.length} changed`, files: targets.map((x) => x.t) });
       await send(conv.panel_id, { op: "open-diff", ...target });
       return { ok: true as const };
     }, zOpenDiff),
@@ -124,11 +141,13 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
       message(ws: ServerWebSocket<WsData>, msg: string | Buffer<ArrayBuffer>) {
         const d = ws.data;
         if (d.kind === "proxy") return void (d.up?.readyState === WebSocket.OPEN ? d.up.send(msg) : d.queue.push(msg));
-        let r: { op?: string; workspace?: unknown; id?: string } & Reply;
+        let r: { op?: string; workspace?: unknown; id?: string } & Reply & Omit<Selection, "op">;
         try { r = JSON.parse(String(msg)); } catch { return console.error("[vscode] bridge sent non-JSON"); }
         if (r.op === "hello") {
           d.panelId = panelOfWorkspace(workspaces, r.workspace);
           windows.push(...windows.splice(windows.indexOf(ws), 1)); // the window that said hello last is the newest
+        } else if (r.op === "selection") {
+          if (d.panelId) void onSelection(d.panelId, r as Selection).catch((err) => console.error("[vscode] selection:", err));
         } else if (r.id) pending.get(r.id)?.(r);
       },
       close(ws: ServerWebSocket<WsData>) {

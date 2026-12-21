@@ -1,4 +1,4 @@
-import { zSaveTracker, zTrackerRef, zTrackerRefresh, zTrackerScope } from "@shared/api";
+import { zNewTask, zSaveTracker, zTrackerRef, zTrackerRefresh, zTrackerScope } from "@shared/api";
 import type { TrackerKind } from "@shared/types";
 import { fromKeychain, firstCredential, removeCredential, saveCredential } from "../forges/credentials";
 import type { Credential } from "../forges/types";
@@ -64,6 +64,18 @@ export const trackers: AreaRoutes = (ctx) => {
       await poller.poll(body.kind && body.host ? { kind: body.kind, host: body.host } : true);
       return { ok: true as const };
     }, zTrackerRefresh),
+    route("GET /api/trackers/destinations/:kind/:host", async ({ params }) => {
+      const kind = params.kind as TrackerKind;
+      if (!(kind in all)) throw new HttpError(404, "unknown tracker");
+      const { tracker, cred } = await target(kind, params.host!);
+      return wrap(tracker.label, () => tracker.destinations(params.host!, cred));
+    }),
+    route("POST /api/trackers/tasks", async ({ body }) => {
+      const { tracker, cred } = await target(body.kind, body.host);
+      const made = await wrap(tracker.label, () => tracker.create(body.host, cred, { title: body.title, notes: body.notes, destination: body.destination }));
+      void refresh(body.kind, body.host); // the new task shows up in the list without waiting for the next poll
+      return made;
+    }, zNewTask),
     route("GET /api/trackers/choices/:kind/:host", async ({ params }) => {
       const kind = params.kind as TrackerKind;
       if (!(kind in all)) throw new HttpError(404, "unknown tracker");

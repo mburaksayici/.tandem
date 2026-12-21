@@ -24,6 +24,7 @@ export interface TurnHooks {
 
 // shortcut: fixed 10 min; make it a setting if live CLI processes pile up or restarts feel slow
 const IDLE_CLOSE_MS = 10 * 60_000;
+const BASIC_COMMANDS = [{ name: "usage", description: "Plan limits and session cost" }, { name: "context", description: "What fills the context window" }, { name: "compact", description: "Summarise the conversation to free context" }];
 const DENIED = "The user denied this request in AIDE.";
 
 /** Push-based AsyncIterable of user messages: the prompt stream of one long-lived query. */
@@ -63,6 +64,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
   // Claude goes through the Agent SDK (or the test fake); every other agent speaks ACP
   const sdkFor = (kind: Conversation["agent"]): AgentSdk => (kind === "claude" ? sdk : acpSdk(kind));
   const sessions = new Map<Id, Session>();
+  const knownCommands = new Map<Id, { name: string; description: string }[]>();
   const pending = new Map<Id, Pending>(); // shortcut: in memory only; a restart drops them, like the CLI does
 
   const mustGet = (id: Id) => {
@@ -270,7 +272,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
       status: "open", folderIds: body.folderIds, x: body.x, y: body.y, isApp: false, closedAt: null,
     });
     emit({ type: "conversation.updated", conversation: conv });
-    await send(conv.id, body.prompt);
+    await send(conv.id, body.prompt, body.images);
     return mustGet(conv.id);
   }
 
@@ -296,6 +298,17 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     const img = await sdkFor(conv.agent).userImage(uuid, n, conv.agentSessionId);
     if (!img) throw new HttpError(404, "the image is no longer in the agent's history");
     return img;
+  }
+
+  /** Slash commands and skills: asked of a live session, else the last answer we saw, else the few that work without one. */
+  async function commands(convId: Id) {
+    const q = sessions.get(convId)?.q;
+    if (q?.supportedCommands) {
+      const list = (await q.supportedCommands()).map(({ name, description }) => ({ name, description }));
+      knownCommands.set(convId, list);
+      return list;
+    }
+    return knownCommands.get(convId) ?? (mustGet(convId).agent === "claude" ? BASIC_COMMANDS : []); // the basics are Claude Code's
   }
 
   /** The user picked another model: a live session switches now, a stopped one picks it up at its next start. */
@@ -349,5 +362,5 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     move(id, "app-start");
   }
 
-  return { create, fork, send, image, answer, interrupt, setModel, setPermissionMode, refresh, close, reopen, remove, pending: (convId: Id) => pendingFor(convId).map((p) => p.req) };
+  return { create, fork, send, image, commands, answer, interrupt, setModel, setPermissionMode, refresh, close, reopen, remove, pending: (convId: Id) => pendingFor(convId).map((p) => p.req) };
 }

@@ -36,6 +36,20 @@ export const createMonday = (fetchFn: typeof fetch = fetch): Tracker => {
     async choices(_host, cred) {
       return (await boards(cred.token)).map((b) => ({ id: b.id, name: b.name }));
     },
+    async destinations(_host, cred) {
+      return (await boards(cred.token)).map((b) => ({ id: b.id, name: b.name }));
+    },
+    async create(_host, cred, { title, notes, destination }) {
+      const me = (await gql(cred.token, "{ me { id } }")).me as { id: string };
+      const board = (await boards(cred.token)).find((b) => b.id === destination);
+      if (!board) throw new Error("monday: that board is not one of your recent boards");
+      const people = board.columns.find((c) => c.type === "people");
+      const values = people ? { [people.id]: { personsAndTeams: [{ id: Number(me.id), kind: "person" }] } } : {}; // no people column: the item can't be assigned
+      const made = (await gql(cred.token, `mutation ($b: ID!, $n: String!, $v: JSON) { create_item(board_id: $b, item_name: $n, column_values: $v) { id url } }`,
+        { b: destination, n: title, v: JSON.stringify(values) })).create_item as { id: string; url?: string };
+      if (notes) await gql(cred.token, `mutation ($i: ID!, $t: String!) { create_update(item_id: $i, body: $t) { id } }`, { i: made.id, t: notes });
+      return { url: safeUrl(made.url) };
+    },
     async mine(host, cred, scope) {
       const me = (await gql(cred.token, "{ me { id name } }")).me as { id: string; name: string };
       const out: Task[] = [];
