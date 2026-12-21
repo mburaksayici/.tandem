@@ -119,7 +119,7 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--r3);
   background: var(--surface);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  box-shadow: var(--shadow-pop);
   font-size: var(--t-ui);
 }
 .tab-menu > button {
@@ -172,7 +172,7 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--r3);
   background: var(--surface);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
+  box-shadow: var(--shadow-pop);
   animation: drawer-in 160ms ease-out;
 }
 @keyframes drawer-in { from { opacity: 0; transform: translateX(-8px); } }

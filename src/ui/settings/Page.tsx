@@ -137,17 +137,15 @@ const THEMES = [
 ] as const;
 
 const STYLES = [
-  { value: "graphite", label: "Graphite" },
-  { value: "studio", label: "Studio" },
-  { value: "console", label: "Console" },
-  { value: "classic", label: "Classic" },
+  { value: "graphite", label: "AIDE" },
+  { value: "classic", label: "VS Code" },
 ] as const;
 
 function Appearance() {
   const [s, update] = useSettings();
   return (
     <>
-      <Section title="Style" description="Colours, contrast and corners across the whole app. Each one has a dark and a light half.">
+      <Section title="Style" description="AIDE's own colours, or VS Code's Dark and Light Modern so the two look the same. Each has a dark and a light half.">
         <div className="set-themes set-styles" role="radiogroup" aria-label="Style">
           {STYLES.map((t) => (
             <button key={t.value} role="radio" aria-checked={s.style === t.value} className="set-theme" onClick={() => update({ style: t.value })}>

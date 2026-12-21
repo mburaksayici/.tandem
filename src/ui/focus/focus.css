@@ -1,33 +1,32 @@
 .focus { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 
-.focus-bar { display: flex; align-items: center; gap: var(--s3); min-height: 56px; padding: 0 var(--s4); border-bottom: 1px solid var(--border); background: var(--surface); }
-.focus-bar h1 { margin: 0 var(--s2) 0 0; font-size: var(--t-title); font-weight: 600; }
-.focus-scope { height: 38px; padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); color: var(--text); font-size: var(--t-ui); }
+.focus-bar { gap: var(--s2); }
+.focus-scope { height: var(--h-md); padding: 0 var(--s2); border: 0; border-radius: var(--r1); background: var(--surface-2); color: var(--text); font-size: var(--t-sm); }
 .focus-bar .btn-ghost { display: inline-flex; align-items: center; gap: var(--s1); }
-.focus-bar .btn-ghost[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+.focus-bar .btn-ghost[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); }
+.focus-bar .btn-ghost { font-size: var(--t-sm); }
 .focus-grid { position: relative; margin-left: var(--s2); }
 .focus-grid-away { position: fixed; inset: 0; z-index: 9; }
-.focus-grid-pop { position: absolute; top: calc(100% + var(--s1)); left: 0; z-index: 10; padding: var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.focus-grid-pop { position: absolute; top: calc(100% + var(--s1)); left: 0; z-index: 10; padding: var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-pop); }
 .focus-presets { display: flex; gap: var(--s1); margin-bottom: var(--s2); }
 .focus-cells { display: grid; grid-template-columns: repeat(8, 22px); gap: 3px; }
 .focus-cells button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: var(--r1); background: var(--bg); }
 .focus-cells button[data-on] { background: var(--accent, var(--text-dim)); border-color: transparent; }
 .focus-grid-size { margin: var(--s2) 0 0; font-size: var(--t-sm); color: var(--text-dim); }
-.focus-page { font-size: var(--t-ui); color: var(--text-dim); white-space: nowrap; }
-.focus-prefix { font: 600 14px var(--mono); color: var(--warn); }
+.focus-page { font-size: var(--t-sm); color: var(--text-faint); white-space: nowrap; }
+.focus-prefix { font: 600 var(--t-sm) var(--mono); color: var(--warn); }
 
 /* panes touch: one hairline between them, no gaps */
 .focus-panes { flex: 1; min-height: 0; display: grid; gap: 1px; background: var(--border); }
 .fp { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
 .fp:focus { outline: none; }
 .focus[data-tmux] .fp:focus-within { box-shadow: inset 0 0 0 2px var(--accent, var(--text-dim)); }
-.fp-num { flex: none; min-width: 20px; padding: 1px 5px; border: 1px solid var(--border); border-radius: var(--r1); font: 600 12px var(--mono); text-align: center; color: var(--text-dim); }
+.fp-num { flex: none; min-width: 20px; padding: 1px 5px; border: 0; border-radius: var(--r1); background: var(--surface-2); font: 600 var(--t-meta) var(--mono); text-align: center; color: var(--text-dim); }
 .fp > .chat { flex: 1; min-height: 0; height: auto; }
-.fp-head { display: flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 0 var(--s1) 0 var(--s3); border-bottom: 1px solid var(--border); background: var(--surface); }
-.fp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-body); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* narrow panes: the dot alone carries the state (the word stays for screen readers) so the title gets the room */
+.fp-head { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s1) 0 var(--s3); border-bottom: 1px solid var(--border); background: var(--bg-app); }
+.fp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-ui); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fp-head .state { flex: none; }
-.fp-panel { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--text-dim); }
+.fp-panel { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--text-faint); }
 
 /* something happened here: the edges pulse until the pane is clicked */
 .fp[data-alert]::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 2px solid var(--glow); animation: fp-glow 1.4s ease-in-out infinite; }

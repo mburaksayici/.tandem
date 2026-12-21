@@ -2,7 +2,7 @@
 // Loaded by App.tsx only when `import.meta.env.DEV` and the URL has `?fake=1` (seeded) or `?fake=empty`.
 // Panels and folders still come from the real server. Raw messages mimic the SDK shapes in spikes/agent/samples.
 import type { ServerEvent } from "@shared/api";
-import type { Conversation, Folder, Message, PermissionRequest, SessionState, TurnDiff } from "@shared/types";
+import type { Conversation, Folder, HistoryHit, InternalApp, Message, PermissionRequest, RepoStatus, SessionState, Task, TimelineEntry, TrackerAccount, TurnDiff } from "@shared/types";
 
 const realFetch = window.fetch.bind(window);
 const sockets = new Set<WebSocket>();
@@ -148,6 +148,17 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     void reply(convs.get(p.convId)!, body.allow ? "Plan: 14 to add, 2 to change, 0 to destroy. The NAT gateways are the only billable additions." : "Understood, I won't run it. Tell me how you'd like to proceed.");
     return json({ ok: true });
   }
+  // the other pages, so their density can be designed and reviewed (DESIGN.md P0)
+  if (seeded && url.pathname === "/api/history/search") {
+    const q = String(body?.q ?? "").toLowerCase();
+    const all = [...convs.values(), ...pastConvs()].filter((c) => !q || `${c.title} ${c.summary}`.toLowerCase().includes(q));
+    return json(all.map((c): HistoryHit => ({ conversation: c, panelName: "Payments", snippet: c.summary })));
+  }
+  if (seeded && area === "panels" && sub === "timeline") return json(timeline(id!));
+  if (seeded && url.pathname === "/api/repos") return json(repos());
+  if (seeded && url.pathname === "/api/trackers/accounts") return json([{ kind: "jira", host: "acme.atlassian.net", login: "you@acme.dev", username: "you@acme.dev", scope: null, error: null, fetchedAt: Date.now(), taskCount: tasks().length }] satisfies TrackerAccount[]);
+  if (seeded && url.pathname === "/api/trackers/tasks") return json(tasks());
+  if (seeded && url.pathname === "/api/apps") return json(apps());
   if (conv) {
     if (method === "PATCH") { Object.assign(conv, body); return json(conv); }
     if (sub === "messages" && method === "GET") return json(messages.get(conv.id) ?? []);
@@ -168,5 +179,70 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   return realFetch(input, init);
 }) as typeof fetch;
+
+// ---- seeds for History, Timeline, Repos, Tasks, Apps ----
+const DAY = 24 * 60 * MIN;
+let past: Conversation[] | null = null;
+function pastConvs(): Conversation[] {
+  const now = Date.now();
+  past ??= [
+    ["Move session cookies to SameSite=Lax", "Login broke inside the partner iframe. Cookies now SameSite=Lax with an explicit allow-list for the two partner origins.", 3],
+    ["Speed up the invoices list", "N+1 on line items. One joined query plus a covering index; the page went from 2.4 s to 180 ms on prod data.", 9],
+    ["Terraform state split", "Network, data and app now have their own state files and locks, so a plan in one no longer blocks the others.", 21],
+    ["Retry policy for the email worker", "Exponential backoff with jitter, max 6 tries, then the job lands in the dead-letter queue with the last error.", 48],
+    ["Feature flags for the new checkout", "Checkout v2 behind a per-account flag; support can flip it from the admin tool.", 130],
+  ].map(([title, summary, days], i) => ({
+    id: `past-${i}`, panelId: "", featureId: null, agent: i % 3 === 2 ? "codex" : "claude", model: null, permissionMode: "default", effort: null, thinking: true, agentSessionId: null,
+    title: title as string, summary: summary as string, state: "done", status: "closed", folderIds: [], x: 0, y: 0, isApp: false, costUsd: 0, tokens: 0,
+    createdAt: now - (days as number) * DAY - 40 * MIN, updatedAt: now - (days as number) * DAY, closedAt: now - (days as number) * DAY,
+  }));
+  return past;
+}
+function timeline(panelId: string): TimelineEntry[] {
+  return pastConvs().map((c, i) => ({
+    id: `tl-${i}`, panelId, convId: c.id, ts: c.closedAt!, title: c.title, paragraph: c.summary, folderIds: [],
+    commits: [{ folderId: "", sha: (0xa1b2c3 + i * 7919).toString(16).padEnd(7, "0"), subject: c.title.toLowerCase(), ts: c.closedAt! }],
+  }));
+}
+function repos(): RepoStatus[] {
+  const now = Date.now();
+  const check = (id: number, name: string, conclusion: "success" | "failure" | null, status: "completed" | "in_progress" = "completed") => ({ id, name, status, conclusion, url: "https://github.com", headSha: "a1b2c3d" });
+  const pr = (number: number, title: string, author: string, branch: string, decision: "approved" | "changes_requested" | "review_required" | null, checks: ReturnType<typeof check>[], hours: number) =>
+    ({ number, title, author, url: "https://github.com", branch, draft: false, reviewDecision: decision, checks, comments: [], updatedAt: now - hours * 60 * MIN });
+  return [
+    { folderId: "f-api", forge: "github", host: "github.com", repo: "acme/payments-api", fetchedAt: now, error: null,
+      pulls: [
+        pr(482, "Idempotent Stripe refund webhooks", "you", "fix/refund-dedupe", "review_required", [check(1, "test", null, "in_progress"), check(2, "lint", "success")], 1),
+        pr(479, "Rate limiter for the public API", "you", "feat/rate-limit", "approved", [check(3, "test", "success"), check(4, "lint", "success")], 20),
+        pr(471, "Invoice PDF honours the account locale", "dana", "fix/pdf-locale", "changes_requested", [check(5, "test", "failure"), check(6, "lint", "success")], 50),
+      ],
+      failingRunsOnDefault: [], deployments: [{ id: 1, environment: "production", state: "success", ref: "v2.41.0", url: null, createdAt: now - 5 * 60 * MIN }, { id: 2, environment: "staging", state: "in_progress", ref: "main", url: null, createdAt: now - 8 * MIN }] },
+    { folderId: "f-infra", forge: "github", host: "github.com", repo: "acme/infra", fetchedAt: now, error: null,
+      pulls: [pr(118, "Split the staging VPC", "you", "infra/staging-vpc", null, [check(7, "terraform plan", "success")], 3)],
+      failingRunsOnDefault: [check(8, "drift-detect", "failure")], deployments: [] },
+  ] as RepoStatus[];
+}
+function tasks(): Task[] {
+  const now = Date.now();
+  const t = (n: number, title: string, status: string, category: Task["category"], priority: string, project: string, dueDays: number | null): Task => ({
+    id: `jira:acme:${n}`, kind: "jira", host: "acme.atlassian.net", key: `PAY-${n}`, title, status, category, project, assignee: "you", priority,
+    due: dueDays === null ? null : now + dueDays * DAY, updatedAt: now - n * 60 * MIN, url: "https://acme.atlassian.net",
+  });
+  return [
+    t(212, "Refund webhooks double-credit customers", "In Progress", "doing", "High", "Payments", 1),
+    t(208, "Staging VPC isolation", "In Review", "doing", "Medium", "Platform", 3),
+    t(215, "CSV payout export for finance", "To Do", "todo", "Medium", "Admin tools", 6),
+    t(216, "Invoice PDF currency follows account locale", "To Do", "todo", "High", "Payments", 2),
+    t(219, "Public API rate limits in the docs", "To Do", "todo", "Low", "Docs", null),
+    t(201, "Flaky checkout e2e", "Done", "done", "Medium", "Payments", null),
+  ];
+}
+function apps(): InternalApp[] {
+  const now = Date.now();
+  return [
+    { id: "app-1", panelId: "", convId: null, name: "Payouts admin", cwd: "/work/admin", run: "bun run dev", url: "http://localhost:3000", port: 3000, screenshotPath: null, running: true, createdAt: now - 2 * DAY },
+    { id: "app-2", panelId: "", convId: null, name: "Webhook inspector", cwd: "/work/tools/hooks", run: "npm start", url: null, port: 8080, screenshotPath: null, running: false, createdAt: now - 9 * DAY },
+  ];
+}
 
 console.info("[fake] conversation routes are faked (dev only)");

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ChangedFile, TurnDiff } from "@shared/types";
-import { diffTarget, gitWhere, inFolder, isSafeRelPath, panelOfWorkspace, parseTokens, workspaceJson, workspacePath } from "./uris";
+import { colorCustomizations, diffTarget, gitWhere, inFolder, isSafeRelPath, panelOfWorkspace, parseTokens, workspaceJson, workspacePath } from "./uris";
 
 const folder = { id: "f1", path: "/work/my api", name: "api" };
 const diff: TurnDiff = { convId: "c", turn: 2, files: [], before: { f1: "a".repeat(40) }, after: { f1: "b".repeat(40) } };
@@ -49,6 +49,9 @@ test("VS Code is painted in AIDE's colours; only known tokens with hex values ge
   expect(paint["sideBar.border"]).toBe("#262a31");
   expect(paint["button.background"]).toBeUndefined();
   expect(parseTokens("not json")).toEqual({});
+  // VS Code's sidebar takes AIDE's sidebar colour when the UI sends it, else the surface
+  expect(colorCustomizations({ "bg-app": "#0e0f12", surface: "#191a1f" })["sideBar.background"]).toBe("#0e0f12");
+  expect(colorCustomizations({ surface: "#191a1f" })["sideBar.background"]).toBe("#191a1f");
 });
 
 test("a reference names a linked worktree by its name, a normal checkout by its branch", () => {

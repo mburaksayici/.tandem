@@ -148,7 +148,7 @@ export default function FocusPage() {
 
   return (
     <div className="focus" data-tmux={tmux || undefined}>
-      <header className="focus-bar">
+      <header className="page-head focus-bar">
         <h1>Focus</h1>
         <select className="focus-scope" aria-label="Show conversations from" value={known ? scope : "all"} onChange={(e) => setScope(e.target.value as Scope)}>
           <option value="all">All projects</option>

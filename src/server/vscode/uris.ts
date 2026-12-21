@@ -30,7 +30,7 @@ export function diffTarget(diff: TurnDiff, folder: Pick<Folder, "id" | "path" | 
 }
 
 /** AIDE's design tokens the UI sends, painted onto VS Code's surfaces so the workbench reads as part of AIDE. */
-export const TOKENS = ["bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg"] as const;
+export const TOKENS = ["bg-app", "bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg"] as const;
 export type Tokens = Partial<Record<(typeof TOKENS)[number], string>>;
 
 /** Only `#rgb`..`#rrggbbaa` survive: the values land in a settings file VS Code trusts. */
@@ -46,8 +46,10 @@ export function colorCustomizations(t: Tokens) {
   const paint: Record<string, string | undefined> = {};
   const set = (value: string | undefined, keys: string[]) => { for (const k of keys) paint[k] = value; };
   set(t.bg, ["editor.background", "editorGutter.background", "tab.activeBackground", "breadcrumb.background", "panel.background", "terminal.background"]);
-  set(t.surface, ["sideBar.background", "sideBarSectionHeader.background", "activityBar.background", "titleBar.activeBackground", "titleBar.inactiveBackground",
-    "statusBar.background", "statusBar.noFolderBackground", "editorGroupHeader.tabsBackground", "tab.inactiveBackground", "menu.background", "quickInput.background"]);
+  // VS Code's chrome takes AIDE's sidebar colour so the seam between them disappears
+  set(t["bg-app"] ?? t.surface, ["sideBar.background", "sideBarSectionHeader.background", "activityBar.background", "titleBar.activeBackground", "titleBar.inactiveBackground",
+    "statusBar.background", "statusBar.noFolderBackground", "editorGroupHeader.tabsBackground", "tab.inactiveBackground"]);
+  set(t.surface, ["menu.background", "quickInput.background"]);
   set(t["surface-2"], ["list.hoverBackground", "list.inactiveSelectionBackground", "input.background", "dropdown.background", "editorWidget.background"]);
   set(t.border, ["sideBar.border", "activityBar.border", "titleBar.border", "statusBar.border", "panel.border", "editorGroup.border",
     "editorGroupHeader.tabsBorder", "tab.border", "sideBarSectionHeader.border", "input.border", "dropdown.border", "widget.border"]);

@@ -360,19 +360,23 @@
 .ci-item svg { flex: none; margin-top: 3px; color: var(--err); }
 .ci-item:hover { background: var(--surface-2); }
 
-/* ---- page header: one per page, 44px; title or context left, quiet tools right, at most one primary ---- */
+/* ---- page header: one per page; title + quiet context left, tools right, at most one primary ---- */
 .page-head {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--s1);
-  height: var(--h-bar);
-  padding: 0 var(--s3) 0 var(--s4);
+  min-height: var(--h-bar);
+  padding: 0 var(--s3) 0 var(--s5);
   box-sizing: border-box;
   border-bottom: 1px solid var(--border);
   background: var(--bg);
 }
+.page-head-in { flex: 1; min-width: 0; max-width: var(--pcol, none); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: 6px 0; } /* narrow: the tools wrap under the title */
+.page-head-in > div:first-child { display: flex; align-items: baseline; gap: var(--s3); min-width: 0; }
 .page-head-fill { flex: 1; min-width: 0; }
-.page-head h1 { margin: 0 var(--s2) 0 0; font-size: var(--t-ui); font-weight: 600; white-space: nowrap; }
+.page-head h1 { margin: 0; font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.page-sub { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sm); color: var(--text-faint); }
 .page-head .btn-primary { margin-left: var(--s2); }
 .page-head .btn-primary kbd { border: 0; background: rgb(0 0 0 / 0.12); color: inherit; opacity: 0.8; }
 .head-btn {

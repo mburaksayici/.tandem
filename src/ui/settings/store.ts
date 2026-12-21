@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 export interface Settings {
   theme: "dark" | "light" | "system";
-  style: "graphite" | "studio" | "console" | "classic"; // token set, see theme/tokens.css
+  style: "graphite" | "classic"; // token set, see theme/tokens.css ("graphite" is the AIDE house style)
   scale: number; // whole-UI zoom: 0.9 … 1.3
   reduceMotion: boolean;
   sounds: boolean; // beeps for "needs you" and "done"
@@ -28,7 +28,8 @@ function load(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings>;
     const legacyTheme = localStorage.getItem("aide.theme"); // before Settings existed
-    return { ...DEFAULTS, ...(legacyTheme === "light" && { theme: "light" as const }), ...saved };
+    const style = saved.style === "classic" ? "classic" : "graphite"; // studio and console were retired
+    return { ...DEFAULTS, ...(legacyTheme === "light" && { theme: "light" as const }), ...saved, style };
   } catch {
     return DEFAULTS;
   }
