@@ -156,6 +156,14 @@ if worktree you should refenrece by it btw. if not you should reference by branc
 i want you to create focus mode feature. on left hand side we should have it. it should show 5 panes at most, latest convos. any popup or needs you  or completed tasks, should popup even if convo is closed. it should split the page into max N, horizontal. if user close the convo, but either needs you or completed happens, it should be brought back. also any window, should be animated on its edges to show sth happened till user clicks on this pane. panes should have no empty space bw. you should have an option on top on somewhere to group this either across all projects , or groups to filter.
 ```
 
+### 14
+```
+add all to project now , or may be you can create a folder and dump their mds to there, so we'll reference them on redesigning the app
+```
+```
+commit all current changes and merge to main. then spend 45 mins researching on skills mentioned and critiqueing AIDE and redesigning the app. set timer now, and when you think you are done, check time again and if 45 mins not reached still work on redesign /design fixes. then deploy the app.
+```
+
 ---
 
 ## B. Product mottos (extended)
