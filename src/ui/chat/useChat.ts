@@ -23,19 +23,32 @@ export function useChat(convId: string) {
     api("GET /api/conversations/:id/permissions", { params }).then((p) => stale || setPermissions(p), fail);
     api("GET /api/conversations/:id/diffs", { params }).then((d) => stale || setDiffs(d), fail);
 
+    // tokens land in `buffered` and render once per frame; anything that replaces streams flushes first so no late chunk survives it
+    let buffered: Record<string, string> = {}, frame = 0;
+    const flush = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      const chunks = buffered;
+      buffered = {};
+      if (Object.keys(chunks).length) setStreams((s) => { const next = { ...s }; for (const k in chunks) next[k] = (next[k] ?? "") + chunks[k]; return next; });
+    };
     const unsubscribe = subscribe((e) => {
+      if (e.type === "message.appended" || e.type === "state.changed") flush();
       if (e.type === "message.appended" && e.message.convId === convId) {
         setMessages((prev) => (prev.some((m) => m.id === e.message.id) ? prev : [...prev, e.message]));
         const apiId = (e.message.raw as { type?: string; message?: { id?: string } } | null)?.message?.id;
         if (e.message.role !== "user") setStreams((s) => (apiId ? Object.fromEntries(Object.entries(s).filter(([k]) => !k.startsWith(`${apiId}:`))) : {}));
       }
-      if (e.type === "message.delta" && e.convId === convId) setStreams((s) => ({ ...s, [e.messageId]: (s[e.messageId] ?? "") + e.text }));
+      if (e.type === "message.delta" && e.convId === convId) {
+        buffered[e.messageId] = (buffered[e.messageId] ?? "") + e.text;
+        frame ||= requestAnimationFrame(flush);
+      }
       if (e.type === "state.changed" && e.convId === convId && e.to !== "running") setStreams({});
       if (e.type === "permission.requested" && e.request.convId === convId) setPermissions((prev) => [...prev.filter((p) => p.id !== e.request.id), e.request]);
       if (e.type === "permission.resolved" && e.convId === convId) setPermissions((prev) => prev.filter((p) => p.id !== e.id));
       if (e.type === "turn.diff" && e.diff.convId === convId) setDiffs((prev) => [...prev.filter((d) => d.turn !== e.diff.turn), e.diff]);
     });
-    return () => { stale = true; unsubscribe(); };
+    return () => { stale = true; unsubscribe(); cancelAnimationFrame(frame); };
   }, [convId]);
 
   const guard = (p: Promise<unknown>) => p.then(() => (setError(null), true), (err: Error) => (setError(err.message), false));

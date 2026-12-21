@@ -1,22 +1,19 @@
 import { append, MicButton } from "./Dictation";
 import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
 import { AppWindow, ArrowUp, AtSign, ChevronDown, Code, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Streamdown } from "streamdown";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Prose } from "./Prose";
 import { StateBadge } from "../canvas/StateBadge";
 import { FolderChips } from "../panels/Folders";
 import "./chat.css";
 import { api, serverUrl, subscribe } from "../lib/api";
 import { isSameCode, refLabel, refPrompt } from "./codeRefs";
+import { ChangedFiles } from "./ChangedFiles";
 import { ConvControls, ConvSettings, useAddFolder } from "./ConvControls";
 import { PermissionCard } from "./PermissionCard";
 import { toTurns, type ChatItem } from "./render";
 import { ToolRow } from "./ToolRow";
 import { useChat, type Image } from "./useChat";
-
-const Prose = ({ text, live }: { text: string; live?: boolean }) => (
-  <div className="prose"><Streamdown mode={live ? "streaming" : "static"} isAnimating={live} controls={false}>{text}</Streamdown></div>
-);
 
 /** Opens the Diff section on the working tree: "head" = uncommitted, "main" = whole branch. */
 function openDiff(convId: string, scope: "head" | "main") {
@@ -51,7 +48,7 @@ function TranscriptImage({ src }: { src: string }) {
 }
 
 /** Text, notices and runs of consecutive tool calls (drawn as one compact list). */
-export function Items({ items, folders }: { items: ChatItem[]; folders: Folder[] }) {
+export const Items = memo(function Items({ items, folders }: { items: ChatItem[]; folders: Folder[] }) {
   const out: React.ReactNode[] = [];
   for (let i = 0; i < items.length; i++) {
     const item = items[i]!;
@@ -70,7 +67,7 @@ export function Items({ items, folders }: { items: ChatItem[]; folders: Folder[]
     else out.push(<p key={item.id} className="notice">{item.text}</p>);
   }
   return <>{out}</>;
-}
+});
 
 const formatTokens = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k` : String(n));
 
@@ -334,8 +331,8 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
         <FolderChips folders={convFolders} />
         <span className="chat-head-fill" />
         {conv.tokens > 0 && <span className="chat-usage" title="Tokens (input + output) and cost so far in this conversation">{formatTokens(conv.tokens)} tokens · ${conv.costUsd.toFixed(2)}</span>}
-        <button className="expand-btn" title="Changes since the last commit" onClick={() => openDiff(conv.id, "head")}><FileDiff size={18} aria-hidden /> Local changes</button>
-        <button className="expand-btn" title="Everything this branch changed against main/master" onClick={() => openDiff(conv.id, "main")}><GitCompare size={18} aria-hidden /> Vs main</button>
+        <button className="expand-btn" title="Files changed since the last commit (not committed yet)" onClick={() => openDiff(conv.id, "head")}><FileDiff size={18} aria-hidden /> Since last commit</button>
+        <button className="expand-btn" title="Everything this branch changed compared with main/master" onClick={() => openDiff(conv.id, "main")}><GitCompare size={18} aria-hidden /> Branch vs main</button>
         <button className="icon-btn" aria-label={conv.isApp ? "Show in Apps" : "Save as internal app"} title={conv.isApp ? "Show in Apps" : "Save as internal app"}
           onClick={() => { location.hash = conv.isApp ? "#/apps" : `#/apps/flag/${conv.id}`; }}><AppWindow size={18} aria-hidden /></button>
         {props.onExpand
@@ -345,6 +342,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
         <button className="icon-btn" aria-label="Close conversation" title="Close: moves it to History (⌘W)" onClick={props.onClose}><X size={20} aria-hidden /></button>
       </header>}
 
+      <div className="chat-body"><div className="chat-main">
       <div className="chat-scroll" ref={scroller}
         onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
         <div className="chat-col">
@@ -360,7 +358,10 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
           })}
           {conv.state === "running" && !chat.streaming && <p className="working" aria-live="polite">Claude is working</p>}
           {chat.permissions.map((p) => (
-            <PermissionCard key={p.id} request={p} folders={props.folders} onAnswer={(allow, message) => chat.answer(p.id, allow, message)} />
+            <PermissionCard key={p.id} request={p} folders={props.folders} onAnswer={async (allow, message) => {
+              // approving a plan leaves plan mode, so the stored mode must follow or a resume would plan again
+              if ((await chat.answer(p.id, allow, message)) && allow && p.toolName === "ExitPlanMode") await api("PATCH /api/conversations/:id", { params: { id: conv.id }, body: { permissionMode: "acceptEdits" } }).catch(() => undefined);
+            }} />
           ))}
           {chat.error && <p className="form-error" role="alert">{chat.error}</p>}
         </div>
@@ -374,6 +375,9 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
         <ConvControls conv={conv} folders={props.folders} onError={chat.setError} />
         {!props.compact && <p className="chat-hint"><GitFork size={14} aria-hidden /><span>The send button's menu has <b>Fork and send</b>: branch from here into a new card.</span></p>}
       </footer>
+      </div>
+      {!props.compact && <ChangedFiles convId={conv.id} folders={props.folders} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}
+      </div>
     </div>
   );
 }

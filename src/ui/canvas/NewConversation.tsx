@@ -1,6 +1,7 @@
 import type { AgentKind, Folder, PermissionMode } from "@shared/types";
 import { ArrowUp, Check, FolderGit2, Folder as FolderIcon, ImagePlus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { AgentIcon } from "../chat/AgentIcon";
 import { AGENTS, agentOf, MODES } from "../chat/agents";
 import { getSettings } from "../settings/store";
 import { IMAGE_TYPES, toImages } from "../chat/ChatView";
@@ -119,6 +120,7 @@ export function NewConversation(props: {
           <div className="composer-bar">
             <button className="composer-icon" aria-label="Attach images" title="Attach images (or paste, drop)" onClick={() => fileInput.current?.click()}><ImagePlus size={18} aria-hidden /></button>
             <div className="conv-settings">
+              <span className="conv-agent" title={agentOf(agent).label}><AgentIcon agent={agent} /></span>
               <select aria-label="Agent" value={agent} onChange={(e) => { setAgent(e.target.value as AgentKind); setModel(null); }}>
                 {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
               </select>

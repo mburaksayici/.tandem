@@ -40,7 +40,7 @@
   flex-direction: column;
   gap: var(--s5);
 }
-.turn { display: flex; flex-direction: column; gap: var(--s4); }
+.turn { display: flex; flex-direction: column; gap: var(--s4); content-visibility: auto; contain-intrinsic-size: auto 400px; } /* long chats: offscreen turns skip layout and paint */
 .turn + .turn { padding-top: var(--s5); border-top: 1px solid var(--border); }
 
 .msg-user {
@@ -353,6 +353,7 @@
   border-top-color: var(--accent); border-right-color: var(--accent); animation: spin 800ms linear infinite;
 }
 .conv-settings { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
+.conv-agent { display: grid; place-items: center; flex: none; width: 24px; color: var(--text); }
 .conv-settings select {
   height: 30px; flex: 0 1 auto; min-width: 0; padding: 0 var(--s2); /* shrinks before it clips: the chevron stays visible */
   border: 0; border-radius: var(--r1); background: none; color: var(--text-dim);
@@ -421,3 +422,28 @@ button.conv-chip:hover, button.conv-chip[aria-expanded="true"] { background: var
   z-index: 5;
 }
 .chat[data-compact] .chat-head .state { font-size: 0; gap: 0; } /* the dot is enough in a small window; the title needs the room */
+.perm-plan { border-color: var(--border); background: var(--surface); }
+.perm-plan .perm-head > svg { color: var(--accent); }
+.perm-plan-body { max-height: min(50vh, 460px); overflow: auto; padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); }
+
+/* ---- body row: the chat, and (big window only) the files changing on the right ---- */
+.chat-body { flex: 1; min-height: 0; display: flex; }
+.chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.changed { flex: none; width: 300px; overflow-y: auto; padding: var(--s4) var(--s3); border-left: 1px solid var(--border); background: var(--bg); }
+.changed-head { margin: 0 0 var(--s3); font-size: 14px; font-weight: 600; color: var(--text-dim); }
+.changed-head b { margin-left: var(--s1); color: var(--text); }
+.changed-folder { margin: var(--s3) 0 var(--s1); font-size: 13px; font-weight: 600; }
+.changed ul { list-style: none; margin: 0; padding: 0; }
+.changed-file {
+  display: grid; grid-template-columns: 14px auto 1fr auto; align-items: center; gap: var(--s2);
+  padding: 6px var(--s2); border-radius: var(--r2); border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent); margin-bottom: 2px; cursor: grab; font-size: 14px;
+}
+.changed-file[data-status="A"] { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+.changed-file[data-status="D"] { border-left-color: var(--err); background: color-mix(in srgb, var(--err) 8%, transparent); }
+.changed-file:hover { background: var(--surface-2); }
+.changed-file:active { cursor: grabbing; }
+.changed-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.changed-dir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; color: var(--text-dim); font-size: 12px; }
+.changed-n { font-family: var(--mono); font-size: 12px; }
+@media (max-width: 1100px) { .changed { display: none; } }

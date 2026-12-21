@@ -5,13 +5,14 @@
   --bg: #1f1f1f;
   --surface: #181818;
   --surface-2: #2a2a2a;
-  --border: #2e2e2e;
-  --text: #d4d4d4;
+  --border: #2b2b2b;
+  --text: #cccccc;
   --text-dim: #9d9d9d;
   --accent: #4daafc;
   --accent-fg: #1f1f1f; /* text on an accent fill */
-  --primary: #4daafc; /* the one filled button per screen */
-  --primary-fg: #1f1f1f;
+  --primary: #0078d4; /* the one filled button per screen (VS Code blue) */
+  --primary-fg: #ffffff;
+  --shadow-pop: 0 8px 28px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.04); /* menus and popovers */
   --ok: #3fb950;
   --warn: #d9a520;
   --err: #f85149;
@@ -25,9 +26,9 @@
   --s7: 48px;
   --s8: 64px;
 
-  --r1: 3px;
+  --r1: 4px;
   --r2: 6px;
-  --r3: 8px;
+  --r3: 10px;
 
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
@@ -45,6 +46,7 @@
   --accent-fg: #fff;
   --primary: #005fb8;
   --primary-fg: #fff;
+  --shadow-pop: 0 8px 28px rgb(0 0 0 / 0.14), 0 0 0 1px rgb(0 0 0 / 0.04);
   --ok: #1a7f37;
   --warn: #8a6100;
   --err: #cf222e;
@@ -108,7 +110,8 @@ body {
   font-family: "Inter Variable", system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
-  font-feature-settings: "cv11", "ss01";
+  font-feature-settings: "cv11", "ss01", "calt";
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -133,8 +136,9 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: var(--r1);
 }
 
 @media (prefers-reduced-motion: reduce) {

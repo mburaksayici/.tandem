@@ -38,11 +38,11 @@ export function Rail(props: { active: SectionId; onSelect: (id: SectionId) => vo
           className="rail-btn"
           aria-label={s.label}
           aria-current={props.active === s.id ? "page" : undefined}
-          aria-keyshortcuts={`Control+${i + 1}`}
+          aria-keyshortcuts={i < 9 ? `Control+${i + 1}` : undefined}
           onClick={(e) => { e.currentTarget.blur(); props.onSelect(s.id); }}
         >
           <s.icon size={20} strokeWidth={1.75} aria-hidden />
-          <span className="tip" aria-hidden>{s.label}<kbd>⌃{i + 1}</kbd></span>
+          <span className="tip" aria-hidden>{s.label}{i < 9 && <kbd>⌃{i + 1}</kbd>}</span>
         </button>
       ))}
       <div className="rail-end">

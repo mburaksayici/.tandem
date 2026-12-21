@@ -3,8 +3,14 @@
   height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
 }
-.diff-empty { height: 100%; }
+/* the diff's status and empty state lie over VS Code; the chat takes the second column */
+.diff-code, .diff-over { grid-area: 1 / 1; }
+.diff-over { position: relative; z-index: 1; pointer-events: none; }
+.diff-over > * { pointer-events: auto; }
+.diff-empty { background: var(--bg); pointer-events: auto; }
+.diff-chat, .diff-chat-show { grid-column: 2; }
 
 /* ---- pickers (top of the chat column) ---- */
 .diff-pickers {
@@ -37,7 +43,9 @@
 
 /* ---- VS Code ---- */
 .diff-code { position: relative; min-width: 0; min-height: 0; }
-.diff-code iframe { display: block; width: 100%; height: 100%; border: 0; }
+.vscode-frame { position: absolute; inset: 0; }
+.vscode-frame[hidden] { display: none; }
+.vscode-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 .diff-status-bar {
   position: absolute;
   left: 50%;

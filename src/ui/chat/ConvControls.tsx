@@ -2,6 +2,7 @@ import type { Conversation, Effort, Folder, PermissionMode } from "@shared/types
 import { Check, ChevronDown, Folder as FolderIcon, FolderGit2, FolderPlus, GitBranch } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { AgentIcon } from "./AgentIcon";
 import { agentOf, EFFORTS, MODES } from "./agents";
 
 type Patch = { model?: string | null; folderIds?: string[]; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean };
@@ -39,6 +40,7 @@ export function ConvSettings({ conv, onError }: { conv: Conversation; onError: (
   const patch = usePatch(conv, onError);
   return (
     <div className="conv-settings">
+      <span className="conv-agent" title={agent.label}><AgentIcon agent={conv.agent} /></span>
       <select aria-label="Permission mode" title={MODES.find((m) => m.id === conv.permissionMode)?.hint} value={conv.permissionMode}
         onChange={(e) => void patch({ permissionMode: e.target.value as PermissionMode })}>
         {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}

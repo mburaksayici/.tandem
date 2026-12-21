@@ -15,6 +15,7 @@ export const agentOf = (id: AgentKind) => AGENTS.find((a) => a.id === id) ?? AGE
 
 export const MODES: { id: PermissionMode; label: string; hint: string }[] = [
   { id: "default", label: "Ask every time", hint: "Approve each edit and command" },
+  { id: "plan", label: "Plan", hint: "Reads and plans first; nothing changes until you approve the plan" },
   { id: "acceptEdits", label: "Auto-edit", hint: "Edits run; commands still ask" },
   { id: "auto", label: "Auto", hint: "Safe actions run; risky ones ask" },
   { id: "bypassPermissions", label: "Allow all", hint: "Never asks. Trusted folders only" },

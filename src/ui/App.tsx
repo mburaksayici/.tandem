@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppSuggestions } from "./apps/Suggestion";
-import DiffPage from "./diff/Page";
+import Workbench from "./diff/Page";
 import { FocusContext, useFocusData } from "./focus/Page";
 import { subscribe } from "./lib/api";
 import { beep, notify } from "./lib/beep";
@@ -23,7 +23,7 @@ export function App() {
   const focus = useFocusData(panels.panels.map((p) => p.id));
   const [dock, setDock] = useState(false);
 
-  // Ctrl+1..7 switch sections (Cmd+1..3 are kept for panel tabs); e.code keeps it layout-independent
+  // Ctrl+1..9 switch sections (Cmd+1..3 are kept for panel tabs); e.code keeps it layout-independent
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !e.code.startsWith("Digit")) return;
@@ -68,9 +68,8 @@ export function App() {
   }), []);
 
   const { Page } = sections.find((s) => s.id === section)!;
-  // Diff mode stays mounted once opened (hidden elsewhere): its VS Code iframe takes seconds to boot
-  const [diffOpened, setDiffOpened] = useState(false);
-  if (section === "diff" && !diffOpened) setDiffOpened(true);
+  // Diff and VS Code modes stay mounted from launch (hidden elsewhere): a VS Code window takes seconds to boot
+  const workbench = section === "diff" || section === "code";
   return (
     <div className="shell" data-dock={dock ? "open" : "closed"}>
       <TopBar waiting={needsYou} panels={panels} dockOpen={dock} onDock={() => setDock(true)} />
@@ -78,8 +77,8 @@ export function App() {
       <main className="content">
         <PanelsContext.Provider value={panels}>
           <FocusContext.Provider value={focus}>
-            {section !== "diff" && <Page key={panels.active?.id} />}
-            {diffOpened && <div className="keep-mounted" hidden={section !== "diff"}><DiffPage key={panels.active?.id} /></div>}
+            {!workbench && <Page key={panels.active?.id} />}
+            <div className="keep-mounted" hidden={!workbench}><Workbench section={section === "code" ? "code" : "diff"} /></div>
             <Palette />
             <AppSuggestions />
           </FocusContext.Provider>

@@ -65,7 +65,7 @@ function Canvas() {
   const [find, setFind] = useState<string | null>(null); // ⌘F / Ctrl+F: null = closed
   const findInput = useRef<HTMLInputElement>(null);
   const needle = find?.trim().toLowerCase() ?? "";
-  const { hits: textHits } = useHistorySearch(needle ? needle : "\u0000", { panelId: active?.id }); // body text; the headline is matched locally
+  const { hits: textHits } = useHistorySearch(needle || null, { panelId: active?.id }); // body text; the headline is matched locally
   const matches = needle ? new Set([
     ...convs.filter((c) => `${c.title} ${c.summary}`.toLowerCase().includes(needle)).map((c) => c.id),
     ...(textHits ?? []).map((h) => h.conversation.id),
@@ -100,6 +100,10 @@ function Canvas() {
     setNodes((prev) => {
       const rank = new Map([...convs].sort((a, b) => b.updatedAt - a.updatedAt).map((c, i) => [c.id, i]));
       const tallest = Math.min(260, Math.max(160, ...prev.filter((n) => !n.data.open).map((n) => n.measured?.height ?? 0)));
+      const hits = recent || !matches ? [] : convs.filter((c) => matches.has(c.id)).sort((a, b) => b.updatedAt - a.updatedAt);
+      const cols = Math.min(3, Math.max(1, hits.length)), gridW = cols * (CARD_W + RECENT_GAP) - RECENT_GAP;
+      const hitSlots = gridSlots(hits.length, { x: Math.min(...convs.map((c) => c.x)) - gridW - 160, y: Math.min(...convs.map((c) => c.y)) }, CARD_W, tallest, RECENT_GAP, cols);
+      const gathered = new Map(hits.map((c, i) => [c.id, hitSlots[i]!]));
       const slots = recent ? gridSlots(convs.length, { x: 0, y: 0 }, CARD_W, tallest, RECENT_GAP, recentColumns) : [];
       return convs.map((conv) => {
       const old = prev.find((n) => n.id === conv.id);
@@ -107,12 +111,30 @@ function Canvas() {
       const isOpen = conv.id === inCard;
       const data = { conv, folders: convFolders, panelFolders: folders, open: isOpen, onClose: close, onExpand: expand, onCollapse: collapse };
       const extra = { draggable: !isOpen && !recent, zIndex: isOpen ? 1000 : 0, className: matches && !matches.has(conv.id) ? "card-dim" : undefined, style: { transitionDelay: `${Math.min(rank.get(conv.id)!, 20) * 30}ms` } };
-      const home = recent ? slots[rank.get(conv.id)!]! : { x: conv.x, y: conv.y };
-      return old ? { ...old, ...extra, position: old.dragging && !recent ? old.position : home, data }
+      const found = gathered.get(conv.id); // find hits fly out to a grid beside the canvas; the rest stay put, dimmed
+      const home = recent ? slots[rank.get(conv.id)!]! : found ?? { x: conv.x, y: conv.y };
+      return old ? { ...old, ...extra, draggable: extra.draggable && !found, position: old.dragging && !recent && !found ? old.position : home, data }
         : { id: conv.id, type: "conv" as const, position: home, data, ...extra };
       });
     });
   }, [convs, folders, close, inCard, recent, recentColumns, matchKey]);
+
+  // gather on a find, fly back when it clears
+  const findView = useRef<{ x: number; y: number; zoom: number } | null>(null);
+  useEffect(() => {
+    if (recent) return;
+    setTween(true);
+    const done = setTimeout(() => setTween(false), 1600);
+    const ms = reducedMotion() ? 0 : 700;
+    if (matches?.size) {
+      findView.current ??= flow.getViewport();
+      setTimeout(() => void flow.fitView({ nodes: [...matches].map((id) => ({ id })), padding: "15%", maxZoom: 1, duration: ms }), 60);
+    } else if (findView.current) {
+      void flow.setViewport(findView.current, { duration: ms });
+      findView.current = null;
+    }
+    return () => clearTimeout(done);
+  }, [matchKey]);
 
   const toggleRecent = () => {
     const ms = reducedMotion() ? 0 : 700;
@@ -224,6 +246,20 @@ function Canvas() {
     setComposerAt({ x: Math.round(p.x - CARD_W / 2), y: Math.round(p.y - 60) });
   };
 
+  /** "+": a new conversation, and the least recently used card on screen steps out past the right edge to make room. */
+  const plus = () => {
+    const r = wrap.current!.getBoundingClientRect();
+    const tl = flow.screenToFlowPosition({ x: r.left, y: r.top }), br = flow.screenToFlowPosition({ x: r.right, y: r.bottom });
+    const lru = nodes.filter((n) => n.position.x + (n.measured?.width ?? CARD_W) > tl.x && n.position.x < br.x && n.position.y + (n.measured?.height ?? 120) > tl.y && n.position.y < br.y)
+      .map((n) => n.data.conv).sort((a, b) => a.updatedAt - b.updatedAt)[0];
+    if (lru && !recent) {
+      const x = Math.round(br.x + 80);
+      setConvs((prev) => prev.map((c) => (c.id === lru.id ? { ...c, x } : c)));
+      api("PATCH /api/conversations/:id", { params: { id: lru.id }, body: { x } }).catch((err: Error) => setError(err.message));
+    }
+    newAt();
+  };
+
   const create = async (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => {
     const conv: Conversation = await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, agent, model, permissionMode, ...(images.length && { images }), ...composerAt! } });
     setConvs((prev) => (prev.some((c) => c.id === conv.id) ? prev : [...prev, conv]));
@@ -310,6 +346,9 @@ function Canvas() {
             {matches && <span className="canvas-find-n">{matches.size}</span>}
           </label>
         )}
+        <button className="bar-btn" title="New conversation; the least recently used card moves out of the window" aria-label="Plus conversation" onClick={plus}>
+          <Plus size={18} aria-hidden />
+        </button>
         <button className="bar-btn" aria-pressed={recent} title="Lay every chat out newest first; press again to put them back"
           onClick={toggleRecent}>
           <Clock size={18} aria-hidden /> Recent
