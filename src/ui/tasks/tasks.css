@@ -7,7 +7,7 @@
 .tk-search input { width: 220px; border: 0; outline: 0; background: none; color: var(--text); font-size: 15px; }
 .tk-search:focus-within { border-color: var(--accent); }
 .tk-seg { display: flex; border: 1px solid var(--border); border-radius: var(--r2); overflow: hidden; }
-.tk-seg button { height: 38px; padding: 0 var(--s4); border: 0; background: none; color: var(--text-dim); font-size: 15px; }
+.tk-seg button { white-space: nowrap; height: 38px; padding: 0 var(--s4); border: 0; background: none; color: var(--text-dim); font-size: 15px; }
 .tk-seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
 
 .tk-rail { display: flex; flex-direction: column; gap: 2px; padding: var(--s4) var(--s3); border-right: 1px solid var(--border); background: var(--surface); overflow-y: auto; }

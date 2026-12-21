@@ -162,5 +162,8 @@ select {
 }
 select:disabled { cursor: default; opacity: 0.6; }
 
+/* a button label never breaks onto two lines */
+:is(.btn-primary, .btn-ghost, .btn-danger, .expand-btn) { white-space: nowrap; }
+
 /* press feedback: the control answers the click before the result arrives */
 :is(.btn-primary, .btn-ghost, .btn-danger, .expand-btn, .icon-btn, .composer-send):active:not(:disabled) { transform: scale(0.97); }

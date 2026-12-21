@@ -300,6 +300,7 @@
 .composer { container-type: inline-size; }
 /* too narrow for both pickers (five Focus panes): keep the permission mode, the model lives in the wider views */
 @container (max-width: 400px) { .conv-settings .conv-model { display: none; } }
+@container (max-width: 280px) { .composer .conv-settings { display: none; } } /* "Ask ev" helps nobody; the full view has the pickers */
 .composer:focus-within { border-color: color-mix(in srgb, var(--text) 35%, var(--border)); }
 .chat[data-dragging] .composer { border-color: var(--accent); border-style: dashed; background: color-mix(in srgb, var(--accent) 6%, var(--bg)); }
 .composer textarea {
