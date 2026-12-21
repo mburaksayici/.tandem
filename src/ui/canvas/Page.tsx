@@ -351,7 +351,7 @@ function Canvas() {
       {!composerAt && !open && (
         <div className="canvas-voice">
           <MicButton agent={getSettings().defaultAgent} onError={setError} onLive={setHeard} onText={(said) => { setSpoken(said); newAt(); }} />
-          <span className="canvas-voice-hint">{heard || "Hold to talk · starts a new conversation"}</span>
+          <span className="canvas-voice-hint">{heard || "Hold to talk: starts a new conversation"}</span>
         </div>
       )}
 

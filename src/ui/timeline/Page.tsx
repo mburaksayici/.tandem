@@ -170,7 +170,7 @@ export default function TimelinePage() {
             // zoomed in between month ticks: still say which month this is
             <span className="tl-tick tl-tick-pin" data-major>{new Date(origin + (view.x / view.ppd) * DAY).toLocaleDateString("en", { month: "short", year: "numeric" })}</span>
           )}
-          {ticks.map((t) => (
+          {ticks.filter((t) => t.major || !ticks.some((m) => m.major && Math.abs(tsX(m.ts) - tsX(t.ts)) < 90)).map((t) => ( // a week label a day off a month label would overprint it
             <span key={t.ts} className="tl-tick" data-major={t.major || undefined} style={{ left: tsX(t.ts) }}>{t.label}</span>
           ))}
           {nowX > 0 && nowX < size.w && <span className="tl-now" style={{ left: nowX }}>Today</span>}

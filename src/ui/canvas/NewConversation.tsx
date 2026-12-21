@@ -71,7 +71,7 @@ export function NewConversation(props: {
           {props.folders.length ? (
             <fieldset className="pick">
               <legend>
-                Folders <span className="dim">· the first you pick is where Claude starts</span>
+                Folders <span className="dim">Claude starts in the first one you pick</span>
                 <button type="button" className="link-btn" onClick={() => setPicked(all ? [] : [...picked, ...props.folders.map((f) => f.id).filter((id) => !picked.includes(id))])}>
                   {all ? "Clear" : "All"}
                 </button>
