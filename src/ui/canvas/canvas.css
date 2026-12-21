@@ -330,7 +330,7 @@
 .canvas-voice > * { pointer-events: auto; }
 .canvas-voice .composer-mic { width: 56px; height: 56px; border-radius: 50%; background: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / 0.14), 0 0 0 1px var(--border); }
 .canvas-voice .composer-mic:hover { background: var(--surface-2); }
-.canvas-voice-hint { max-width: min(560px, 80vw); text-align: center; padding: 6px 12px; border-radius: 8px; background: var(--surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.1); color: var(--text-dim, var(--text)); font-size: 12px; }
+.canvas-voice-hint { max-width: min(560px, 80vw); text-align: center; padding: 6px 12px; border-radius: 8px; background: var(--surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.1); color: var(--text-dim); font-size: 14px; }
 
 /* ---- top-right tools, and the newest-first shuffle ---- */
 .canvas-tools { position: absolute; top: var(--s3); right: var(--s3); z-index: 10; display: flex; gap: var(--s2); }
@@ -342,6 +342,7 @@
   .feature-box { animation: none; }
 }
 .card-dim { opacity: 0.25; }
-.canvas-find { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s3); border: 1px solid var(--border); border-radius: var(--r2, 8px); background: var(--surface, #fff); color: var(--text-dim, inherit); }
+.canvas-find { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); color: var(--text-dim); }
+.canvas-find:focus-within { border-color: var(--accent); color: var(--text); }
 .canvas-find input { border: 0; background: transparent; outline: 0; color: inherit; font: inherit; width: 220px; padding: var(--s2) 0; }
 .canvas-find-n { font-variant-numeric: tabular-nums; opacity: 0.7; }

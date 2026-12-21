@@ -16,7 +16,7 @@
   background: var(--surface);
   overflow-y: auto;
 }
-.set-nav-title { margin: 0 var(--s3) var(--s4); font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.set-nav-title { margin: 0 var(--s3) var(--s4); font-size: 20px; font-weight: 600; }
 .set-nav-item {
   display: flex;
   align-items: center;

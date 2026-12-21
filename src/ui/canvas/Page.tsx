@@ -272,6 +272,7 @@ function Canvas() {
         maxZoom={1.5}
         nodesConnectable={false}
         elementsSelectable={false}
+        proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.25} />
         <Controls showInteractive={false} position="bottom-left" />
@@ -340,7 +341,7 @@ function Canvas() {
         </Expanded>
       )}
 
-      {!composerAt && !open?.full && (
+      {!composerAt && !open && (
         <div className="canvas-voice">
           <MicButton agent={getSettings().defaultAgent} onError={setError} onLive={setHeard} onText={(said) => { setSpoken(said); newAt(); }} />
           <span className="canvas-voice-hint">{heard || "Hold to talk · starts a new conversation"}</span>

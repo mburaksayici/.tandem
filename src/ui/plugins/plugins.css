@@ -52,7 +52,7 @@
 .plg-kind { padding-bottom: var(--s4); }
 .plg-kind h2 { margin: var(--s5) 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
 .plg-kind h2 .dim { margin-left: var(--s1); font-weight: 500; font-size: 18px; }
-.plg-scope { margin: var(--s4) 0 var(--s2); font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+.plg-scope { margin: var(--s4) 0 var(--s2); font-size: 14px; font-weight: 600; color: var(--text-dim); }
 .plg-grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: var(--s3); }
 .plg-item { min-width: 0; padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--r3); background: var(--surface); }
 .plg-item[data-off] { opacity: 0.6; }

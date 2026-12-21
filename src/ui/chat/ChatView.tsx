@@ -243,7 +243,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
           ))}
         </ul>
       )}
-      <textarea ref={ref} rows={1} value={shown} readOnly={!!live} placeholder={running ? "Add to the conversation while Claude works…" : "Reply to Claude…  @ files · / commands · paste or drop images"}
+      <textarea ref={ref} rows={1} value={shown} readOnly={!!live} placeholder={running ? (props.compact ? "Add while Claude works…" : "Add to the conversation while Claude works…") : props.compact ? "Reply…  @ files, / commands" : "Reply to Claude…  @ files · / commands · paste or drop images"}
         aria-label="Message" onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart); setDismissed(false); setSlashPick(0); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onPaste={(e) => {

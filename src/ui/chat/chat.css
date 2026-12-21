@@ -274,10 +274,13 @@
 .chat[data-compact] .chat-head .chips, .chat[data-compact] .chat-usage { display: none; }
 .expand-btn {
   display: inline-flex; align-items: center; gap: var(--s2); height: 36px; padding: 0 var(--s3);
-  border: 0; border-radius: var(--r2); background: var(--primary); color: var(--primary-fg);
-  font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--border); border-radius: var(--r2); background: none; color: var(--text);
+  font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background-color 120ms ease-out;
 }
-.expand-btn:hover { filter: brightness(1.08); }
+/* header actions are secondary: the conversation is the content, Allow/Send are the primaries */
+.expand-btn:hover { background: var(--surface-2); }
+.expand-btn > svg { color: var(--text-dim); }
 
 /* ---- composer: one card, text on top, a quiet row of controls below ---- */
 .chat-foot { flex: none; padding: var(--s3) var(--s5) var(--s5); }
@@ -294,6 +297,9 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.08);
   transition: border-color 120ms ease-out;
 }
+.composer { container-type: inline-size; }
+/* too narrow for both pickers (five Focus panes): keep the permission mode, the model lives in the wider views */
+@container (max-width: 400px) { .conv-settings .conv-model { display: none; } }
 .composer:focus-within { border-color: color-mix(in srgb, var(--text) 35%, var(--border)); }
 .chat[data-dragging] .composer { border-color: var(--accent); border-style: dashed; background: color-mix(in srgb, var(--accent) 6%, var(--bg)); }
 .composer textarea {
@@ -347,7 +353,7 @@
 }
 .conv-settings { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
 .conv-settings select {
-  height: 30px; flex: none; padding: 0 var(--s2);
+  height: 30px; flex: 0 1 auto; min-width: 0; padding: 0 var(--s2); /* shrinks before it clips: the chevron stays visible */
   border: 0; border-radius: var(--r1); background: none; color: var(--text-dim);
   font: inherit; font-size: 14px; cursor: pointer;
 }
@@ -413,3 +419,4 @@ button.conv-chip:hover, button.conv-chip[aria-expanded="true"] { background: var
   pointer-events: none;
   z-index: 5;
 }
+.chat[data-compact] .chat-head .state { font-size: 0; gap: 0; } /* the dot is enough in a small window; the title needs the room */

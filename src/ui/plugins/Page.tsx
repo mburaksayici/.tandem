@@ -80,7 +80,7 @@ function Item({ p }: { p: PluginInfo }) {
         {p.marketplace && <span className="plg-market">@{p.marketplace}</span>}
         <span className="fill" />
         {p.version && <code className="plg-version">{p.version}</code>}
-        <span className="badge" data-kind={p.enabled ? "ok" : undefined}>{p.enabled ? "Enabled" : "Disabled"}</span>
+        {!p.enabled && <span className="badge">Disabled</span>}
       </div>
       {p.description && <p className="plg-desc" title={p.description}>{p.description}</p>}
       {p.path && <code className="plg-path" title={p.path}>{p.path.replace(/^\/Users\/[^/]+/, "~")}</code>}

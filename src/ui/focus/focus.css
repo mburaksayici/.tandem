@@ -3,6 +3,7 @@
 .focus-bar { display: flex; align-items: center; gap: var(--s3); min-height: 56px; padding: 0 var(--s4); border-bottom: 1px solid var(--border); background: var(--surface); }
 .focus-bar h1 { margin: 0 var(--s2) 0 0; font-size: 20px; font-weight: 600; }
 .focus-scope { height: 38px; padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); color: var(--text); font-size: 15px; }
+.focus-label { margin-left: var(--s3); font-size: 15px; color: var(--text-dim); }
 .focus-seg { display: flex; border: 1px solid var(--border); border-radius: var(--r2); overflow: hidden; }
 .focus-seg button { height: 38px; min-width: 38px; border: 0; background: none; color: var(--text-dim); font-size: 15px; }
 .focus-seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
@@ -14,7 +15,8 @@
 .fp > .chat { flex: 1; min-height: 0; height: auto; }
 .fp-head { display: flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 0 var(--s1) 0 var(--s3); border-bottom: 1px solid var(--border); background: var(--surface); }
 .fp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fp-head .state { flex: none; }
+/* narrow panes: the dot alone carries the state (the word stays for screen readers) so the title gets the room */
+.fp-head .state { flex: none; font-size: 0; gap: 0; }
 .fp-panel { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-dim); }
 
 /* something happened here: the edges pulse until the pane is clicked */

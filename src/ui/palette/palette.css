@@ -35,7 +35,7 @@
 .pal-error { margin: var(--s3) var(--s4) 0; }
 
 .pal-list { flex: 1; min-height: 0; margin: 0; padding: var(--s2); list-style: none; overflow-y: auto; }
-.pal-head { padding: var(--s3) var(--s3) var(--s1); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+.pal-head { padding: var(--s3) var(--s3) var(--s1); font-size: 13px; font-weight: 600; color: var(--text-dim); }
 .pal-item { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r2); cursor: pointer; }
 .pal-item[aria-selected="true"] { background: var(--surface-2); }
 .pal-icon { flex: none; margin-top: 3px; color: var(--text-dim); }

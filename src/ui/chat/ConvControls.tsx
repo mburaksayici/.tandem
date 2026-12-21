@@ -43,7 +43,7 @@ export function ConvSettings({ conv, onError }: { conv: Conversation; onError: (
         onChange={(e) => void patch({ permissionMode: e.target.value as PermissionMode })}>
         {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
       </select>
-      <select aria-label="Model" title={agent.label} value={conv.model ?? ""} disabled={agent.models.length < 2}
+      <select className="conv-model" aria-label="Model" title={agent.label} value={conv.model ?? ""} disabled={agent.models.length < 2}
         onChange={(e) => void patch({ model: e.target.value || null })}>
         {agent.models.map((m) => <option key={m.id ?? ""} value={m.id ?? ""}>{m.label}</option>)}
       </select>

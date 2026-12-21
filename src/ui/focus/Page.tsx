@@ -99,7 +99,8 @@ export default function FocusPage() {
             );
           })}
         </select>
-        <div className="focus-seg" role="group" aria-label="Panes">
+        <span className="focus-label" id="focus-panes-label">Panes</span>
+        <div className="focus-seg" role="group" aria-labelledby="focus-panes-label">
           {Array.from({ length: MAX_PANES }, (_, i) => i + 1).map((n) => <button key={n} aria-pressed={max === n} onClick={() => setMax(n)}>{n}</button>)}
         </div>
         <span className="fill" />
@@ -114,7 +115,7 @@ export default function FocusPage() {
               <header className="fp-head">
                 <StateBadge state={c.state} />
                 <h2 title={c.title}>{c.title || "New conversation"}</h2>
-                {(!known || scope === "all") && <span className="fp-panel">{panelName(c.panelId)}</span>}
+                {(!known || scope === "all") && panels.length > 1 && <span className="fp-panel">{panelName(c.panelId)}</span>}
                 <button className="icon-btn" aria-label="Hide pane" title="Hide pane: it comes back when it needs you or finishes" onClick={() => data.hide(c.id)}><X size={18} aria-hidden /></button>
               </header>
               <ChatView conv={c} folders={data.folders[c.panelId] ?? []} compact />

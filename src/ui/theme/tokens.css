@@ -113,6 +113,15 @@ body {
   overflow: hidden;
 }
 
+/* a desktop app: no page rubber-band, no widowed headings */
+html { overscroll-behavior: none; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); }
+
+/* thin, token-coloured scrollbars instead of the grey OS gutter */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text-dim) 35%, transparent) transparent; }
+
 code, pre, kbd, samp {
   font-family: "JetBrains Mono Variable", ui-monospace, monospace;
   font-size: 14px;
@@ -139,3 +148,16 @@ button {
   transition-duration: 0s !important;
   animation-duration: 0s !important;
 }
+
+/* One select look everywhere instead of the OS widget. !important because components set `background`/`padding` shorthands. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 26px !important;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%) !important;
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52% !important;
+  background-size: 5px 5px !important;
+  background-repeat: no-repeat !important;
+}
+select:disabled { cursor: default; opacity: 0.6; }

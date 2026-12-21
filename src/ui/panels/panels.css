@@ -15,7 +15,9 @@
 .btn-ghost:hover { background: var(--surface-2); }
 .btn-danger { border-color: transparent; background: var(--err); color: var(--bg); font-weight: 600; }
 .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); }
-.btn-primary:disabled, .btn-ghost:disabled { opacity: 0.45; cursor: default; filter: none; }
+/* a disabled fill reads as a live grey button: drop the fill instead */
+.btn-primary:disabled { background: var(--surface-2); color: var(--text-dim); cursor: default; filter: none; }
+.btn-ghost:disabled { opacity: 0.45; cursor: default; }
 
 .icon-btn {
   width: 36px;

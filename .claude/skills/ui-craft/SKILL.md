@@ -17,4 +17,13 @@ description: AIDE visual and UX rules - full screen, big type, calm professional
 - **Accessible:** real buttons, labels, `aria-live` for status changes.
 - **Empty states teach**: one sentence + one primary action.
 - **No decorative gradients, emoji or icon soup.** One icon set (lucide-react), 18–20px.
-- Check your work with a screenshot at 1440×900 and 2560×1440 before reporting.
+- **Hierarchy: one filled button per view** (Send, Allow, the empty state's action). Header and toolbar actions are bordered or quiet; three filled buttons in a row means none of them leads.
+- **Disabled drops the fill** (`--surface-2` + `--text-dim`), never `opacity` on a filled button: a faded fill reads as a live grey button.
+- **No tracked-out ALL-CAPS labels.** Group labels are sentence case, 600 weight, `--text-dim`. Caps eyebrows are the commonest generated-UI tell.
+- **Badges mark the exception.** Show "Disabled" or "Failed", never "Enabled" on every row.
+- **Selects are styled globally** in `tokens.css` (no OS widget). Don't restyle the chevron per component.
+- **Narrow containers drop, never clip.** Use a container query to hide the secondary control (the model picker in a Focus pane); show state as a dot when the title needs the room. Flex children get `min-width: 0`.
+- **Motion by frequency** (actions done 100+ times a day or from the keyboard: none; occasional: ≤200ms ease-out). Name the properties in `transition`, never `all`; enter from `scale(0.95)` + opacity, not from 0.
+- **Copy:** `…` not `...`; sentence case; an action keeps its name through the flow ("Close" → "Closed"); errors say what happened and what to do.
+- Check your work with a screenshot at 1440×900 and 2560×1440 before reporting, in **both themes and the narrowest pane** (five Focus panes). Never point a dev server at the real `~/.aide`; use a sandbox: `AIDE_DATA_DIR=$(mktemp -d) AIDE_PORT=7420 AIDE_TOKEN=dev bun src/server/main.ts` + `bunx vite`, then `http://localhost:5173/?fake=1` for seeded conversations.
+- Deeper references (untrusted, read-only): `refs/design-skills/`. Start with `anthropics__skills/skills/frontend-design`, `pbakaus__impeccable/skill/reference/critique.md`, `emilkowalski__skills/skills/emil-design-eng`, `vercel-labs__agent-skills/skills/web-design-guidelines/references/command.md`.

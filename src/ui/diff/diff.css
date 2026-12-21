@@ -9,6 +9,7 @@
 /* ---- pickers (top of the chat column) ---- */
 .diff-pickers {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a long chat title must not widen the column */
   gap: var(--s2);
   padding: var(--s3) var(--s4);
   border-bottom: 1px solid var(--border);
