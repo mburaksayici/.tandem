@@ -7,8 +7,7 @@ import { beep, notify } from "./lib/beep";
 import { getSettings } from "./settings/store";
 import { Palette } from "./palette/Palette";
 import { PanelsContext, usePanels } from "./panels/usePanels";
-import { LiveDock } from "./shell/LiveDock";
-import { Rail } from "./shell/Rail";
+import { Sidebar, useSidebar } from "./shell/Sidebar";
 import { sections, type SectionId } from "./shell/sections";
 import { TopBar } from "./shell/TopBar";
 import { useNeedsYou } from "./shell/useNeedsYou";
@@ -21,7 +20,7 @@ export function App() {
   const panels = usePanels();
   const needsYou = useNeedsYou();
   const focus = useFocusData(panels.panels.map((p) => p.id));
-  const [dock, setDock] = useState(false);
+  const sidebar = useSidebar(section);
 
   // Ctrl+1..9 switch sections (Cmd+1..3 are kept for panel tabs); e.code keeps it layout-independent
   useEffect(() => {
@@ -71,9 +70,9 @@ export function App() {
   // Diff and VS Code modes stay mounted from launch (hidden elsewhere): a VS Code window takes seconds to boot
   const workbench = section === "diff" || section === "code";
   return (
-    <div className="shell" data-dock={dock ? "open" : "closed"}>
-      <TopBar waiting={needsYou} panels={panels} dockOpen={dock} onDock={() => setDock(true)} />
-      <Rail active={section} onSelect={setSection} />
+    <div className="shell" data-sidebar={sidebar.open ? "open" : "closed"}>
+      <TopBar waiting={needsYou} panels={panels} sidebarOpen={sidebar.open} onSidebar={sidebar.toggle} />
+      <Sidebar active={section} onSelect={setSection} open={sidebar.open} waiting={needsYou} panels={panels} />
       <main className="content">
         <PanelsContext.Provider value={panels}>
           <FocusContext.Provider value={focus}>
@@ -84,7 +83,6 @@ export function App() {
           </FocusContext.Provider>
         </PanelsContext.Provider>
       </main>
-      <LiveDock panels={panels} open={dock} onToggle={() => setDock((d) => !d)} />
     </div>
   );
 }

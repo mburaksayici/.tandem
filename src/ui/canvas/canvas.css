@@ -10,54 +10,49 @@
 /* a hovered card rises above its neighbours as it grows */
 .canvas .react-flow__node:hover { z-index: 1000 !important; }
 
-/* ---- controls: quiet, token-coloured ---- */
+/* ---- zoom: a small pill, bottom right ---- */
 .canvas .react-flow__controls {
   display: flex;
-  flex-direction: column;
   margin: var(--s3);
   border: 1px solid var(--border);
-  border-radius: var(--r2);
+  border-radius: var(--r1);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 .canvas .react-flow__controls-button {
-  width: 36px;
-  height: 36px;
+  width: var(--h-sm);
+  height: var(--h-sm);
   display: grid;
   place-items: center;
   border: 0;
   background: none;
   color: var(--text-dim);
 }
-.canvas .react-flow__controls-button + .react-flow__controls-button { border-top: 1px solid var(--border); }
+.canvas .react-flow__controls-button + .react-flow__controls-button { border-left: 1px solid var(--border); }
 .canvas .react-flow__controls-button:hover { background: var(--surface-2); color: var(--text); }
-.canvas .react-flow__controls-button svg { width: 14px; height: 14px; fill: currentColor; }
+.canvas .react-flow__controls-button svg { width: 12px; height: 12px; fill: currentColor; }
 
-/* ---- top-left bar: folders + new conversation ---- */
-.canvas-bar {
-  position: absolute;
-  top: var(--s3);
-  left: var(--s3);
-  z-index: 10;
-  display: flex;
-  gap: var(--s2);
-}
+/* ---- header: folders left; find, recent, group, voice, new right ---- */
+.canvas-head { position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
+.bar-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-faint); font-weight: 400; }
+.canvas-voice .composer-mic { width: var(--h-md); height: var(--h-md); border-radius: var(--r1); }
+.canvas-heard { position: absolute; top: calc(var(--h-bar) + var(--s3)); left: 50%; transform: translateX(-50%); z-index: 11; max-width: min(560px, 80vw); padding: 6px 12px; border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-pop); color: var(--text-dim); font-size: var(--t-sm); }
 .bar-btn {
   display: inline-flex;
   align-items: center;
   gap: var(--s2);
-  height: 40px;
-  padding: 0 var(--s4);
-  border: 1px solid var(--border);
-  border-radius: var(--r2);
-  background: var(--surface);
+  height: var(--h-md);
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r1);
+  background: var(--surface-2);
   color: var(--text);
-  font-size: 15px;
+  font-size: var(--t-sm);
   font-weight: 500;
   transition: background-color 120ms ease-out;
 }
-.bar-btn { box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
-.bar-btn:hover, .bar-btn[aria-expanded="true"] { background: var(--surface-2); }
+.bar-btn:hover, .bar-btn[aria-expanded="true"] { background: var(--surface-3); }
 .bar-btn > svg { color: var(--text-dim); }
 .bar-names { color: var(--text-dim); font-weight: 400; max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-primary { border-color: transparent; background: var(--primary); color: var(--primary-fg); font-weight: 600; }
@@ -87,36 +82,38 @@
   border-radius: var(--r2);
   background: var(--surface);
   color: var(--err);
-  font-size: 15px;
+  font-size: var(--t-ui);
 }
 
-/* ---- card ---- */
+/* ---- card: icon | title | age, then summary and meta under the title ---- */
 .card {
   box-sizing: border-box; /* CARD_W is the outer width the layout math uses */
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-  padding: var(--s4) var(--s5) var(--s5);
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 6px;
+  padding: var(--s4) var(--s4) var(--s4) 18px;
   border: 1px solid var(--border);
-  border-radius: var(--r3);
+  border-radius: var(--r2);
   background: var(--surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 4px 14px rgb(0 0 0 / 0.1);
+  box-shadow: var(--shadow-card);
   transform-origin: 50% 40%;
-  transition: transform 140ms ease-out, box-shadow 140ms ease-out, border-color 140ms ease-out;
+  transition: transform 140ms var(--ease-out), box-shadow 140ms ease-out, border-color 140ms ease-out;
 }
+.card > .state { margin-top: 4px; align-self: start; }
 .react-flow__node:hover .card {
-  transform: scale(1.1);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  box-shadow: 0 18px 44px rgb(0 0 0 / 0.38);
+  transform: scale(1.08);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-pop);
 }
 .react-flow__node.dragging .card { transform: scale(1.03); }
 
-.card-head { display: flex; align-items: center; gap: var(--s2); height: 26px; }
-.card-time { margin-left: auto; font-size: 14px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.card-aside { display: flex; align-items: center; gap: var(--s1); height: 24px; }
+.card-time { font-size: var(--t-meta); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .card-close {
-  width: 26px;
-  height: 26px;
-  margin-right: calc(-1 * var(--s2));
+  width: 24px;
+  height: 24px;
+  margin-right: -6px;
   display: none;
   place-items: center;
   border: 0;
@@ -129,9 +126,9 @@
 
 .card-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--t-lg);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 24px;
   letter-spacing: -0.01em;
   /* two lines: the title is how you find the card, one line cut most of them */
   display: -webkit-box;
@@ -140,8 +137,9 @@
   overflow: hidden;
 }
 .card-summary {
-  margin: 0 0 var(--s1);
-  font-size: 16px;
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: var(--t-ui);
   line-height: 1.5;
   color: var(--text-dim);
   display: -webkit-box;
@@ -151,37 +149,22 @@
   overflow: hidden;
 }
 .react-flow__node:hover .card-summary { -webkit-line-clamp: 7; line-clamp: 7; color: var(--text); }
+.card-meta { grid-column: 2 / -1; display: flex; align-items: center; gap: var(--s2); min-width: 0; margin-top: var(--s1); font-size: var(--t-meta); color: var(--text-faint); }
+.card-meta:not(:has(.chip, .card-model)) { display: none; }
+.card-model { white-space: nowrap; }
 
-/* needs-you: a warm ring that pulses twice, then stays */
-.card[data-state="needs-you"] {
-  border-color: color-mix(in srgb, var(--warn) 70%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent);
-  animation: needs-you-pulse 1.2s ease-out 2;
-}
-@keyframes needs-you-pulse {
-  0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent); }
-  45% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--warn) 6%, transparent); }
-  100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent); }
-}
-.card[data-state="error"] { border-color: color-mix(in srgb, var(--err) 45%, var(--border)); }
+/* needs-you: an amber edge, no glow; error shows in its icon only */
+.card[data-state="needs-you"] { border-color: color-mix(in srgb, var(--warn) 70%, transparent); }
 
-/* ---- state badge ---- */
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  font-weight: 550;
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-.state-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+/* ---- state icon (StateBadge): shape first, colour second ---- */
+.state { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; color: var(--text-faint); }
+.state svg { display: block; }
 .state[data-state="running"] { color: var(--accent); }
-.state[data-state="running"] .state-dot { animation: dot-breathe 1.6s ease-in-out infinite; }
+.state[data-state="running"] .state-arc { transform-origin: 8px 8px; animation: state-spin 1.2s linear infinite; }
 .state[data-state="needs-you"] { color: var(--warn); }
 .state[data-state="done"] { color: var(--ok); }
 .state[data-state="error"] { color: var(--err); }
-@keyframes dot-breathe { 50% { opacity: 0.35; } }
+@keyframes state-spin { to { transform: rotate(360deg); } }
 
 /* ---- expanded chat: grows out of its card ---- */
 .expanded {
@@ -226,9 +209,9 @@
 }
 .modal::backdrop { background: color-mix(in srgb, var(--bg) 60%, transparent); }
 .modal-body { display: flex; flex-direction: column; gap: var(--s5); padding: var(--s6); }
-.modal-body h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.modal-body h2 { margin: 0; font-size: var(--t-hero); font-weight: 600; letter-spacing: -0.01em; }
 .pick { margin: 0; padding: 0; border: 0; min-width: 0; }
-.pick legend { display: flex; width: 100%; gap: var(--s2); margin-bottom: var(--s3); padding: 0; font-size: 15px; font-weight: 550; }
+.pick legend { display: flex; width: 100%; gap: var(--s2); margin-bottom: var(--s3); padding: 0; font-size: var(--t-ui); font-weight: 550; }
 .pick legend .link-btn { margin-left: auto; font-weight: 500; }
 .pick legend .dim { font-weight: 400; }
 .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s2); }
@@ -242,7 +225,7 @@
   border-radius: var(--r2);
   background: none;
   color: var(--text-dim);
-  font-size: 16px;
+  font-size: var(--t-body);
   text-align: left;
 }
 .pick-folder:hover { background: var(--surface-2); }
@@ -259,27 +242,30 @@
   place-items: center;
   border: 1.5px solid var(--border);
   border-radius: 50%;
-  font-size: 12px;
+  font-size: var(--t-meta);
   font-weight: 700;
 }
 .pick-folder[aria-pressed="true"] .pick-mark { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 .pick-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick-primary { font-size: 13px; color: var(--accent); }
-.pick-empty { margin: 0; font-size: 16px; color: var(--text-dim); }
+.pick-primary { font-size: var(--t-meta); color: var(--accent); }
+.pick-empty { margin: 0; font-size: var(--t-body); color: var(--text-dim); }
 .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); }
-.modal-foot .dim { margin-right: auto; font-size: 14px; display: flex; gap: 3px; align-items: center; }
+.modal-foot .dim { margin-right: auto; font-size: var(--t-sm); display: flex; gap: 3px; align-items: center; }
 
 /* React Flow's attribution (MIT, kept as the authors ask), made quiet */
 
 
 /* ---- open card: the chat grows out of the card in place, the canvas stays usable around it ---- */
 .card.card-open {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r3);
   padding: 0;
   overflow: hidden;
   cursor: auto;
   user-select: text;
   border-color: color-mix(in srgb, var(--text-dim) 45%, var(--border));
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow-pop);
   transform-origin: 50% 0;
   animation: card-grow 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -302,7 +288,7 @@
   border-radius: calc(var(--r3) * 1.5);
   background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
-.feature-label { cursor: grab; user-select: none; pointer-events: auto; touch-action: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s4) var(--s5); font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.feature-label { cursor: grab; user-select: none; pointer-events: auto; touch-action: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s4) var(--s5); font-size: var(--t-title); font-weight: 600; letter-spacing: -0.01em; }
 .feature-ungroup { display: none; pointer-events: auto; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); }
 .feature-box:hover .feature-ungroup, .feature-ungroup:focus-visible { display: grid; }
 .feature-ungroup:hover { background: var(--surface-2); color: var(--text); }
@@ -321,21 +307,13 @@
   background: var(--surface);
   box-shadow: 0 18px 44px rgb(0 0 0 / 0.3);
 }
-.feature-prompt label { display: flex; flex-direction: column; gap: var(--s2); font-size: 15px; font-weight: 550; }
-.feature-prompt input { height: 40px; padding: 0 var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); color: var(--text); font-size: 16px; font-weight: 400; }
-.feature-join { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: 14px; }
+.feature-prompt label { display: flex; flex-direction: column; gap: var(--s2); font-size: var(--t-ui); font-weight: 550; }
+.feature-prompt input { height: 40px; padding: 0 var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); color: var(--text); font-size: var(--t-body); font-weight: 400; }
+.feature-join { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: var(--t-sm); }
 .feature-actions { display: flex; justify-content: flex-end; gap: var(--s2); }
 .feature-actions .bar-btn[disabled] { opacity: 0.5; }
 
-/* the floating mic, bottom centre: speak to start a conversation */
-.canvas-voice { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
-.canvas-voice > * { pointer-events: auto; }
-.canvas-voice .composer-mic { width: 56px; height: 56px; border-radius: 50%; background: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / 0.14), 0 0 0 1px var(--border); }
-.canvas-voice .composer-mic:hover { background: var(--surface-2); }
-.canvas-voice-hint { max-width: min(560px, 80vw); text-align: center; padding: 6px 12px; border-radius: 8px; background: var(--surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.1); color: var(--text-dim); font-size: 14px; }
-
 /* ---- top-right tools, and the newest-first shuffle ---- */
-.canvas-tools { position: absolute; top: var(--s3); right: var(--s3); z-index: 10; display: flex; gap: var(--s2); }
 .bar-btn[disabled] { opacity: 0.5; }
 @keyframes feature-in { from { opacity: 0; } }
 .canvas[data-tween] .react-flow__node { transition: transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 300ms ease-out; }
@@ -345,7 +323,7 @@
 }
 .react-flow__node { transition: opacity 300ms ease-out; }
 .card-dim { opacity: 0.2; pointer-events: none; }
-.canvas-find { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); color: var(--text-dim); }
+.canvas-find { display: flex; align-items: center; gap: var(--s2); height: var(--h-md); box-sizing: border-box; margin-right: var(--s1); padding: 0 var(--s3); border: 1px solid var(--border-strong); border-radius: var(--r1); background: var(--surface-2); color: var(--text-dim); }
 .canvas-find:focus-within { border-color: var(--accent); color: var(--text); }
 .canvas-find input { border: 0; background: transparent; outline: 0; color: inherit; font: inherit; width: 220px; padding: var(--s2) 0; }
 .canvas-find-n { font-variant-numeric: tabular-nums; opacity: 0.7; }

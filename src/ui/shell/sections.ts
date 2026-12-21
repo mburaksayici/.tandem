@@ -11,7 +11,7 @@ import TasksPage from "../tasks/Page";
 import TimelinePage from "../timeline/Page";
 import { VscodeLogo } from "./VscodeLogo";
 
-/** Rail order = shortcut order: Ctrl+1 is the first section. */
+/** Sidebar order = shortcut order: Ctrl+1 is the first section. */
 export const sections = [
   { id: "canvas", label: "Canvas", icon: LayoutGrid, Page: CanvasPage },
   { id: "focus", label: "Focus", icon: Columns3, Page: FocusPage },

@@ -33,10 +33,10 @@
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 22px;
+  font-size: var(--t-title);
 }
 .hsearch input::placeholder { color: var(--text-dim); }
-.hsearch-keys { display: flex; align-items: center; gap: var(--s4); font-size: 14px; white-space: nowrap; }
+.hsearch-keys { display: flex; align-items: center; gap: var(--s4); font-size: var(--t-sm); white-space: nowrap; }
 
 .hfilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s4); }
 .hgroup { display: flex; gap: var(--s1); }
@@ -48,7 +48,7 @@
   background: none;
   color: var(--text-dim);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--t-ui);
 }
 .hchip:hover { color: var(--text); background: var(--surface-2); }
 .hchip[aria-pressed="true"] {
@@ -61,8 +61,8 @@
 /* ---- results ---- */
 .history-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4) var(--s6) var(--s7); scrollbar-gutter: stable; }
 .history-body > * { max-width: var(--hcol); margin-left: auto; margin-right: auto; }
-.hcount { margin-top: var(--s2); margin-bottom: var(--s3); font-size: 15px; color: var(--text-dim); }
-.hnone { padding: var(--s7) 0; text-align: center; color: var(--text-dim); font-size: 17px; }
+.hcount { margin-top: var(--s2); margin-bottom: var(--s3); font-size: var(--t-ui); color: var(--text-dim); }
+.hnone { padding: var(--s7) 0; text-align: center; color: var(--text-dim); font-size: var(--t-body); }
 .hnone p { margin: 0 0 var(--s4); }
 
 .hits { margin-top: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s1); }
@@ -74,11 +74,11 @@
 }
 .hit[aria-selected="true"] { background: var(--surface); border-color: var(--border); }
 .hit-top { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
-.hit-title { min-width: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hit-title { min-width: 0; font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hit-fill { flex: 1; }
 .hit-summary, .hit-snippet { margin: var(--s1) 0 0; }
 .hit-summary {
-  font-size: 16px;
+  font-size: var(--t-body);
   color: var(--text-dim);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -89,7 +89,7 @@
   margin-top: var(--s2);
   padding-left: var(--s3);
   border-left: 2px solid var(--border);
-  font-size: 15px;
+  font-size: var(--t-ui);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -101,16 +101,16 @@
   background: color-mix(in srgb, var(--accent) 24%, transparent);
   color: inherit;
 }
-.hit-meta { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s3); font-size: 14px; color: var(--text-dim); }
+.hit-meta { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s3); font-size: var(--t-sm); color: var(--text-dim); }
 .hit-panel { font-weight: 550; }
 
-.hage { flex: none; font-size: 15px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.hage { flex: none; font-size: var(--t-ui); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .hstatus {
   flex: none;
   padding: 0 var(--s2);
   border: 1px solid var(--border);
   border-radius: var(--r1);
-  font-size: 13px;
+  font-size: var(--t-meta);
   line-height: 22px;
   font-weight: 550;
   color: var(--text-dim);
@@ -123,6 +123,6 @@
 .read-bring { gap: var(--s2); }
 .read-bring kbd { border-color: color-mix(in srgb, var(--bg) 35%, transparent); color: inherit; opacity: 0.75; }
 .read-about { display: flex; flex-direction: column; gap: var(--s3); padding-bottom: var(--s5); border-bottom: 1px solid var(--border); }
-.read-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: 15px; color: var(--text-dim); }
+.read-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: var(--t-ui); color: var(--text-dim); }
 .read-meta .chips { margin-left: var(--s2); }
-.read-summary { margin: 0; font-size: 18px; line-height: 1.6; }
+.read-summary { margin: 0; font-size: var(--t-lg); line-height: 1.6; }

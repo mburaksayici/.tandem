@@ -3,16 +3,17 @@
 /* ---- shared controls ---- */
 .btn-ghost,
 .btn-danger {
-  height: 40px;
-  padding: 0 var(--s4);
-  border: 1px solid var(--border);
-  border-radius: var(--r2);
-  background: none;
-  font-size: 15px;
+  height: var(--h-md);
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r1);
+  background: var(--surface-2);
+  font-size: var(--t-ui);
   font-weight: 500;
   transition: background-color 120ms ease-out;
 }
-.btn-ghost:hover { background: var(--surface-2); }
+/* secondary: a quiet fill, no outline; hierarchy comes from the one primary */
+.btn-ghost:hover:not(:disabled) { background: var(--surface-3); }
 .btn-danger { border-color: transparent; background: var(--err); color: var(--bg); font-weight: 600; }
 .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); }
 /* a disabled fill reads as a live grey button: drop the fill instead */
@@ -20,13 +21,13 @@
 .btn-ghost:disabled { opacity: 0.45; cursor: default; }
 
 .icon-btn {
-  width: 36px;
-  height: 36px;
+  width: var(--h-md);
+  height: var(--h-md);
   flex: none;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: var(--r2);
+  border-radius: var(--r1);
   background: none;
   color: var(--text-dim);
   transition: background-color 120ms ease-out, color 120ms ease-out;
@@ -49,7 +50,7 @@
   border-radius: var(--r2);
   background: color-mix(in srgb, var(--err) 12%, transparent);
   color: var(--err);
-  font-size: 15px;
+  font-size: var(--t-ui);
 }
 
 .dim { color: var(--text-dim); }
@@ -61,7 +62,7 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--r1);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--t-meta);
   line-height: 20px;
   text-align: center;
   color: var(--text-dim);
@@ -103,7 +104,7 @@ kbd {
   font: inherit;
 }
 .tab-add:not(:disabled):hover { background: var(--surface-2); color: var(--text); }
-.tab-error { font-size: 14px; color: var(--err); }
+.tab-error { font-size: var(--t-sm); color: var(--err); }
 
 .tab-menu {
   position: fixed;
@@ -119,7 +120,7 @@ kbd {
   border-radius: var(--r3);
   background: var(--surface);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
-  font-size: 15px;
+  font-size: var(--t-ui);
 }
 .tab-menu > button {
   height: 36px;
@@ -141,13 +142,14 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
+  height: 22px;
   max-width: 220px;
-  padding: 0 var(--s2);
-  border: 1px solid var(--border);
+  padding: 0 7px;
+  border: 0;
   border-radius: var(--r1);
+  background: var(--surface-2);
   color: var(--text-dim);
-  font-size: 14px;
+  font-size: var(--t-meta);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -176,8 +178,8 @@ kbd {
 @keyframes drawer-in { from { opacity: 0; transform: translateX(-8px); } }
 .drawer-head { display: flex; align-items: flex-start; gap: var(--s3); }
 .drawer-head > div { flex: 1; }
-.drawer-head h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
-.drawer-head p { margin: var(--s1) 0 0; color: var(--text-dim); font-size: 15px; }
+.drawer-head h2 { margin: 0; font-size: var(--t-title); font-weight: 600; letter-spacing: -0.01em; }
+.drawer-head p { margin: var(--s1) 0 0; color: var(--text-dim); font-size: var(--t-ui); }
 
 .folder-list { flex: 1; margin: 0; padding: 0; list-style: none; overflow: auto; display: flex; flex-direction: column; gap: var(--s1); }
 .folder-row {
@@ -191,8 +193,8 @@ kbd {
 .folder-row:hover { background: var(--surface-2); }
 .folder-row > svg { margin-top: 3px; flex: none; }
 .folder-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.folder-name { color: var(--text); font-size: 17px; font-weight: 550; }
-.folder-path { font-family: "JetBrains Mono Variable", ui-monospace, monospace; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-name { color: var(--text); font-size: var(--t-body); font-weight: 550; }
+.folder-path { font-family: "JetBrains Mono Variable", ui-monospace, monospace; font-size: var(--t-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-badges { display: flex; gap: var(--s1); margin-top: var(--s1); }
 .badge {
   display: inline-flex;
@@ -202,14 +204,14 @@ kbd {
   padding: 0 var(--s2);
   border-radius: var(--r1);
   background: var(--surface-2);
-  font-size: 13px;
+  font-size: var(--t-meta);
   color: var(--text-dim);
 }
 .folder-row:hover .badge { background: var(--bg); }
-.folder-empty { padding: var(--s4) var(--s3); color: var(--text-dim); font-size: 16px; }
+.folder-empty { padding: var(--s4) var(--s3); color: var(--text-dim); font-size: var(--t-body); }
 
 .connect-form { display: flex; flex-direction: column; gap: var(--s2); }
-.connect-form label { font-size: 15px; color: var(--text-dim); }
+.connect-form label { font-size: var(--t-ui); color: var(--text-dim); }
 .connect-form textarea {
   padding: var(--s3);
   border: 1px solid var(--border);
@@ -217,7 +219,7 @@ kbd {
   background: var(--bg);
   color: var(--text);
   font-family: "JetBrains Mono Variable", ui-monospace, monospace;
-  font-size: 14px;
+  font-size: var(--t-sm);
   resize: vertical;
 }
 .drawer-cta { width: 100%; height: 44px; }

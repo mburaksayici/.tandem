@@ -1,7 +1,7 @@
 import type { AgentKind, Conversation, Feature, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { Clock, FolderGit2, Group, LayoutGrid, Plus, Search } from "lucide-react";
+import { Clock, FolderGit2, Group, LayoutGrid, Plus, Search, SquarePlus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
@@ -318,46 +318,50 @@ function Canvas() {
         proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.25} />
-        <Controls showInteractive={false} position="bottom-left" />
+        <Controls showInteractive={false} position="bottom-right" orientation="horizontal" />
         <FeatureBoxes boxes={boxes} onUngroup={ungroup} onMove={moveGroup} onDrop={dropGroup} />
       </ReactFlow>
 
       {lassoing && !picked && <Lasso onDone={onLoop} />}
       {picked && <FeaturePrompt count={picked.ids.length} features={features} at={picked.at} onNew={groupNew} onJoin={group} onCancel={() => setPicked(null)} />}
 
-      <div className="canvas-bar">
-        <button className="bar-btn" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
-          <FolderGit2 size={18} aria-hidden />
+      <header className="page-head canvas-head">
+        <button className="head-btn" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
+          <FolderGit2 size={16} aria-hidden />
           {folders.length ? `${folders.length} folder${folders.length === 1 ? "" : "s"}` : "Connect folders"}
           {folders.length > 0 && <span className="bar-names">{folders.slice(0, 3).map((f) => f.name).join(" · ")}{folders.length > 3 ? " …" : ""}</span>}
         </button>
-        <button className="bar-btn bar-primary" onClick={() => newAt()} aria-keyshortcuts="Meta+N">
-          <Plus size={18} aria-hidden /> New conversation <kbd>⌘N</kbd>
-        </button>
-      </div>
-
-      <div className="canvas-tools">
+        <div className="page-head-fill" />
         {find !== null && (
           <label className="canvas-find">
-            <Search size={16} aria-hidden />
+            <Search size={15} aria-hidden />
             <input ref={findInput} autoFocus value={find} onChange={(e) => setFind(e.target.value)} spellCheck={false}
               placeholder="Find in conversations…" aria-label="Find on canvas"
               onKeyDown={(e) => { if (e.key === "Enter" && matches?.size) void flow.fitView({ nodes: [...matches].map((id) => ({ id })), padding: "15%", maxZoom: 1, duration: 300 }); }} />
             {matches && <span className="canvas-find-n">{matches.size}</span>}
           </label>
         )}
-        <button className="bar-btn" title="New conversation; the least recently used card moves out of the window" aria-label="Plus conversation" onClick={plus}>
-          <Plus size={18} aria-hidden />
-        </button>
-        <button className="bar-btn" aria-pressed={recent} title="Lay every chat out newest first; press again to put them back"
+        <button className="head-btn" aria-pressed={recent} title="Lay every chat out newest first; press again to put them back"
           onClick={toggleRecent}>
-          <Clock size={18} aria-hidden /> Recent
+          <Clock size={16} aria-hidden /> Recent
         </button>
-        <button className="bar-btn" aria-pressed={lassoing} title="Draw a loop round conversations to group them as a feature"
+        <button className="head-btn" aria-pressed={lassoing} title="Draw a loop round conversations to group them as a feature"
           disabled={recent} onClick={() => { setLassoing(!lassoing); setPicked(null); }}>
-          <Group size={18} aria-hidden /> Group
+          <Group size={16} aria-hidden /> Group
         </button>
-      </div>
+        <button className="head-btn head-icon" title="New conversation in view; the least recently used card moves out of the window" aria-label="New conversation in view" onClick={plus}>
+          <SquarePlus size={16} aria-hidden />
+        </button>
+        {!composerAt && !open && (
+          <span className="canvas-voice" title="Hold to talk: starts a new conversation">
+            <MicButton agent={getSettings().defaultAgent} onError={setError} onLive={setHeard} onText={(said) => { setSpoken(said); newAt(); }} />
+          </span>
+        )}
+        <button className="btn-primary" onClick={() => newAt()} aria-keyshortcuts="Meta+N">
+          <Plus size={16} aria-hidden /> New conversation <kbd>⌘N</kbd>
+        </button>
+      </header>
+      {heard && <div className="canvas-heard" role="status">{heard}</div>}
 
       {nothingYet && (
         <div className="canvas-empty">
@@ -385,13 +389,6 @@ function Canvas() {
         <Expanded key={open.id} closing={open.closing} onClosed={() => setOpen((o) => o && { ...o, full: false, closing: false })}>
           <ChatView conv={openConv} folders={folders} onCollapse={collapse} onClose={() => close(openConv.id)} />
         </Expanded>
-      )}
-
-      {!composerAt && !open && (
-        <div className="canvas-voice">
-          <MicButton agent={getSettings().defaultAgent} onError={setError} onLive={setHeard} onText={(said) => { setSpoken(said); newAt(); }} />
-          <span className="canvas-voice-hint">{heard || "Hold to talk: starts a new conversation"}</span>
-        </div>
       )}
 
       {composerAt && (

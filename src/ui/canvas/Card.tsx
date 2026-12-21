@@ -2,6 +2,7 @@ import type { Conversation, Folder } from "@shared/types";
 import type { Node, NodeProps } from "@xyflow/react";
 import { X } from "lucide-react";
 import { memo } from "react";
+import { AgentIcon } from "../chat/AgentIcon";
 import { ChatView } from "../chat/ChatView";
 import { FolderChips } from "../panels/Folders";
 import { StateBadge } from "./StateBadge";
@@ -29,17 +30,21 @@ export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
   );
   return (
     <article className="card" data-state={conv.state} style={{ width: CARD_W }} aria-label={`${conv.title}, ${conv.state}`}>
-      <header className="card-head">
-        <StateBadge state={conv.state} />
+      <StateBadge state={conv.state} />
+      <h3 className="card-title">{conv.title || "New conversation"}</h3>
+      <div className="card-aside">
         <time className="card-time" dateTime={new Date(conv.updatedAt).toISOString()}>{ago(conv.updatedAt)}</time>
         <button className="card-close nodrag" aria-label={`Close ${conv.title}`} title="Close: moves it to History"
           onClick={(e) => { e.stopPropagation(); data.onClose(conv.id); }}>
           <X size={16} aria-hidden />
         </button>
-      </header>
-      <h3 className="card-title">{conv.title || "New conversation"}</h3>
+      </div>
       <p className="card-summary">{conv.summary || "Claude is reading the task…"}</p>
-      <FolderChips folders={folders} max={3} />
+      <div className="card-meta">
+        <AgentIcon agent={conv.agent} size={14} />
+        {conv.model && <span className="card-model">{conv.model}</span>}
+        <FolderChips folders={folders} max={2} />
+      </div>
     </article>
   );
 });

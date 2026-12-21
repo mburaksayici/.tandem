@@ -331,15 +331,15 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
         <FolderChips folders={convFolders} />
         <span className="chat-head-fill" />
         {conv.tokens > 0 && <span className="chat-usage" title="Tokens (input + output) and cost so far in this conversation">{formatTokens(conv.tokens)} tokens · ${conv.costUsd.toFixed(2)}</span>}
-        <button className="expand-btn" title="Files changed since the last commit (not committed yet)" onClick={() => openDiff(conv.id, "head")}><FileDiff size={18} aria-hidden /> Since last commit</button>
-        <button className="expand-btn" title="Everything this branch changed compared with main/master" onClick={() => openDiff(conv.id, "main")}><GitCompare size={18} aria-hidden /> Branch vs main</button>
+        <button className="icon-btn" aria-label="Diff since last commit" title="Diff: files changed since the last commit" onClick={() => openDiff(conv.id, "head")}><FileDiff size={18} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Diff branch vs main" title="Diff: everything this branch changed compared with main" onClick={() => openDiff(conv.id, "main")}><GitCompare size={18} aria-hidden /></button>
         <button className="icon-btn" aria-label={conv.isApp ? "Show in Apps" : "Save as internal app"} title={conv.isApp ? "Show in Apps" : "Save as internal app"}
           onClick={() => { location.hash = conv.isApp ? "#/apps" : `#/apps/flag/${conv.id}`; }}><AppWindow size={18} aria-hidden /></button>
         {props.onExpand
-          ? <button className="expand-btn" title="Full screen" onClick={props.onExpand}><Maximize2 size={18} aria-hidden /> Full screen</button>
+          ? <button className="icon-btn" aria-label="Full screen" title="Full screen" onClick={props.onExpand}><Maximize2 size={18} aria-hidden /></button>
           : <button className="icon-btn" aria-label="Back to small window" title="Back to small window (Esc)" onClick={props.onCollapse}><Minimize2 size={18} aria-hidden /></button>}
-        {props.onExpand && <button className="icon-btn" aria-label="Hide window" title="Hide window (Esc)" onClick={props.onCollapse}><ChevronDown size={20} aria-hidden /></button>}
-        <button className="icon-btn" aria-label="Close conversation" title="Close: moves it to History (⌘W)" onClick={props.onClose}><X size={20} aria-hidden /></button>
+        {props.onExpand && <button className="icon-btn" aria-label="Hide window" title="Hide window (Esc)" onClick={props.onCollapse}><ChevronDown size={18} aria-hidden /></button>}
+        <button className="icon-btn" aria-label="Close conversation" title="Close: moves it to History (⌘W)" onClick={props.onClose}><X size={18} aria-hidden /></button>
       </header>}
 
       <div className="chat-body"><div className="chat-main">
@@ -356,7 +356,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
               </section>
             );
           })}
-          {conv.state === "running" && !chat.streaming && <p className="working" aria-live="polite">Claude is working</p>}
+          {conv.state === "running" && !chat.streaming && <p className="working" aria-live="polite"><StateBadge state="running" />Working…</p>}
           {chat.permissions.map((p) => (
             <PermissionCard key={p.id} request={p} folders={props.folders} onAnswer={async (allow, message) => {
               // approving a plan leaves plan mode, so the stored mode must follow or a resume would plan again
@@ -369,10 +369,9 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
 
       <footer className="chat-foot">
         <Composer conv={conv} running={running} compact={props.compact} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} onSend={chat.send} onStop={chat.interrupt} onError={chat.setError}
-          settings={<ConvSettings conv={conv} onError={chat.setError} />}
+          settings={<><ConvControls conv={conv} folders={props.folders} onError={chat.setError} /><ConvSettings conv={conv} onError={chat.setError} /></>}
           onFork={(prompt) => api("POST /api/conversations/:id/fork", { params: { id: conv.id }, body: { prompt } })
             .then(() => { if (!props.compact) props.onCollapse(); }, (err: Error) => chat.setError(err.message))} />
-        <ConvControls conv={conv} folders={props.folders} onError={chat.setError} />
         {!props.compact && <p className="chat-hint"><GitFork size={14} aria-hidden /><span>The send button's menu has <b>Fork and send</b>: branch from here into a new card.</span></p>}
       </footer>
       </div>

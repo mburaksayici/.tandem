@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: var(--s2);
-  font-size: 15px;
+  font-size: var(--t-ui);
   color: var(--text-dim);
 }
 .diff-turn > span { width: 44px; }
@@ -38,7 +38,7 @@
   background: var(--bg);
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--t-ui);
 }
 
 /* ---- VS Code ---- */
@@ -56,7 +56,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r2);
   background: var(--surface-2);
-  font-size: 15px;
+  font-size: var(--t-ui);
 }
 .diff-status-bar[data-overlay] {
   inset: 0;
@@ -71,7 +71,7 @@
   border-radius: 0;
   background: var(--bg);
   color: var(--text-dim);
-  font-size: 17px;
+  font-size: var(--t-body);
 }
 .diff-status-bar[data-error] { color: var(--err); }
 
@@ -96,14 +96,14 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 17px;
+  font-size: var(--t-body);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .diff-chat > .chat { flex: 1; min-height: 0; height: auto; }
-.diff-chat-none { margin: 0; padding: var(--s4); font-size: 16px; color: var(--text-dim); }
+.diff-chat-none { margin: 0; padding: var(--s4); font-size: var(--t-body); color: var(--text-dim); }
 .diff-chat-show { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s2); margin: var(--s2); }
 .keep-mounted { height: 100%; }
 .keep-mounted[hidden] { display: none; }

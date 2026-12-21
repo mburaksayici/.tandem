@@ -1,15 +1,17 @@
-import { Bell, CircleAlert, CircleCheck, CircleDot, PanelRightOpen } from "lucide-react";
+import { Bell, CircleAlert, CircleCheck, CircleDot, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { PermissionCard } from "../chat/PermissionCard";
 import { ciOverview } from "../repos/model";
 import { useRepos } from "../repos/useRepos";
+import { openPalette } from "../palette/Palette";
 import { PanelTabs } from "../panels/PanelTabs";
 import type { PanelsState } from "../panels/usePanels";
+import { SidebarToggle } from "./Sidebar";
 import type { Waiting } from "./useNeedsYou";
 
-/** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). */
-export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; dockOpen: boolean; onDock: () => void }) {
+/** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). Left: panels; centre: search; right: what needs you. */
+export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; sidebarOpen: boolean; onSidebar: () => void }) {
   const count = props.waiting.length;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -32,15 +34,22 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; dockOpe
 
   return (
     <header className="topbar" data-tauri-drag-region>
-      <div className="brand" data-tauri-drag-region><img src="/logo.svg" alt="AIDE" width="22" height="22" draggable={false} /></div>
+      <div className="topbar-side" data-tauri-drag-region>
+        <div className="brand" data-tauri-drag-region><img src="/logo.svg" alt="AIDE" width="20" height="20" draggable={false} /></div>
+        <SidebarToggle open={props.sidebarOpen} onToggle={props.onSidebar} />
+      </div>
       <PanelTabs state={props.panels} />
-      <div className="topbar-fill" data-tauri-drag-region />
+      <div className="topbar-fill" data-tauri-drag-region>
+        <button className="topbar-search" onClick={openPalette} aria-keyshortcuts="Meta+K">
+          <Search size={15} strokeWidth={1.75} aria-hidden /><span>Search conversations or go to…</span><kbd>⌘K</kbd>
+        </button>
+      </div>
       <CiChip />
       <div className="needs-you-wrap" ref={box}>
         <button className="needs-you" data-waiting={count > 0 || undefined} disabled={!count} aria-expanded={open} aria-haspopup="dialog"
           onClick={() => setOpen((o) => !o)}>
-          <Bell size={18} strokeWidth={1.75} aria-hidden />
-          <span>{count ? "Needs you" : "Nothing needs you"}</span>
+          <Bell size={16} strokeWidth={1.75} aria-hidden />
+          <span>{count ? "Needs you" : "All clear"}</span>
           {count > 0 && <span className="count">{count}</span>}
         </button>
         {open && (
@@ -60,7 +69,6 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; dockOpe
           </div>
         )}
       </div>
-      {!props.dockOpen && <button className="icon-btn" aria-label="Show running conversations" title="Show running conversations" onClick={props.onDock}><PanelRightOpen size={18} aria-hidden /></button>}
     </header>
   );
 }

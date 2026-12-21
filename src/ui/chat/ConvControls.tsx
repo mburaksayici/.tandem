@@ -92,7 +92,7 @@ export function ConvControls({ conv, folders, onError }: { conv: Conversation; f
     <div className="conv-controls">
       <div className="conv-folders" ref={box}>
         <button type="button" className="conv-chip" aria-expanded={open} title="Folders in this conversation" onClick={() => setOpen((o) => !o)}>
-          <FolderIcon size={15} aria-hidden /> {folders.find((f) => f.id === primary)?.name ?? "No folder"}
+          <FolderIcon size={15} aria-hidden /><span className="conv-chip-label">{folders.find((f) => f.id === primary)?.name ?? "No folder"}</span>
           {conv.folderIds.length > 1 && <span className="conv-chip-more">+{conv.folderIds.length - 1}</span>}
           <ChevronDown size={14} aria-hidden />
         </button>
@@ -112,7 +112,7 @@ export function ConvControls({ conv, folders, onError }: { conv: Conversation; f
           </div>
         )}
       </div>
-      {branch && <span className="conv-chip conv-branch" title="Current branch of the primary folder"><GitBranch size={15} aria-hidden /> {branch}</span>}
+      {branch && <span className="conv-chip conv-branch" title="Current branch of the primary folder"><GitBranch size={15} aria-hidden /><span className="conv-chip-label">{branch}</span></span>}
     </div>
   );
 }

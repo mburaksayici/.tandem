@@ -63,7 +63,7 @@ export function PermissionCard(props: { request: PermissionRequest; folders: Fol
     <section className="perm" role="alertdialog" aria-label={`Allow ${toolName}?`}>
       <header className="perm-head">
         <Icon size={18} aria-hidden />
-        <span>Claude wants to use <b>{toolName}</b></span>
+        <span>Allow <b>{toolName}</b>?</span>
         {toolName !== "Bash" && <code className="perm-arg">{arg}</code>}
       </header>
       <ToolInput name={toolName} input={input} />

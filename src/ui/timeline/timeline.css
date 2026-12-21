@@ -40,9 +40,9 @@
   background: var(--surface);
 }
 .tl-heading { display: flex; align-items: baseline; gap: var(--s3); min-width: 0; flex: 1; }
-.tl-heading h1 { margin: 0; font-size: 22px; font-weight: 600; white-space: nowrap; }
-.tl-stats { font-size: 15px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.tl-hint { font-size: 14px; color: var(--text-dim); white-space: nowrap; }
+.tl-heading h1 { margin: 0; font-size: var(--t-title); font-weight: 600; white-space: nowrap; }
+.tl-stats { font-size: var(--t-ui); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.tl-hint { font-size: var(--t-sm); color: var(--text-dim); white-space: nowrap; }
 .tl-seg {
   display: flex;
   padding: 3px;
@@ -56,7 +56,7 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  font-size: 15px;
+  font-size: var(--t-ui);
   color: var(--text-dim);
 }
 .tl-seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 550; }
@@ -86,12 +86,12 @@
   bottom: 0;
   padding: 8px 0 0 8px;
   border-left: 1px solid var(--border);
-  font-size: 14px;
+  font-size: var(--t-sm);
   color: var(--text-dim);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.tl-tick[data-major] { font-size: 15px; font-weight: 600; color: var(--text); border-left-color: var(--text-dim); }
+.tl-tick[data-major] { font-size: var(--t-ui); font-weight: 600; color: var(--text); border-left-color: var(--text-dim); }
 .tl-tick-pin { left: 0; z-index: 1; padding-right: var(--s3); border-left: 0; background: var(--surface); }
 .tl-now {
   position: absolute;
@@ -102,7 +102,7 @@
   line-height: 20px;
   background: var(--accent);
   color: var(--accent-fg);
-  font-size: 14px;
+  font-size: var(--t-sm);
   font-weight: 600;
 }
 
@@ -131,10 +131,10 @@
   width: 4px;
   background: var(--lane);
 }
-.tl-head-name { display: flex; align-items: center; gap: var(--s2); font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-head-name { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-body); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-head-name svg { flex: none; color: var(--lane); }
-.tl-head-kind { font-size: 14px; color: var(--text-dim); font-family: "JetBrains Mono Variable", ui-monospace, monospace; padding-left: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tl-head-stats { font-size: 14px; color: var(--text-dim); padding-left: 26px; font-variant-numeric: tabular-nums; }
+.tl-head-kind { font-size: var(--t-sm); color: var(--text-dim); font-family: "JetBrains Mono Variable", ui-monospace, monospace; padding-left: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-head-stats { font-size: var(--t-sm); color: var(--text-dim); padding-left: 26px; font-variant-numeric: tabular-nums; }
 
 .tl-view {
   position: relative;
@@ -189,23 +189,23 @@
   border-color: var(--lane);
   box-shadow: 0 0 0 1px var(--lane), 0 14px 36px color-mix(in srgb, var(--bg) 30%, black 40%);
 }
-.tl-card-meta { display: flex; align-items: center; gap: var(--s3); font-size: 14px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-card-meta { display: flex; align-items: center; gap: var(--s3); font-size: var(--t-sm); color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tl-count { display: inline-flex; align-items: center; gap: 3px; }
 .tl-card-meta .tl-count:first-of-type { margin-left: auto; }
-.tl-card-title { font-size: 16px; font-weight: 600; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.tl-card[data-full] .tl-card-title { font-size: 17px; -webkit-line-clamp: 1; }
-.tl-card-text { font-size: 15px; line-height: 1.45; color: var(--text-dim); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.tl-card-title { font-size: var(--t-body); font-weight: 600; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tl-card[data-full] .tl-card-title { font-size: var(--t-body); -webkit-line-clamp: 1; }
+.tl-card-text { font-size: var(--t-ui); line-height: 1.45; color: var(--text-dim); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .tl-card[data-selected] .tl-card-text { -webkit-line-clamp: unset; }
-.tl-card-lanes { display: flex; flex-wrap: wrap; gap: 2px var(--s3); margin-top: 2px; font-size: 14px; color: var(--text-dim); }
+.tl-card-lanes { display: flex; flex-wrap: wrap; gap: 2px var(--s3); margin-top: 2px; font-size: var(--t-sm); color: var(--text-dim); }
 .tl-card-lanes span { display: inline-flex; align-items: center; gap: 5px; }
 .tl-card-lanes i { width: 8px; height: 8px; border-radius: 50%; }
 
 .tl-commits { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.tl-commits li { display: flex; align-items: baseline; gap: var(--s2); font-size: 15px; min-width: 0; }
-.tl-commits code { flex: none; color: var(--accent); font-size: 14px; }
+.tl-commits li { display: flex; align-items: baseline; gap: var(--s2); font-size: var(--t-ui); min-width: 0; }
+.tl-commits code { flex: none; color: var(--accent); font-size: var(--t-sm); }
 .tl-commit-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tl-commit-where { flex: none; font-size: 14px; color: var(--text-dim); }
-.tl-commits-more { color: var(--text-dim); font-size: 14px; }
+.tl-commit-where { flex: none; font-size: var(--t-sm); color: var(--text-dim); }
+.tl-commits-more { color: var(--text-dim); font-size: var(--t-sm); }
 .tl-card .tl-commits { padding-top: 6px; border-top: 1px solid var(--border); }
 
 /* ---- detail side panel ---- */
@@ -230,15 +230,15 @@
   gap: var(--s3);
   padding: var(--s3) var(--s3) var(--s3) var(--s5);
   border-bottom: 1px solid var(--border);
-  font-size: 15px;
+  font-size: var(--t-ui);
   color: var(--text-dim);
 }
 .tl-detail-head time { flex: 1; }
 .tl-detail-age { opacity: 0.8; }
 .tl-detail-age::before { content: " · "; white-space: pre; }
 .tl-detail-body { flex: 1; overflow: auto; padding: var(--s5); }
-.tl-detail-body h2 { margin: 0 0 var(--s3); font-size: 24px; font-weight: 600; line-height: 1.3; }
-.tl-detail-body h3 { margin: var(--s6) 0 var(--s3); font-size: 15px; font-weight: 600; color: var(--text-dim); }
+.tl-detail-body h2 { margin: 0 0 var(--s3); font-size: var(--t-hero); font-weight: 600; line-height: 1.3; }
+.tl-detail-body h3 { margin: var(--s6) 0 var(--s3); font-size: var(--t-ui); font-weight: 600; color: var(--text-dim); }
 .tl-detail-folders { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .tl-folder {
   display: inline-flex;
@@ -249,15 +249,15 @@
   border: 1px solid color-mix(in srgb, var(--lane) 45%, var(--border));
   border-radius: var(--r2);
   background: color-mix(in srgb, var(--lane) 10%, transparent);
-  font-size: 15px;
+  font-size: var(--t-ui);
 }
 .tl-folder svg { color: var(--lane); }
-.tl-folder em { font-style: normal; color: var(--text-dim); font-size: 14px; }
-.tl-detail-text { margin: var(--s5) 0 0; font-size: 17px; line-height: 1.6; }
+.tl-folder em { font-style: normal; color: var(--text-dim); font-size: var(--t-sm); }
+.tl-detail-text { margin: var(--s5) 0 0; font-size: var(--t-body); line-height: 1.6; }
 .tl-detail .tl-commits { gap: var(--s2); }
 .tl-detail .tl-commits li { padding: var(--s2) var(--s3); border-radius: var(--r1); background: var(--bg); }
-.tl-dim { margin: 0; color: var(--text-dim); font-size: 15px; }
+.tl-dim { margin: 0; color: var(--text-dim); font-size: var(--t-ui); }
 .tl-conv { display: flex; flex-direction: column; gap: var(--s1); }
-.tl-conv-title { margin: 0; font-size: 17px; font-weight: 550; }
+.tl-conv-title { margin: 0; font-size: var(--t-body); font-weight: 550; }
 .tl-actions { display: flex; gap: var(--s2); margin-top: var(--s3); }
 .tl-actions button { display: inline-flex; align-items: center; gap: var(--s2); }
