@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Api, ApiKey, ServerEvent } from "@shared/api";
@@ -82,4 +82,18 @@ test("removing a folder used by an open conversation is refused; otherwise it em
   db.query(`UPDATE conversations SET status = 'closed'`).run();
   expect(await call("DELETE /api/folders/:id", { id: f!.id })).toEqual({ ok: true });
   expect(events.at(-1)).toEqual({ type: "folders.updated", panelId: p!.id, folders: [] });
+});
+
+test("nested repos: git repos with a remote one level inside a plain folder, not ones already connected", async () => {
+  const [p] = await call("GET /api/panels");
+  const plain = realpathSync(mkdtempSync(join(tmpdir(), "tandem-ws-")));
+  for (const [name, remote] of [["site", "git@github.com:acme/site.git"], ["taken", "git@github.com:acme/taken.git"], ["local", null]] as const) {
+    Bun.spawnSync(["git", "init", "-q", join(plain, name)]);
+    if (remote) Bun.spawnSync(["git", "-C", join(plain, name), "remote", "add", "origin", remote]);
+  }
+  mkdirSync(join(plain, "notes"));
+  await call("POST /api/panels/:id/folders", { id: p!.id }, { paths: [plain, join(plain, "taken")] });
+  expect(await call("GET /api/panels/:id/nested-repos", { id: p!.id })).toEqual([
+    { path: join(plain, "site"), name: "site", remote: { forge: "github", host: "github.com", repo: "acme/site" } },
+  ]);
 });

@@ -1,6 +1,8 @@
+import type { Api } from "@shared/api";
 import type { Deployment, PullRequest } from "@shared/types";
-import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, ExternalLink as LinkIcon, GitPullRequest, KeyRound, RefreshCw, Rocket } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, ExternalLink as LinkIcon, FolderGit2, GitPullRequest, KeyRound, Plus, RefreshCw, Rocket } from "lucide-react";
 import { useEffect, useState } from "react";
+import { api } from "../lib/api";
 import "../chat/chat.css";
 import "../panels/panels.css";
 import { usePanelsContext } from "../panels/usePanels";
@@ -28,19 +30,53 @@ export default function ReposPage() {
   return pr ? <PullView key={`${pr.folderId}#${pr.number}`} {...pr} /> : <Repos />;
 }
 
+type Nested = Api["GET /api/panels/:id/nested-repos"]["res"];
+
+/** Git repos found inside the panel's plain folders, re-read when its folders change; adding one connects it to the panel. */
+function useNested(onAdded: () => void) {
+  const { active, folders, addFolders } = usePanelsContext();
+  const [found, setFound] = useState<Nested>([]);
+  const [error, setError] = useState<string | null>(null);
+  const key = folders.map((f) => f.id).join();
+  useEffect(() => {
+    if (!active) return;
+    let stale = false;
+    api("GET /api/panels/:id/nested-repos", { params: { id: active.id } }).then((r) => stale || setFound(r), (err: Error) => stale || setError(err.message));
+    return () => { stale = true; };
+  }, [active?.id, key]);
+  const add = async (paths: string[]) => {
+    if (!paths.length) return;
+    setError(null);
+    try { await addFolders(paths); onAdded(); } catch (err) { setError((err as Error).message); }
+  };
+  const pick = async () => {
+    let paths: string[];
+    try {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      paths = (await open({ directory: true, multiple: true, title: `Add repos to ${active?.name ?? "this panel"}` })) ?? [];
+    } catch { // not in Tauri
+      const typed = window.prompt("Repo folder path (absolute)")?.trim();
+      paths = typed ? [typed] : [];
+    }
+    await add(paths);
+  };
+  return { found, error, add, pick };
+}
+
 function Repos() {
   const { active } = usePanelsContext();
   const folders = useAllFolders();
   const { statuses, error, loading, load } = useRepos();
+  const nested = useNested(load);
   const groups = groupRepos(statuses ?? [], folders, active?.id).filter((g) => g.inActivePanel);
   const mine = groups.map((g) => g.status);
   const signIn = signInNeeded(mine);
   const newest = Math.max(0, ...mine.map((s) => s.fetchedAt));
 
-  if (statuses && groups.length === 0) {
+  if (statuses && groups.length === 0 && nested.found.length === 0) {
     return <EmptyState icon={GitPullRequest} title="No repos in this panel yet"
-      text="Connect a folder whose git remote is on GitHub, GitLab, Bitbucket, Azure DevOps, Gitea or AWS CodeCommit. Its pull requests, CI, reviews and deployments show up here."
-      action="Refresh" onAction={load} />;
+      text={nested.error ?? "Add a folder whose git remote is on GitHub, GitLab, Bitbucket, Azure DevOps, Gitea or AWS CodeCommit. Its pull requests, CI, reviews and deployments show up here."}
+      action="Add repo…" onAction={nested.pick} />;
   }
 
   // repos that can't be read yet are listed in the sign-in banner, not as empty cards
@@ -59,10 +95,30 @@ function Repos() {
           <button className="btn-ghost with-icon" onClick={load} disabled={loading}>
             <RefreshCw size={18} aria-hidden className={loading ? "spin" : undefined} /> Refresh
           </button>
+          <button className="btn-ghost with-icon" onClick={nested.pick} title={`Connect another repo folder to ${active?.name ?? "this panel"}`}>
+            <Plus size={18} aria-hidden /> Add repo…
+          </button>
         </div>
       </header>
       <div className="page-body">
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {(error ?? nested.error) && <p className="form-error" role="alert">{error ?? nested.error}</p>}
+        {nested.found.length > 0 && (
+          <section className="gh-found" aria-label="Repos found in your folders">
+            <h2>Found in this panel's folders</h2>
+            <p className="dim">Add one to follow its pull requests, CI and deployments. Signing in to its host is a separate step.</p>
+            <ul>
+              {nested.found.map((r) => (
+                <li key={r.path}>
+                  <ForgeIcon forge={r.remote.forge} size={18} />
+                  <b>{r.remote.repo}</b>
+                  <span className="dim" title={r.path}><FolderGit2 size={14} aria-hidden /> {r.name}</span>
+                  <span className="fill" />
+                  <button className="btn-ghost with-icon" onClick={() => void nested.add([r.path])}><Plus size={16} aria-hidden /> Add</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {signIn.length > 0 && (
           <div className="gh-token" role="status">
             <KeyRound size={22} aria-hidden className="gh-token-icon" />

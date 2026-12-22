@@ -1,6 +1,6 @@
 import type { Folder } from "@shared/types";
 import { useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { api, subscribe } from "../lib/api";
 import { usePanelsContext } from "../panels/usePanels";
 
 /** Folders of every panel: repos come from all panels, the panels context only loads the active one's. */
@@ -14,7 +14,8 @@ export function useAllFolders() {
       (lists) => stale || setFolders(lists.flat()),
       (err: Error) => console.error("[folders] load failed:", err),
     );
-    return () => { stale = true; };
+    const unsubscribe = subscribe((e) => { if (e.type === "folders.updated") setFolders((prev) => [...prev.filter((f) => f.panelId !== e.panelId), ...e.folders]); });
+    return () => { stale = true; unsubscribe(); };
   }, [ids]);
   return folders;
 }

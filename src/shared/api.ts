@@ -2,7 +2,7 @@
 // Every request carries `Authorization: Bearer <token>` (WS / iframes: `?token=`).
 import { z } from "zod";
 import type {
-  ClaudeSession, CodeRef, Conversation, Feature, Folder, ForgeAccount, ForgeKind, Task, TrackerAccount, HistoryHit, PullDetail, RepoStatus, Id, InternalApp, MarketplaceInfo, Message,
+  ClaudeSession, CodeRef, Conversation, Feature, Folder, ForgeAccount, ForgeKind, Task, TrackerAccount, HistoryHit, PullDetail, RepoRef, RepoStatus, Id, InternalApp, MarketplaceInfo, Message,
   ModelProvider, Panel, PermissionRequest, PluginInfo, SessionState, TimelineEntry, TurnDiff,
 } from "./types";
 
@@ -119,6 +119,8 @@ export interface Api {
   "GET /api/panels/:id/folders": { body: void; res: Folder[] };
   "POST /api/panels/:id/folders": { body: B<typeof zAddFolders>; res: Folder[] };
   "DELETE /api/folders/:id": { body: void; res: { ok: true } };
+  /** Git repos one level inside the panel's plain folders, not connected yet: the Repos page offers them. */
+  "GET /api/panels/:id/nested-repos": { body: void; res: { path: string; name: string; remote: RepoRef }[] };
 
   // conversations
   "GET /api/panels/:id/conversations": { body: void; res: Conversation[] }; // open ones

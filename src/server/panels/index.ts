@@ -1,5 +1,5 @@
-import { realpathSync, statSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { zAddFolders, zCreatePanel, zUpdatePanel } from "@shared/api";
 import type { Folder, Panel } from "@shared/types";
 import type { ServerCtx } from "../ctx";
@@ -99,6 +99,22 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
       emit({ type: "folders.updated", panelId: panel.id, folders });
       return folders;
     }, zAddFolders),
+
+    // shortcut: one level deep only; go deeper if repos sit in nested workspace folders
+    route("GET /api/panels/:id/nested-repos", async ({ params }) => {
+      const folders = listFolders(getPanel(params.id!).id);
+      const connected = new Set(folders.map((f) => f.path));
+      const children = (dir: string) => { try { return readdirSync(dir, { withFileTypes: true }); } catch { return []; } }; // a folder gone from disk has none
+      const repos = folders.filter((f) => !f.isGit).flatMap((f) => children(f.path).filter((d) => d.isDirectory() && !d.name.startsWith(".")).map((d) => join(f.path, d.name)))
+        .filter((path) => !connected.has(path) && existsSync(join(path, ".git")));
+      const known = knownHosts(db);
+      const found = await Promise.all(repos.map(async (path) => {
+        const origin = await git(path, ["remote", "get-url", "origin"]);
+        const remote = origin ? parseRemote(origin, known) : null;
+        return remote ? [{ path, name: basename(path), remote }] : [];
+      }));
+      return found.flat();
+    }),
 
     route("DELETE /api/folders/:id", ({ params }) => {
       const row = db.query<{ panel_id: string }, [string]>(`SELECT panel_id FROM folders WHERE id = ?`).get(params.id!);
