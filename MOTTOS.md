@@ -221,6 +221,32 @@ also on left hand side, above code , iwant latest 5 convos, with again status do
 just like codeg, or in any, have import from claude mode and also support for all model providersp lease
 ```
 
+### 18
+```
+have subpanel feature that eacah group can be  subpanel. that i can see and choose and develop within them. 
+
+i also want the app to be used by arrows too. so ican travel betweel left panle, get inside focus then right arrow gets me leftest pane and then i travel on that etc
+```
+
+### 19
+```
+1. better quality gifs. also gif for vscode diff to
+2. in my own words i explained motto right. with bullet points write them to beginning of main md. you say we read hackernews. no.  i read it, but that doesnt mean anything. just say 372 developers onhacekernews complanied :  - - - -, used:  - - - developed : - - their own ide etc, so I come up with .tandem as I already complaint because: 
+- we are engineers, %5 we inspect code. 
+- we are bloated by mental context switch, ui is another bottleneck. 
+- we develop products, some of us  require task managers.
+- we use internal toolings a lot, and keep them in somewehere. 
+- we want to manage multiple convos. 
+
+kind of thing from motto at the beginning of md markdown.  
+
+then wait for all subagents to be done and release some stuff like codeg to install to mac linux windows. do all required key things signing things etc. push to github and update md so  people be able to download and install
+
+i mean of course after redeploy you should release btw
+
+also you should have ggifs on light mode of app
+```
+
 ---
 
 ## B. Product mottos (extended)

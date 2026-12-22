@@ -60,7 +60,10 @@ async function reply(conv: Conversation, text: string) {
   setState(conv, "done");
 }
 
+const seededFolders: Folder[] = []; // the fake repos sit on real folders, so the Repos page counts them in the panel
+
 function seed(panelId: string, folders: Folder[]) {
+  seededFolders.push(...folders);
   const f = (i: number) => folders[i % Math.max(folders.length, 1)];
   const p = (i: number, rel: string) => `${f(i)?.path ?? "/tmp/project"}/${rel}`;
   const ids = (...i: number[]) => [...new Set(i.map((n) => f(n)?.id).filter((x): x is string => !!x))];
@@ -115,6 +118,70 @@ function seed(panelId: string, folders: Folder[]) {
 
 const json = (body: unknown) => Promise.resolve(Response.json(body));
 
+// both sides of the seeded webhook turn's files, so the diff page has code to show
+const STRIPE_BEFORE = `import { db } from "../db";
+import { grantCredits } from "../billing/credits";
+import type { Stripe } from "stripe";
+
+export async function handleStripeEvent(event: Stripe.Event) {
+  if (event.type !== "invoice.paid") return;
+  const invoice = event.data.object as Stripe.Invoice;
+  // Stripe retries on timeout, so a slow grant can run twice
+  await grantCredits(invoice.customer as string, invoice.amount_paid);
+  await db.log("stripe", event.id);
+}
+`;
+const STRIPE_AFTER = `import { db } from "../db";
+import { grantCredits } from "../billing/credits";
+import { queue } from "../queue";
+import type { Stripe } from "stripe";
+
+export async function handleStripeEvent(event: Stripe.Event) {
+  if (event.type !== "invoice.paid") return;
+  const fresh = await db.insertIgnore("processed_events", { id: event.id });
+  if (!fresh) return; // a retry of an event we already took
+  const invoice = event.data.object as Stripe.Invoice;
+  await queue.push("grant-credits", { customer: invoice.customer, amount: invoice.amount_paid });
+  await db.log("stripe", event.id);
+}
+
+export async function drainGrants() {
+  for await (const job of queue.take("grant-credits")) await grantCredits(job.customer, job.amount);
+}
+`;
+const FILE_SIDES: Record<string, { before: string; after: string }> = {
+  "src/webhooks/stripe.ts": { before: STRIPE_BEFORE, after: STRIPE_AFTER },
+  "migrations/0042_processed_events.sql": { before: "", after: "CREATE TABLE processed_events (\n  id text PRIMARY KEY,\n  created_at timestamptz NOT NULL DEFAULT now()\n);\n" },
+  "src/webhooks/stripe.test.ts": {
+    before: `import { expect, test } from "bun:test";
+import { handleStripeEvent } from "./stripe";
+import { paidInvoice, creditsOf } from "./fixtures";
+
+test("a paid invoice grants credits", async () => {
+  await handleStripeEvent(paidInvoice("evt_1"));
+  expect(await creditsOf("cus_1")).toBe(1);
+});
+`,
+    after: `import { expect, test } from "bun:test";
+import { drainGrants, handleStripeEvent } from "./stripe";
+import { paidInvoice, creditsOf } from "./fixtures";
+
+test("a paid invoice grants credits", async () => {
+  await handleStripeEvent(paidInvoice("evt_1"));
+  await drainGrants();
+  expect(await creditsOf("cus_1")).toBe(1);
+});
+
+test("a retried event grants once", async () => {
+  await handleStripeEvent(paidInvoice("evt_2"));
+  await handleStripeEvent(paidInvoice("evt_2"));
+  await drainGrants();
+  expect(await creditsOf("cus_1")).toBe(2);
+});
+`,
+  },
+};
+
 window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
   const method = (init?.method ?? "GET").toUpperCase();
@@ -163,6 +230,7 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (method === "PATCH") { Object.assign(conv, body); return json(conv); }
     if (sub === "messages" && method === "GET") return json(messages.get(conv.id) ?? []);
     if (sub === "permissions") return json([...perms.values()].filter((p) => p.convId === conv.id));
+    if (sub === "diffs" && url.pathname.endsWith("/file")) return json(FILE_SIDES[url.searchParams.get("path") ?? ""] ?? { before: "", after: "" });
     if (sub === "diffs") return json(diffs.get(conv.id) ?? []);
     if (sub === "messages") {
       const turn = Math.max(0, ...(messages.get(conv.id) ?? []).map((m) => m.turn)) + 1;
@@ -210,14 +278,14 @@ function repos(): RepoStatus[] {
   const pr = (number: number, title: string, author: string, branch: string, decision: "approved" | "changes_requested" | "review_required" | null, checks: ReturnType<typeof check>[], hours: number) =>
     ({ number, title, author, url: "https://github.com", branch, draft: false, reviewDecision: decision, checks, comments: [], updatedAt: now - hours * 60 * MIN });
   return [
-    { folderId: "f-api", forge: "github", host: "github.com", repo: "acme/payments-api", fetchedAt: now, error: null,
+    { folderId: seededFolders[0]?.id ?? "f-api", forge: "github", host: "github.com", repo: "acme/payments-api", fetchedAt: now, error: null,
       pulls: [
         pr(482, "Idempotent Stripe refund webhooks", "you", "fix/refund-dedupe", "review_required", [check(1, "test", null, "in_progress"), check(2, "lint", "success")], 1),
         pr(479, "Rate limiter for the public API", "you", "feat/rate-limit", "approved", [check(3, "test", "success"), check(4, "lint", "success")], 20),
         pr(471, "Invoice PDF honours the account locale", "dana", "fix/pdf-locale", "changes_requested", [check(5, "test", "failure"), check(6, "lint", "success")], 50),
       ],
       failingRunsOnDefault: [], deployments: [{ id: 1, environment: "production", state: "success", ref: "v2.41.0", url: null, createdAt: now - 5 * 60 * MIN }, { id: 2, environment: "staging", state: "in_progress", ref: "main", url: null, createdAt: now - 8 * MIN }] },
-    { folderId: "f-infra", forge: "github", host: "github.com", repo: "acme/infra", fetchedAt: now, error: null,
+    { folderId: seededFolders[1]?.id ?? "f-infra", forge: "github", host: "github.com", repo: "acme/infra", fetchedAt: now, error: null,
       pulls: [pr(118, "Split the staging VPC", "you", "infra/staging-vpc", null, [check(7, "terraform plan", "success")], 3)],
       failingRunsOnDefault: [check(8, "drift-detect", "failure")], deployments: [] },
   ] as RepoStatus[];
@@ -225,7 +293,7 @@ function repos(): RepoStatus[] {
 function tasks(): Task[] {
   const now = Date.now();
   const t = (n: number, title: string, status: string, category: Task["category"], priority: string, project: string, dueDays: number | null): Task => ({
-    id: `jira:acme:${n}`, kind: "jira", host: "acme.atlassian.net", key: `PAY-${n}`, title, status, category, project, assignee: "you", priority,
+    id: `jira:acme:${n}`, kind: "jira", host: "acme.atlassian.net", key: `PAY-${n}`, title, description: `Steps to reproduce and context for "${title}".`, status, category, project, assignee: "you", priority,
     due: dueDays === null ? null : now + dueDays * DAY, updatedAt: now - n * 60 * MIN, url: "https://acme.atlassian.net",
   });
   return [

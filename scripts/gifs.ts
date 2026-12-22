@@ -1,12 +1,13 @@
-// Feature GIFs for the README, recorded from the seeded fake UI.
+// Feature GIFs for the README, recorded from the seeded fake UI in the light theme.
 // Needs the same sandboxed dev server as scripts/shots.ts, plus ffmpeg on PATH.
-// then: bun scripts/gifs.ts [outDir]   (default: assets/gifs)
+// then: bun scripts/gifs.ts [outDir] [scene…]   (default: assets/gifs, every scene)
 import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Page } from "playwright-core";
 
 const out = process.argv[2] ?? "assets/gifs";
+const only = process.argv.slice(3);
 mkdirSync(out, { recursive: true });
 const cache = join(homedir(), "Library/Caches/ms-playwright");
 const dir = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().at(-1) : undefined;
@@ -22,7 +23,19 @@ const scenes: Record<string, (p: Page) => Promise<void>> = {
     for (let i = 0; i < Math.min(3, await cards.count()); i++) { await cards.nth(i).hover(); await wait(p, 900); }
     await cards.first().click(); await wait(p, 2500);
   },
-  focus: async (p) => { await go(p, "focus"); await wait(p, 4000); },
+  focus: async (p) => {
+    await go(p, "focus"); await wait(p, 600);
+    const tip = p.getByRole("button", { name: "Got it" });
+    if (await tip.isVisible()) await tip.click(); // the first-run keys tip would cover the panes
+    await wait(p, 4000);
+  },
+  diff: async (p) => {
+    await go(p, "canvas"); await wait(p, 1000);
+    await p.locator(".card", { hasText: "Refund webhook retries" }).click(); await wait(p, 1500);
+    await p.locator(".turn-diff").first().click(); await wait(p, 2500);
+    const files = p.locator(".changed-file");
+    for (const i of [2, 1, 0]) { await files.nth(i).click(); await wait(p, 1800); }
+  },
   history: async (p) => {
     await go(p, "history"); await wait(p, 1000);
     await p.getByLabel("Search history").pressSequentially("invoice", { delay: 120 }); await wait(p, 2500);
@@ -32,21 +45,37 @@ const scenes: Record<string, (p: Page) => Promise<void>> = {
 };
 
 const browser = await chromium.launch(executablePath && existsSync(executablePath) ? { executablePath } : {});
-for (const [name, play] of Object.entries(scenes)) {
-  const videoDir = join(tmpdir(), `tandem-gif-${name}`);
-  rmSync(videoDir, { recursive: true, force: true });
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, recordVideo: { dir: videoDir, size: { width: 1440, height: 900 } } });
-  const page = await ctx.newPage();
-  await page.addInitScript(() => localStorage.setItem("tandem.settings", JSON.stringify({ theme: "dark" })));
+for (const [name, play] of Object.entries(scenes).filter(([n]) => !only.length || only.includes(n))) {
+  const frameDir = join(tmpdir(), `tandem-gif-${name}`);
+  rmSync(frameDir, { recursive: true, force: true });
+  mkdirSync(frameDir);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(() => localStorage.setItem("tandem.settings", JSON.stringify({ theme: "light" })));
   await page.goto("http://localhost:5173/?fake=1");
   await wait(page, 1500);
+  // lossless PNG frames from the screencast: Playwright's own video is a blurry low-bitrate webm
+  const cdp = await page.context().newCDPSession(page);
+  const frames: { file: string; t: number }[] = [];
+  const writes: Promise<number>[] = [];
+  cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    const file = join(frameDir, `${String(frames.length).padStart(5, "0")}.png`);
+    frames.push({ file, t: metadata.timestamp ?? Date.now() / 1000 });
+    writes.push(Bun.write(file, Buffer.from(data, "base64")));
+    void cdp.send("Page.screencastFrameAck", { sessionId });
+  });
+  await cdp.send("Page.startScreencast", { format: "png", maxWidth: 1440, maxHeight: 900 });
   await play(page);
-  const video = await page.video()!.path();
-  await ctx.close();
-  // skip the first 1.5s of page load; palettegen keeps the dark UI crisp
-  const vf = "fps=12,scale=1080:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5";
-  const ff = Bun.spawnSync(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1.5", "-i", video, "-vf", vf, join(out, `${name}.gif`)]);
+  await cdp.send("Page.stopScreencast");
+  await Promise.all(writes);
+  await page.close();
+  if (!frames.length) throw new Error(`${name}: no frames captured`);
+  // the screencast only sends a frame when the screen changes, so each frame lasts until the next one
+  const end = frames.at(-1)!.t + 1;
+  const list = frames.map((f, i) => `file '${f.file}'\nduration ${((frames[i + 1]?.t ?? end) - f.t).toFixed(3)}`).join("\n") + `\nfile '${frames.at(-1)!.file}'\n`;
+  await Bun.write(join(frameDir, "list.txt"), list);
+  const vf = "fps=15,scale=1280:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle";
+  const ff = Bun.spawnSync(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(frameDir, "list.txt"), "-vf", vf, join(out, `${name}.gif`)]);
   if (ff.exitCode !== 0) throw new Error(`ffmpeg ${name}: ${ff.stderr}`);
-  console.log(`${name}.gif`);
+  console.log(`${name}.gif (${frames.length} frames)`);
 }
 await browser.close();
