@@ -3,7 +3,7 @@
 // The UI learns where the server is from `window.__TANDEM__ = { port, token }`, injected below.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::path::Path;
@@ -13,6 +13,29 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_updater::UpdaterExt;
 
 struct Sidecar(Mutex<Option<Child>>);
+
+/// An app opened from Finder or a desktop menu gets a bare PATH. The login shell's lets the server, and every agent CLI
+/// it starts, find claude, git, node. Set here because Bun resolves commands from the PATH it started with.
+/// None if the shell fails or takes over 5s; the server then keeps the bare PATH.
+#[cfg(unix)]
+fn login_path() -> Option<String> {
+    let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".into());
+    let mut child = Command::new(shell)
+        .args(["-ilc", "printf '__TANDEM_PATH__%s' \"$PATH\""])
+        .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null())
+        .spawn().ok()?;
+    for _ in 0..50 {
+        if child.try_wait().ok()?.is_some() { break; }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    if child.try_wait().ok()?.is_none() {
+        let _ = child.kill();
+        return None;
+    }
+    let mut out = String::new();
+    child.stdout.take()?.read_to_string(&mut out).ok()?;
+    out.split("__TANDEM_PATH__").nth(1).map(|p| p.trim().to_string()).filter(|p| !p.is_empty())
+}
 
 /// Where the server listens: `bun run dev` in dev, else the sidecar, which picks a free port and a
 /// token itself (TANDEM_PORT=0, no TANDEM_TOKEN) and prints them on its `TANDEM_READY {...}` line.
@@ -25,6 +48,10 @@ fn start_server(resources: &Path) -> Result<(serde_json::Value, Option<Child>), 
     // the GUI has no console, so Windows would open one just for the server
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000); // CREATE_NO_WINDOW
+    #[cfg(unix)]
+    if let Some(path) = login_path() {
+        cmd.env("PATH", path);
+    }
     let mut child = cmd
         .env("TANDEM_PORT", "0")
         .env("TANDEM_PACKAGED", "1")
