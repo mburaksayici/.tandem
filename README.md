@@ -11,12 +11,13 @@
 
 [372 developers on Hacker News](https://mburaksayici.com/blog/2026/12/13/agentic-coding-setups-hn.html) described how they code with agents.
 
-**They complained:**
-- *"Mentally I can't coordinate more than 3 or so coding tasks."* Most top out at around 5 agents at once.
+- Most top out at around 5 agents at once.
+- Constantly switching between tabs/conversation is human's context limit.
+- Everyone running more than 10 agents built their own tooling to do it.
 - *"The bottleneck is me understanding what code is going in."*
-- *"My weekends are spent untangling my brain."*
-- Code from parallel agents is *"a bit of a pastiche from different models working in isolation."*
-
+- One queue for “needs my input” for all conversations/agents.
+- A bell when a task finishes and “a gong when a question needs an answer”.
+- "Rarely need to open the code", but they need it. 
 **They use:** Claude Code (36%), Codex (26%), Pi (20%), OpenCode (19%). 30% run two or more agents.
 
 **They built their own:** 86 of them (23%) made their own tooling: task boards, launchers, dashboards and review steps. 81 (22%) run agents through a coordinator, and 52 (14%) live in tmux. All four people running more than 10 agents built their own.
