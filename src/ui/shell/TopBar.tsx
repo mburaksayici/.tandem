@@ -82,8 +82,10 @@ function CiChip() {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => box.current?.contains(e.target as Node) || setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
   }, [open]);
   const live = (statuses ?? []).filter((s) => s.fetchedAt > 0);
   if (!live.length) return null;

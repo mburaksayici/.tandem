@@ -109,7 +109,7 @@ export default function TimelinePage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest("input, textarea, select")) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest("input, textarea, select")) return; // prevented: the app's arrows moved focus
       if (e.key === "Escape" && selected) { e.preventDefault(); setSelected(null); }
       if (e.key === "+" || e.key === "=") zoomTo(view.ppd * 1.5);
       if (e.key === "-") zoomTo(view.ppd / 1.5);
@@ -191,7 +191,7 @@ export default function TimelinePage() {
             );
           })}
         </div>
-        <div className="tl-view" ref={box} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+        <div className="tl-view" data-pan ref={box} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
           onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
           {entries && size.w > 0 && (
             <Graph layout={layout} view={view} width={size.w} height={size.h} ticks={ticks} laneIds={laneIds} folders={folders}
