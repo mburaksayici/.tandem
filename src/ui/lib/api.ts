@@ -1,14 +1,14 @@
 import type { Api, ApiKey, ServerEvent } from "@shared/api";
 
 declare global {
-  interface Window { __AIDE__?: { port: number; token: string } }
+  interface Window { __TANDEM__?: { port: number; token: string } }
 }
 
 // Injected by the Tauri shell; a plain browser on `bun run dev` talks to the dev server.
-const boot = window.__AIDE__ ?? { port: 7420, token: "dev" };
+const boot = window.__TANDEM__ ?? { port: 7420, token: "dev" };
 const origin = `127.0.0.1:${boot.port}`;
 
-/** Typed call to the AIDE server: `api("PATCH /api/panels/:id", { params: { id }, body: { name } })`. */
+/** Typed call to the tandem server: `api("PATCH /api/panels/:id", { params: { id }, body: { name } })`. */
 export async function api<K extends ApiKey>(
   key: K,
   opts: { params?: Record<string, string>; query?: Record<string, string>; body?: Api[K]["body"] } = {},

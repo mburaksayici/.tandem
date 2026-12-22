@@ -5,15 +5,15 @@ import { join } from "node:path";
 import { HttpError } from "../route";
 
 // shortcut: the server is installed by hand (spikes/vscode/README.md has the URL); download + sha256 check on first use before shipping
-const ROOT = process.env.AIDE_VSCODE_ROOT || join(homedir(), ".aide/vscode/1.143.17232");
-// packaged: shipped as a Tauri resource (AIDE_RESOURCES); dev: the source tree
-const EXTENSION = process.env.AIDE_RESOURCES
-  ? join(process.env.AIDE_RESOURCES, "vscode-extension")
+const ROOT = process.env.TANDEM_VSCODE_ROOT || join(homedir(), ".tandem/vscode/1.143.17232");
+// packaged: shipped as a Tauri resource (TANDEM_RESOURCES); dev: the source tree
+const EXTENSION = process.env.TANDEM_RESOURCES
+  ? join(process.env.TANDEM_RESOURCES, "vscode-extension")
   : join(import.meta.dir, "../../../vscode-extension");
 
 export interface VscodeProcess { proc: Bun.Subprocess; socket: string }
 
-/** Kill a server a crashed or hot-reloaded AIDE left behind (its pid file names it; the command line confirms it). */
+/** Kill a server a crashed or hot-reloaded tandem left behind (its pid file names it; the command line confirms it). */
 function killStale(pidFile: string, socket: string) {
   const pid = Number(existsSync(pidFile) ? readFileSync(pidFile, "utf8") : NaN);
   if (!pid) return;
@@ -21,7 +21,7 @@ function killStale(pidFile: string, socket: string) {
   if (cmd.includes("server-main.js") && cmd.includes(socket)) process.kill(pid, "SIGTERM");
 }
 
-/** Start the server and wait until it answers. Dies with AIDE: killed on exit, and a watchdog covers SIGKILL. */
+/** Start the server and wait until it answers. Dies with tandem: killed on exit, and a watchdog covers SIGKILL. */
 export async function startVscode(opts: { dataDir: string; basePath: string; env: Record<string, string> }): Promise<VscodeProcess> {
   const main = join(ROOT, "out/server-main.js");
   if (!existsSync(main)) throw new HttpError(503, `VS Code server is not installed at ${ROOT} (see spikes/vscode/README.md)`);
@@ -32,7 +32,7 @@ export async function startVscode(opts: { dataDir: string; basePath: string; env
   const pidFile = join(run, "vscode.pid");
   killStale(pidFile, socket);
   rmSync(socket, { force: true }); // a killed server leaves its socket file, and listen() then fails with EADDRINUSE
-  cpSync(EXTENSION, join(dir, "extensions/aide.aide-bridge-0.1.0"), { recursive: true, force: true });
+  cpSync(EXTENSION, join(dir, "extensions/tandem.tandem-bridge-0.1.0"), { recursive: true, force: true });
 
   // Drop VSCODE_* vars inherited from whatever launched us, else the server attaches to that editor's IPC.
   const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("VSCODE_"))), ...opts.env };

@@ -1,8 +1,8 @@
 {
-  "name": "aide-bridge",
-  "publisher": "aide",
+  "name": "tandem-bridge",
+  "publisher": "tandem",
   "version": "0.1.0",
-  "description": "AIDE: read shadow-git snapshots (aide-snap:), list a turn's changed files, open their diffs, send code to the chat",
+  "description": "tandem: read shadow-git snapshots (tandem-snap:), list a turn's changed files, open their diffs, send code to the chat",
   "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
@@ -13,18 +13,18 @@
   ],
   "activationEvents": [
     "onStartupFinished",
-    "onFileSystem:aide-snap"
+    "onFileSystem:tandem-snap"
   ],
   "contributes": {
     "commands": [
       {
-        "command": "aide.addToChat",
-        "title": "Add to AIDE Chat"
+        "command": "tandem.addToChat",
+        "title": "Add to tandem Chat"
       }
     ],
     "keybindings": [
       {
-        "command": "aide.addToChat",
+        "command": "tandem.addToChat",
         "key": "ctrl+l",
         "mac": "cmd+l",
         "when": "editorTextFocus"
@@ -33,7 +33,7 @@
     "menus": {
       "editor/context": [
         {
-          "command": "aide.addToChat",
+          "command": "tandem.addToChat",
           "group": "navigation@0",
           "when": "resourceScheme == file"
         }

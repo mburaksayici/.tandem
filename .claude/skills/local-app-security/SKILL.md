@@ -1,6 +1,6 @@
 ---
 name: local-app-security
-description: Security rules for the AIDE Tauri shell and its local Bun server. Use when touching the server, routes, WebSocket, spawning processes, tokens or Tauri capabilities.
+description: Security rules for the tandem Tauri shell and its local Bun server. Use when touching the server, routes, WebSocket, spawning processes, tokens or Tauri capabilities.
 ---
 # Local app security
 

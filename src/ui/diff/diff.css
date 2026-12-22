@@ -1,16 +1,27 @@
-/* Diff mode: VS Code (its own side bar lists the changed files) | chat. VS Code gets every pixel the chat leaves. */
+/* Diff mode: changed files | the diff | chat. VS Code mode: the panel's VS Code window in the same cell. */
 .diff {
   height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
 }
-/* the diff's status and empty state lie over VS Code; the chat takes the second column */
-.diff-code, .diff-over { grid-area: 1 / 1; }
-.diff-over { position: relative; z-index: 1; pointer-events: none; }
-.diff-over > * { pointer-events: auto; }
-.diff-empty { background: var(--bg); pointer-events: auto; }
+.diff-code, .diff-main { grid-area: 1 / 1; }
 .diff-chat, .diff-chat-show { grid-column: 2; }
+.diff-empty { background: var(--bg); }
+
+/* ---- changed files + diff ---- */
+.diff-main { min-width: 0; min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+.diff-main.diff-empty { display: block; }
+.diff-files { overflow-y: auto; padding: var(--s3) var(--s2); border-right: 1px solid var(--border); background: var(--bg-app); }
+.diff-files-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); margin: 0 var(--s2) var(--s3); }
+.diff-files-head h2 { margin: 0; font-size: var(--t-meta); font-weight: 550; color: var(--text-faint); }
+.diff-files-head h2 b { margin-left: var(--s1); color: var(--text); }
+.diff-files ul { list-style: none; margin: 0; padding: 0; }
+.diff-files .changed-file { width: 100%; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--t-sm); text-align: left; cursor: pointer; }
+.diff-files .changed-file:hover { background: var(--surface-2); }
+.diff-files .changed-file[aria-current] { background: var(--surface-3); }
+.diff-view { position: relative; min-width: 0; min-height: 0; }
+.diff-editor { position: absolute; inset: 0; }
 
 /* ---- pickers (top of the chat column) ---- */
 .diff-pickers {
@@ -43,6 +54,7 @@
 
 /* ---- VS Code ---- */
 .diff-code { position: relative; min-width: 0; min-height: 0; }
+.diff-code[hidden] { display: none; }
 .vscode-frame { position: absolute; inset: 0; }
 .vscode-frame[hidden] { display: none; }
 .vscode-frame iframe { display: block; width: 100%; height: 100%; border: 0; }

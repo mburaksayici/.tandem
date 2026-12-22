@@ -106,7 +106,7 @@ test("deny sends a neutral message with the user's note", async () => {
   await until(() => rt.pending(conv.id).length === 1);
   rt.answer(rt.pending(conv.id)[0]!.id, { allow: false, message: "use git rm" });
   await until(() => getConversation(db, conv.id)!.state === "done");
-  expect(denied).toEqual({ behavior: "deny", message: "The user denied this request in AIDE. Their note: use git rm" });
+  expect(denied).toEqual({ behavior: "deny", message: "The user denied this request in tandem. Their note: use git rm" });
 });
 
 test("interrupt while a permission is pending goes idle without a done beep", async () => {
@@ -144,6 +144,16 @@ test("cost and tokens add up per turn from the session's running totals", async 
   await rt.send(conv.id, "again");
   await until(() => getConversation(db, conv.id)!.tokens === 400);
   expect(getConversation(db, conv.id)!.costUsd).toBeCloseTo(0.25);
+});
+
+test("the model titles once; later turns and renames keep the title", async () => {
+  const rt = runtime(async function* () { yield ok("ok"); });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.title === "Add README");
+  title = { title: "Something else", summary: "Second turn." };
+  await rt.send(conv.id, "again");
+  await until(() => getConversation(db, conv.id)!.summary === "Second turn.");
+  expect(getConversation(db, conv.id)!.title).toBe("Add README");
 });
 
 test("title query failure falls back to the last reply as summary", async () => {
@@ -230,7 +240,7 @@ test("send with no connected folders left is refused before any state change", a
   expect(getConversation(db, conv.id)!.state).not.toBe("running");
 });
 
-test("images go to the agent as image blocks; AIDE keeps only the uuid and reads them back", async () => {
+test("images go to the agent as image blocks; tandem keeps only the uuid and reads them back", async () => {
   const rt = runtime(async function* () { yield ok("done"); });
   const conv = await rt.create(conv0);
   await until(() => getConversation(db, conv.id)!.state === "done");

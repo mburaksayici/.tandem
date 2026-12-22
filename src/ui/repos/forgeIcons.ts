@@ -1,4 +1,4 @@
-// Brand marks for the code hosts AIDE connects to, as SVG data (drawn by ForgeIcon.tsx).
+// Brand marks for the code hosts tandem connects to, as SVG data (drawn by ForgeIcon.tsx).
 export type IconData = {
   viewBox: string;
   gradients?: { id: string; x1: number; y1: number; x2: number; y2: number; transform?: string; stops: { offset: number; color: string; opacity?: number }[] }[];

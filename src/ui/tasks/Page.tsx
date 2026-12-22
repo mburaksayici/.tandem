@@ -154,7 +154,7 @@ function Connect({ info, onClose, onSaved }: { info: TrackerInfo; onClose: () =>
         {info.extra && <label>{info.extra.label}<input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder={info.extra.placeholder} required={info.kind === "trello"} spellCheck={false} /></label>}
         <label>{info.secretLabel}<input type="password" value={token} onChange={(e) => setToken(e.target.value)} required minLength={8} autoComplete="off" autoFocus={!info.host} /></label>
         {info.help && <ExternalLink href={info.help} className="link-btn">Where do I find this? ↗</ExternalLink>}
-        <p className="dim tk-note">Stored in your macOS keychain. AIDE reads the tasks assigned to you, and creates one only when you ask.</p>
+        <p className="dim tk-note">Stored in your macOS keychain. tandem reads the tasks assigned to you, and creates one only when you ask.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="tk-dialog-actions">
           <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>

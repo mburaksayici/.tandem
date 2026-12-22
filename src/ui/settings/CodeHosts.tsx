@@ -113,7 +113,7 @@ function Host(props: { info: ForgeInfo; accounts: ForgeAccount[]; form: string |
             <span><code>{a.host}</code>{a.connected && a.login && <span className="dim"> · signed in as </span>}{a.connected && a.login && <b>{a.login}</b>}{!a.connected && <span className="dim"> · not signed in</span>}</span>
             {a.error && <span className="host-err">{a.error}</span>}
           </div>
-          {a.connected && <span className="host-chip" title="Where AIDE found this sign-in">{sourceLabel(a)}</span>}
+          {a.connected && <span className="host-chip" title="Where tandem found this sign-in">{sourceLabel(a)}</span>}
           <div className="host-actions">
             {(!a.connected || a.source === "saved") && <button className="btn-ghost set-small-btn" onClick={() => props.onForm(a.host)}>{a.connected ? "Replace" : "Connect"}</button>}
             {a.source === "saved" && <button className="btn-ghost set-small-btn host-remove" disabled={busy === a.host} onClick={() => void remove(a)}>Remove</button>}

@@ -7,9 +7,9 @@ import type { ChangedFile, Folder, Id, TurnDiff } from "@shared/types";
 export const isSafeRelPath = (p: string) =>
   p.length > 0 && !isAbsolute(p) && !p.includes("\\") && !p.includes("\0") && p.split("/").every((s) => s !== "" && s !== "." && s !== "..");
 
-/** `aide-snap:/<folderId>/<sha>/<path>`: read by the extension with `git --git-dir=<snap>/<folderId>.git show <sha>:<path>`. */
+/** `tandem-snap:/<folderId>/<sha>/<path>`: read by the extension with `git --git-dir=<snap>/<folderId>.git show <sha>:<path>`. */
 export const snapUri = (folderId: Id, sha: string, path: string) =>
-  `aide-snap:/${folderId}/${sha}/${path.split("/").map(encodeURIComponent).join("/")}`;
+  `tandem-snap:/${folderId}/${sha}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
 export interface DiffTarget { left: string; right: string; title: string; resource: string; deleted: boolean }
 
@@ -29,7 +29,7 @@ export function diffTarget(diff: TurnDiff, folder: Pick<Folder, "id" | "path" | 
   return { left, right, resource, deleted, title: `${name} (${diff.label ? `vs ${diff.label}` : `turn ${diff.turn}`})` };
 }
 
-/** AIDE's design tokens the UI sends, painted onto VS Code's surfaces so the workbench reads as part of AIDE. */
+/** tandem's design tokens the UI sends, painted onto VS Code's surfaces so the workbench reads as part of tandem. */
 export const TOKENS = ["bg-app", "bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg"] as const;
 export type Tokens = Partial<Record<(typeof TOKENS)[number], string>>;
 
@@ -46,7 +46,7 @@ export function colorCustomizations(t: Tokens) {
   const paint: Record<string, string | undefined> = {};
   const set = (value: string | undefined, keys: string[]) => { for (const k of keys) paint[k] = value; };
   set(t.bg, ["editor.background", "editorGutter.background", "tab.activeBackground", "breadcrumb.background", "panel.background", "terminal.background"]);
-  // VS Code's chrome takes AIDE's sidebar colour so the seam between them disappears
+  // VS Code's chrome takes tandem's sidebar colour so the seam between them disappears
   set(t["bg-app"] ?? t.surface, ["sideBar.background", "sideBarSectionHeader.background", "activityBar.background", "titleBar.activeBackground", "titleBar.inactiveBackground",
     "statusBar.background", "statusBar.noFolderBackground", "editorGroupHeader.tabsBackground", "tab.inactiveBackground"]);
   set(t.surface, ["menu.background", "quickInput.background"]);
@@ -65,8 +65,8 @@ export function workspaceJson(folders: Pick<Folder, "path" | "name">[], theme: "
   return {
     folders: folders.map((f) => ({ path: f.path, name: f.name })),
     settings: {
-      "workbench.colorTheme": theme === "light" ? "Light Modern" : "Dark Modern", // AIDE's theme (VSCodium theme ids)
-      "workbench.colorCustomizations": colorCustomizations(tokens), // ...in AIDE's colours, whatever style is picked
+      "workbench.colorTheme": theme === "light" ? "Light Modern" : "Dark Modern", // tandem's theme (VSCodium theme ids)
+      "workbench.colorCustomizations": colorCustomizations(tokens), // ...in tandem's colours, whatever style is picked
       "workbench.layoutControl.enabled": false,
       "window.commandCenter": false,
       "window.title": "${activeEditorMedium}", // the default shows the workspace file name, a panel uuid
@@ -82,8 +82,8 @@ export function workspaceJson(folders: Pick<Folder, "path" | "name">[], theme: "
   };
 }
 
-// One folder per panel: VS Code titles the file tree with the file's name, so it reads "AIDE", not a panel id.
-export const workspacePath = (dir: string, panelId: Id) => join(dir, panelId, "AIDE.code-workspace");
+// One folder per panel: VS Code titles the file tree with the file's name, so it reads "tandem", not a panel id.
+export const workspacePath = (dir: string, panelId: Id) => join(dir, panelId, "tandem.code-workspace");
 
 /** The panel a window belongs to, from the workspace file it reports in its hello; null if it isn't one of ours. */
 export function panelOfWorkspace(dir: string, workspace: unknown): Id | null {

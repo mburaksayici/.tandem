@@ -32,19 +32,19 @@ function Repos() {
   const { active } = usePanelsContext();
   const folders = useAllFolders();
   const { statuses, error, loading, load } = useRepos();
-  const groups = groupRepos(statuses ?? [], folders, active?.id);
-  const signIn = signInNeeded(statuses ?? []);
-  const newest = Math.max(0, ...(statuses ?? []).map((s) => s.fetchedAt));
+  const groups = groupRepos(statuses ?? [], folders, active?.id).filter((g) => g.inActivePanel);
+  const mine = groups.map((g) => g.status);
+  const signIn = signInNeeded(mine);
+  const newest = Math.max(0, ...mine.map((s) => s.fetchedAt));
 
-  if (statuses && statuses.length === 0) {
-    return <EmptyState icon={GitPullRequest} title="No repos on a code host yet"
+  if (statuses && groups.length === 0) {
+    return <EmptyState icon={GitPullRequest} title="No repos in this panel yet"
       text="Connect a folder whose git remote is on GitHub, GitLab, Bitbucket, Azure DevOps, Gitea or AWS CodeCommit. Its pull requests, CI, reviews and deployments show up here."
       action="Refresh" onAction={load} />;
   }
 
   // repos that can't be read yet are listed in the sign-in banner, not as empty cards
   const shown = groups.filter((g) => g.status.fetchedAt > 0 || !["no token", "token rejected"].includes(g.status.error ?? ""));
-  const firstOther = shown.findIndex((g) => !g.inActivePanel);
   return (
     <div className="gh">
       <header className="page-head">
@@ -81,11 +81,8 @@ function Repos() {
             </div>
           </div>
         )}
-        {shown.map((g, i) => (
-          <div key={g.key}>
-            {i === firstOther && firstOther > 0 && <h2 className="gh-divider">Other panels</h2>}
-            <Repo group={g} />
-          </div>
+        {shown.map((g) => (
+          <Repo key={g.key} group={g} />
         ))}
       </div>
     </div>
@@ -136,7 +133,7 @@ function Repo({ group }: { group: RepoGroup }) {
 function RepoError({ error, fetchedAt, label }: { error: string; fetchedAt: number; label: string }) {
   if (error === "no token") return null; // the sign-in banner explains it
   const stale = fetchedAt > 0 ? ` Showing data from ${since(fetchedAt)}.` : "";
-  const text = error === "rate limited" ? `${label} rate limit reached. AIDE retries on its own.${stale}`
+  const text = error === "rate limited" ? `${label} rate limit reached. tandem retries on its own.${stale}`
     : error === "token rejected" ? `${label} rejected the saved sign-in.${stale}` : `Couldn't refresh: ${error}.${stale}`;
   return <p className="gh-error" data-kind={error === "rate limited" ? "warn" : "err"} role="status">{text}</p>;
 }

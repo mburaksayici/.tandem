@@ -2,8 +2,8 @@
 // Every request carries `Authorization: Bearer <token>` (WS / iframes: `?token=`).
 import { z } from "zod";
 import type {
-  CodeRef, Conversation, Feature, Folder, ForgeAccount, ForgeKind, Task, TrackerAccount, HistoryHit, PullDetail, RepoStatus, Id, InternalApp, MarketplaceInfo, Message,
-  Panel, PermissionRequest, PluginInfo, SessionState, TimelineEntry, TurnDiff,
+  ClaudeSession, CodeRef, Conversation, Feature, Folder, ForgeAccount, ForgeKind, Task, TrackerAccount, HistoryHit, PullDetail, RepoStatus, Id, InternalApp, MarketplaceInfo, Message,
+  ModelProvider, Panel, PermissionRequest, PluginInfo, SessionState, TimelineEntry, TurnDiff,
 } from "./types";
 
 // ---- request body schemas ----
@@ -13,7 +13,7 @@ export const zAddFolders = z.object({ paths: z.array(z.string().startsWith("/"))
 export const zAgentKind = z.enum(["claude", "codex", "gemini", "opencode"]);
 export const zPermissionMode = z.enum(["default", "plan", "acceptEdits", "auto", "bypassPermissions"]);
 export const zEffort = z.enum(["low", "medium", "high", "xhigh", "max"]);
-// images go to the agent as base64; AIDE keeps none, it reads them back from the agent's transcript
+// images go to the agent as base64; tandem keeps none, it reads them back from the agent's transcript
 export const zImage = z.object({ mediaType: z.enum(["image/png", "image/jpeg", "image/gif", "image/webp"]), data: z.string().min(1).max(7_000_000) }); // ~5 MB, the API's per-image cap
 export const zCreateConversation = z.object({
   panelId: z.string(),
@@ -39,7 +39,21 @@ export const zUpdateConversation = z.object({
   y: z.number().optional(),
   featureId: z.string().nullable().optional(), // null = out of its feature
 });
+export const zImportSessions = z.object({ sessionIds: z.array(z.string().regex(/^[0-9a-f-]{36}$/)).min(1).max(200) }); // their folders must already be on the panel
+const zUrl = z.string().url().startsWith("http");
+export const zSaveProvider = z.object({
+  id: z.string().optional(), // absent = new
+  name: z.string().trim().min(1).max(80),
+  presetId: z.string().nullable(),
+  endpoints: z.object({ anthropic: zUrl.optional(), openai: zUrl.optional(), gemini: zUrl.optional() }).refine((e) => Object.values(e).some(Boolean), "Give at least one base URL."),
+  model: z.string().trim().min(1).max(200).nullable(),
+  apiKey: z.string().trim().min(1).max(500).optional(), // absent on edit = keep the saved one
+});
+export const zBindProvider = z.object({ agent: zAgentKind, providerId: z.string().nullable() }); // null = the agent's own sign-in
 export const zCreateFeature = z.object({ panelId: z.string(), name: z.string().trim().min(1).max(80) });
+export const zSuggestGroups = z.object({ agent: zAgentKind }); // the agent whose quota the one call spends
+/** A proposed grouping. `featureId` set = attach to that existing group; absent = create a group called `name`. */
+export interface GroupProposal { featureId?: string; name: string; convIds: string[] }
 export const zFork = z.object({ prompt: z.string().min(1).optional() }); // branch from the current turn into a new conversation
 export const zSendMessage = z.object({ prompt: z.string(), images: z.array(zImage).max(8).optional() })
   .refine((b) => b.prompt.trim() || b.images?.length, "Type a message or attach an image.");
@@ -52,6 +66,7 @@ export const zHistoryQuery = z.object({
   to: z.number().optional(),
 });
 export const zOpenDiff = z.object({ convId: z.string(), turn: z.number().int(), folderId: z.string(), path: z.string() });
+export const zCodeSelection = z.object({ panelId: z.string(), path: z.string(), start: z.number().int(), end: z.number().int(), text: z.string(), add: z.boolean().optional() });
 export const zInstallPlugin = z.object({ name: z.string().regex(/^\w[\w.-]*@\w[\w.-]*$/) });
 export const zAppManifest = z.object({
   name: z.string().min(1).max(80),
@@ -124,14 +139,26 @@ export interface Api {
   "DELETE /api/conversations/:id": { body: void; res: { ok: true } }; // for good: messages, diffs and search entries too
   "POST /api/conversations/:id/reopen": { body: void; res: Conversation }; // bring back
 
+  "GET /api/claude/sessions": { body: void; res: ClaudeSession[] }; // newest first; only those whose folder still exists
+  "POST /api/panels/:id/import": { body: B<typeof zImportSessions>; res: Conversation[] };
+
+  // model providers: where each agent sends its model calls
+  "GET /api/providers": { body: void; res: ModelProvider[] };
+  "POST /api/providers": { body: B<typeof zSaveProvider>; res: ModelProvider };
+  "DELETE /api/providers/:id": { body: void; res: { ok: true } };
+  "POST /api/providers/bind": { body: B<typeof zBindProvider>; res: ModelProvider[] };
+
   // features: lassoed groups of conversations (only those with an open member are listed)
   "GET /api/panels/:id/features": { body: void; res: Feature[] };
   "POST /api/features": { body: B<typeof zCreateFeature>; res: Feature };
+  "POST /api/panels/:id/features/suggest": { body: B<typeof zSuggestGroups>; res: GroupProposal[] };
 
   // diffs
   "GET /api/conversations/:id/diffs": { body: void; res: TurnDiff[] };
   "GET /api/conversations/:id/changes/:scope": { body: void; res: TurnDiff }; // scope: "head" | "main"; always live, never a turn
+  "GET /api/conversations/:id/diffs/:turn/file": { body: void; res: { before: string; after: string } }; // query: folderId, path
   "POST /api/vscode/open-diff": { body: B<typeof zOpenDiff>; res: { ok: true } };
+  "POST /api/code/selection": { body: B<typeof zCodeSelection>; res: { ok: true } }; // Diff mode's editor, like a VS Code window's bridge
   "GET /api/panels/:id/vscode": { body: void; res: { url: string } }; // starts openvscode-server lazily
 
   // history + timeline
@@ -193,7 +220,7 @@ export type ServerEvent =
   | { type: "app.updated"; app: InternalApp }
   | { type: "app.suggested"; convId: Id; reason: string }
   // ci-*: `link` is an in-app hash to open (a PR view, the Repos page)
-  | { type: "notify"; kind: "needs-you" | "done" | "ci-failed" | "ci-passed"; convId: Id | null; title: string; body: string; link?: string }
+  | { type: "notify"; kind: "needs-you" | "done" | "ci-failed" | "ci-passed"; convId: Id | null; panelId?: Id; title: string; body: string; link?: string }
   | { type: "state.changed"; convId: Id; from: SessionState; to: SessionState }
   // VS Code: lines just selected (a paste of exactly that text becomes a pill), or sent to the chat with Cmd+L
   | { type: "code.copied" | "code.added"; panelId: Id; ref: CodeRef };

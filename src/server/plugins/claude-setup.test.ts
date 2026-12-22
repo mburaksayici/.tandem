@@ -12,8 +12,8 @@ const put = (path: string, content: unknown) => {
 
 /** A temp HOME shaped like a real Claude Code install. */
 function fixture() {
-  const home = mkdtempSync(join(tmpdir(), "aide-plugins-"));
-  const project = mkdtempSync(join(tmpdir(), "aide-project-"));
+  const home = mkdtempSync(join(tmpdir(), "tandem-plugins-"));
+  const project = mkdtempSync(join(tmpdir(), "tandem-project-"));
   const installPath = join(home, ".claude/plugins/cache/tidy/tidy/1.2.0");
   put(join(home, ".claude/plugins/installed_plugins.json"), {
     version: 2,
@@ -76,7 +76,7 @@ test("corrupt JSON empties only that source", () => {
 });
 
 test("empty home yields empty lists", () => {
-  expect(readClaudeSetup({ home: mkdtempSync(join(tmpdir(), "aide-empty-")), projectDirs: ["/nope"] })).toEqual({ plugins: [], marketplaces: [] });
+  expect(readClaudeSetup({ home: mkdtempSync(join(tmpdir(), "tandem-empty-")), projectDirs: ["/nope"] })).toEqual({ plugins: [], marketplaces: [] });
 });
 
 test("install rejects ids that are not plugin@marketplace", async () => {

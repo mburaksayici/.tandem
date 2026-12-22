@@ -56,6 +56,11 @@ CREATE TABLE IF NOT EXISTS apps (
   conv_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, name TEXT NOT NULL, cwd TEXT NOT NULL,
   run TEXT NOT NULL, url TEXT, port INTEGER, screenshot_path TEXT, created_at INTEGER NOT NULL
 );
+-- model providers: the non-secret part (the API key is in the keychain); `agents` = JSON array of agent kinds bound to it
+CREATE TABLE IF NOT EXISTS providers (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, preset_id TEXT, endpoints TEXT NOT NULL, model TEXT,
+  key_hint TEXT NOT NULL, agents TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL
+);
 
 -- Full-text search over conversations (title + summary) and message text.
 CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(

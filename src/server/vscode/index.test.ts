@@ -10,14 +10,14 @@ db.run(`INSERT INTO conversations (id, panel_id, created_at, updated_at) VALUES 
 const diff = { convId: "c1", turn: 1, files: [{ folderId: "f1", path: "a.ts", status: "M", added: 1, removed: 0, binary: false }], before: { f1: "a".repeat(40) }, after: { f1: "b".repeat(40) } };
 db.run(`INSERT INTO turn_diffs (conv_id, turn, json) VALUES ('c1', 1, ?)`, [JSON.stringify(diff)]);
 
-const vscode = createVscode({ db, dataDir: "/tmp/aide-vscode-test", emit: () => {} });
+const vscode = createVscode({ db, dataDir: "/tmp/tandem-vscode-test", emit: () => {} });
 const server = startServer({ port: 0, token: "t", routes: vscode.routes, mount: vscode.mount });
 afterAll(() => server.stop(true));
 const base = `http://127.0.0.1:${server.port}`;
 const openDiff = (body: object) =>
   fetch(`${base}/api/vscode/open-diff`, { method: "POST", headers: { Authorization: "Bearer t" }, body: JSON.stringify({ convId: "c1", turn: 1, folderId: "f1", ...body }) });
 
-test("a wrong capability path is 401, without needing the AIDE token", async () => {
+test("a wrong capability path is 401, without needing the tandem token", async () => {
   expect((await fetch(`${base}/vscode/guess/`)).status).toBe(401);
 });
 

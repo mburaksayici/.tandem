@@ -8,7 +8,7 @@ export function openExternal(url: string) {
   extraApi("POST /api/open-url", { body: { url } }).catch((err) => console.error(`[link] open ${url} failed:`, err));
 }
 
-/** A link out of AIDE. Non-http(s) hrefs render as plain text. */
+/** A link out of tandem. Non-http(s) hrefs render as plain text. */
 export function ExternalLink({ href, children, className, title }: { href: string | null | undefined; children: React.ReactNode; className?: string; title?: string }) {
   if (!href || !/^https?:\/\//i.test(href)) return <span className={className}>{children}</span>;
   return (

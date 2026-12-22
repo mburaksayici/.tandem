@@ -1,19 +1,19 @@
-// AIDE bridge: runs in the VS Code server's (Node) extension host. Plain JS, no build; AIDE copies this folder
+// tandem bridge: runs in the VS Code server's (Node) extension host. Plain JS, no build; tandem copies this folder
 // into the server's extensions dir on start.
-// 1. `aide-snap:/<folderId>/<sha>/<relpath>` -> `git --git-dir=$AIDE_SNAP_ROOT/<folderId>.git show <sha>:<relpath>` (read-only).
-// 2. Dials OUT to $AIDE_VSCODE_BRIDGE_URL, says hello {workspace}, then runs the commands it receives:
-//    {id, op: "changes", label, files: [{left, right, title, resource, deleted}]} -> "AIDE changes" list, shown in the side bar
+// 1. `tandem-snap:/<folderId>/<sha>/<relpath>` -> `git --git-dir=$TANDEM_SNAP_ROOT/<folderId>.git show <sha>:<relpath>` (read-only).
+// 2. Dials OUT to $TANDEM_VSCODE_BRIDGE_URL, says hello {workspace}, then runs the commands it receives:
+//    {id, op: "changes", label, files: [{left, right, title, resource, deleted}]} -> "tandem changes" list, shown in the side bar
 //    {id, op: "open-diff", left, right, title}                                    -> vscode.diff
 //    and replies {id, ok: true} | {id, error}. It also sends {op: "selection", path, start, end, text, add?}: every
-//    selection of 2+ lines (a paste of that text in AIDE's chat becomes a `file:71-78` pill), and Cmd+L (add: true).
-//    Outbound, so every window (and reload) registers itself and AIDE targets the newest window of a panel; a closed
+//    selection of 2+ lines (a paste of that text in tandem's chat becomes a `file:71-78` pill), and Cmd+L (add: true).
+//    Outbound, so every window (and reload) registers itself and tandem targets the newest window of a panel; a closed
 //    window's extension host lingers and must not win.
 const vscode = require("vscode");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 
-const SNAP_ROOT = process.env.AIDE_SNAP_ROOT;
-const SCHEMES = new Set(["file", "aide-snap"]);
+const SNAP_ROOT = process.env.TANDEM_SNAP_ROOT;
+const SCHEMES = new Set(["file", "tandem-snap"]);
 
 function parseSnapUri(uri) {
   const [, folderId, sha, ...rest] = uri.path.split("/");
@@ -35,7 +35,7 @@ function gitShow(uri) {
   );
 }
 
-const readOnly = () => { throw vscode.FileSystemError.NoPermissions("aide-snap is read-only"); };
+const readOnly = () => { throw vscode.FileSystemError.NoPermissions("tandem-snap is read-only"); };
 const snapFs = {
   onDidChangeFile: new vscode.EventEmitter().event,
   watch: () => new vscode.Disposable(() => {}),
@@ -52,9 +52,9 @@ function toUri(s) {
   return uri;
 }
 
-/** AIDE writes its theme and colours into the workspace file, but the web workbench only applies user-level ones. */
+/** tandem writes its theme and colours into the workspace file, but the web workbench only applies user-level ones. */
 const THEME_KEYS = ["workbench.colorTheme", "workbench.colorCustomizations"];
-async function followAideTheme() {
+async function followTandemTheme() {
   const cfg = vscode.workspace.getConfiguration();
   for (const key of THEME_KEYS) {
     const { workspaceValue: want, globalValue: have } = cfg.inspect(key) ?? {};
@@ -62,7 +62,7 @@ async function followAideTheme() {
   }
 }
 
-/** Give the code the room: no Welcome tab, no chat side bar (AIDE's chat is beside the editor). */
+/** Give the code the room: no Welcome tab, no chat side bar (tandem's chat is beside the editor). */
 async function trimChrome() {
   const global = vscode.ConfigurationTarget.Global; // web builds keep user settings in browser storage; set them from here
   const settings = {
@@ -70,7 +70,7 @@ async function trimChrome() {
     "window.commandCenter": false,
   };
   for (const [key, value] of Object.entries(settings)) {
-    await vscode.workspace.getConfiguration().update(key, value, global).then(undefined, (err) => console.warn(`[aide-bridge] ${key}: ${err}`));
+    await vscode.workspace.getConfiguration().update(key, value, global).then(undefined, (err) => console.warn(`[tandem-bridge] ${key}: ${err}`));
   }
   await vscode.commands.executeCommand("workbench.action.closeAuxiliaryBar");
   const welcome = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => !t.input && /^Welcome|Walkthrough/.test(t.label));
@@ -88,27 +88,27 @@ function selectedLines(editor, wholeLineIfEmpty) {
 }
 
 function activate(context) {
-  context.subscriptions.push(vscode.workspace.registerFileSystemProvider("aide-snap", snapFs, { isReadonly: true, isCaseSensitive: true }));
+  context.subscriptions.push(vscode.workspace.registerFileSystemProvider("tandem-snap", snapFs, { isReadonly: true, isCaseSensitive: true }));
 
-  const scm = vscode.scm.createSourceControl("aide", "AIDE changes");
+  const scm = vscode.scm.createSourceControl("tandem", "tandem changes");
   const group = scm.createResourceGroup("turn", "Changed by agent");
   group.hideWhenEmpty = true;
   context.subscriptions.push(scm, group);
   const diffCommand = (f) => ({ title: "Open diff", command: "vscode.diff", arguments: [toUri(f.left), toUri(f.right), String(f.title ?? ""), { preview: false }] });
 
-  followAideTheme();
-  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => THEME_KEYS.some((k) => e.affectsConfiguration(k)) && followAideTheme()));
+  followTandemTheme();
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => THEME_KEYS.some((k) => e.affectsConfiguration(k)) && followTandemTheme()));
   // The Welcome tab can open after we activate; try again once the workbench settles.
   trimChrome();
   setTimeout(trimChrome, 1500);
 
-  const url = process.env.AIDE_VSCODE_BRIDGE_URL;
-  if (!url) return console.warn("[aide-bridge] AIDE_VSCODE_BRIDGE_URL not set; bridge off");
+  const url = process.env.TANDEM_VSCODE_BRIDGE_URL;
+  if (!url) return console.warn("[tandem-bridge] TANDEM_VSCODE_BRIDGE_URL not set; bridge off");
   const run = async (msg) => {
     if (msg.op === "changes") {
       group.label = String(msg.label ?? "Changed by agent");
       group.resourceStates = msg.files.map((f) => ({ resourceUri: toUri(f.resource ?? f.right), command: diffCommand(f), decorations: { strikeThrough: !!f.deleted, tooltip: f.title } }));
-      await vscode.commands.executeCommand("workbench.view.scm"); // the changed files are the side bar: AIDE has no list of its own
+      await vscode.commands.executeCommand("workbench.view.scm"); // the changed files are the side bar: tandem has no list of its own
     } else if (msg.op === "open-diff") {
       const { arguments: args } = diffCommand(msg);
       await vscode.commands.executeCommand("vscode.diff", ...args);
@@ -125,9 +125,9 @@ function activate(context) {
       if (lines && lines.end > lines.start) post({ op: "selection", ...lines }); // one line pastes as plain text, like Cursor
     }, 150);
   }));
-  context.subscriptions.push(vscode.commands.registerCommand("aide.addToChat", () => {
+  context.subscriptions.push(vscode.commands.registerCommand("tandem.addToChat", () => {
     const editor = vscode.window.activeTextEditor;
-    if (!isFile(editor)) return vscode.window.showInformationMessage("Only files on disk can be added to the AIDE chat.");
+    if (!isFile(editor)) return vscode.window.showInformationMessage("Only files on disk can be added to the tandem chat.");
     post({ op: "selection", add: true, ...selectedLines(editor, true) });
   }));
   const connect = () => {
@@ -135,7 +135,7 @@ function activate(context) {
     ws.onopen = () => ws.send(JSON.stringify({ op: "hello", workspace: vscode.workspace.workspaceFile?.fsPath ?? null }));
     ws.onmessage = async (e) => {
       let msg;
-      try { msg = JSON.parse(String(e.data)); } catch { return console.warn("[aide-bridge] dropped a non-JSON message"); }
+      try { msg = JSON.parse(String(e.data)); } catch { return console.warn("[tandem-bridge] dropped a non-JSON message"); }
       try { await run(msg); ws.send(JSON.stringify({ id: msg.id, ok: true })); }
       catch (err) { ws.send(JSON.stringify({ id: msg.id, error: String(err?.message ?? err) })); }
     };

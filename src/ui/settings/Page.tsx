@@ -1,20 +1,22 @@
 import type { AgentKind, PermissionMode } from "@shared/types";
-import { Bell, Bot, Check, GitPullRequest, Info, Keyboard, Monitor, Moon, Palette, Play, Sun } from "lucide-react";
+import { Bell, Bot, Check, Cpu, GitPullRequest, Info, Keyboard, Monitor, Moon, Palette, Play, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AGENTS, agentOf, MODES } from "../chat/agents";
 import { api } from "../lib/api";
 import { beep } from "../lib/beep";
 import { CodeHosts } from "./CodeHosts";
+import { Providers } from "./Providers";
 import "./settings.css";
-import { resolvedTheme, useSettings, type Settings } from "./store";
+import { ONE_HALF, resolvedTheme, useSettings, type Settings, type Style } from "./store";
 
 const TABS = [
   { id: "general", label: "General", icon: Bell, title: "General", sub: "Sounds and alerts for conversations and CI/CD." },
   { id: "appearance", label: "Appearance", icon: Palette, title: "Appearance", sub: "Theme, size and motion." },
   { id: "agents", label: "Agents", icon: Bot, title: "Agents", sub: "What a new conversation starts with. Each conversation can still change it." },
+  { id: "providers", label: "Model providers", icon: Cpu, title: "Model providers", sub: "Send an agent's model calls to any vendor or gateway: Anthropic, OpenAI, Gemini, OpenRouter, DeepSeek, Kimi, GLM, Qwen, MiniMax or your own." },
   { id: "hosts", label: "Code hosts", icon: GitPullRequest, title: "Code hosts", sub: "Sign in to where your repos live. Pull requests, checks and deployments show up in Repos and the CI chip." },
   { id: "shortcuts", label: "Shortcuts", icon: Keyboard, title: "Keyboard shortcuts", sub: "Everything you can do without the mouse." },
-  { id: "about", label: "About", icon: Info, title: "About AIDE", sub: "Version, data and where secrets are kept." },
+  { id: "about", label: "About", icon: Info, title: "About tandem", sub: "Version, data and where secrets are kept." },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -50,6 +52,7 @@ export default function SettingsPage() {
           {tab === "general" && <General />}
           {tab === "appearance" && <Appearance />}
           {tab === "agents" && <Agents />}
+          {tab === "providers" && <Providers />}
           {tab === "hosts" && <CodeHosts />}
           {tab === "shortcuts" && <Shortcuts />}
           {tab === "about" && <About />}
@@ -121,6 +124,10 @@ function General() {
           <Switch label="Sounds" checked={s.sounds} onChange={(sounds) => update({ sounds })} />
         </Row>
         <Toggle k="systemNotifications" title="System notifications" description="A macOS notification as well, so you hear about it in other apps." />
+        <Row title="Latest in the sidebar" description="The most recently active conversations, listed above Code.">
+          <Segmented label="Latest in the sidebar" value={s.sidebarLatest} onChange={(sidebarLatest) => update({ sidebarLatest })}
+            options={[0, 3, 5, 10].map((n) => ({ value: n, label: n ? String(n) : "Off" }))} />
+        </Row>
       </Section>
       <Section title="CI/CD" description="From every connected code host, checked once a minute.">
         <Toggle k="ciFailures" title="Failures" description="A check turns red, or a deployment fails." />
@@ -136,20 +143,26 @@ const THEMES = [
   { value: "system", label: "System", icon: Monitor },
 ] as const;
 
-const STYLES = [
-  { value: "graphite", label: "AIDE" },
-  { value: "classic", label: "VS Code" },
-] as const;
+const STYLES: { value: Style; label: string }[] = [
+  { value: "graphite", label: "tandem" },
+  { value: "classic", label: "Modern" },
+  { value: "solarized", label: "Solarized" },
+  { value: "contrast", label: "High contrast" },
+  { value: "monokai", label: "Monokai" },
+  { value: "abyss", label: "Abyss" },
+  { value: "quiet", label: "Quiet light" },
+];
 
 function Appearance() {
   const [s, update] = useSettings();
+  const half = ONE_HALF[s.style];
   return (
     <>
-      <Section title="Style" description="AIDE's own colours, or VS Code's Dark and Light Modern so the two look the same. Each has a dark and a light half.">
+      <Section title="Style" description="tandem's own colours, or a classic editor theme. Most have a dark and a light half; Monokai, Abyss and Quiet light come in one.">
         <div className="set-themes set-styles" role="radiogroup" aria-label="Style">
           {STYLES.map((t) => (
             <button key={t.value} role="radio" aria-checked={s.style === t.value} className="set-theme" onClick={() => update({ style: t.value })}>
-              <span className="set-theme-preview" data-style={t.value} data-theme={resolvedTheme(s)} aria-hidden>
+              <span className="set-theme-preview" data-style={t.value} data-theme={resolvedTheme({ ...s, style: t.value })} aria-hidden>
                 <span className="tp-rail" /><span className="tp-card" /><span className="tp-card tp-card-2" /><span className="tp-dock" />
               </span>
               <span className="set-theme-label">{t.label}{s.style === t.value && <Check size={16} aria-hidden className="set-theme-check" />}</span>
@@ -157,7 +170,7 @@ function Appearance() {
           ))}
         </div>
       </Section>
-      <Section title="Theme">
+      <Section title="Theme" description={half && `${STYLES.find((t) => t.value === s.style)!.label} only comes in ${half}; pick another style to use this.`}>
         <div className="set-themes" role="radiogroup" aria-label="Theme">
           {THEMES.map((t) => (
             <button key={t.value} role="radio" aria-checked={s.theme === t.value} className="set-theme" onClick={() => update({ theme: t.value })}>
@@ -192,7 +205,7 @@ function Agents() {
     <>
       <Section title="New conversations">
         <Row title="Agent" description="Claude Code runs through the Agent SDK; the others through their own CLI." htmlFor="set-agent">
-          <select id="set-agent" className="set-select" value={s.defaultAgent} onChange={(e) => update({ defaultAgent: e.target.value as AgentKind, defaultModel: null })}>
+          <select id="set-agent" className="set-select" value={s.defaultAgent} onChange={(e) => update({ defaultAgent: e.target.value as AgentKind, defaultModel: AGENTS.find((a) => a.id === e.target.value)!.models[0]!.id })}>
             {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
         </Row>
@@ -243,10 +256,10 @@ function About() {
   useEffect(() => { api("GET /api/health").then((h) => setVersion(h.version), () => setVersion(null)); }, []);
   return (
     <>
-      <Section title="AIDE">
+      <Section title="tandem">
         <Row title="Version" description={version ? "The app and its local server." : "The local server is not answering."}><code className="set-mono">{version ?? "unknown"}</code></Row>
-        <Row title="Data" description="Panels, conversations, history and timeline: one SQLite file on this Mac."><code className="set-mono">~/.aide/aide.db</code></Row>
-        <Row title="Secrets" description="Code host tokens live in the macOS Keychain (service “aide-forge”), never in the database or logs."><code className="set-mono">Keychain</code></Row>
+        <Row title="Data" description="Panels, conversations, history and timeline: one SQLite file on this Mac."><code className="set-mono">~/.tandem/tandem.db</code></Row>
+        <Row title="Secrets" description="Code host tokens and model provider keys live in the macOS Keychain (service “aide-forge”), never in the database or logs."><code className="set-mono">Keychain</code></Row>
       </Section>
     </>
   );

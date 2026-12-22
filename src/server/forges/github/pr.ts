@@ -1,4 +1,4 @@
-// One pull request in full (PR view) plus the two writes AIDE makes on GitHub: merge and comment.
+// One pull request in full (PR view) plus the two writes tandem makes on GitHub: merge and comment.
 import { z } from "zod";
 import type { PullDetail } from "@shared/types";
 import { HttpError } from "../../route";

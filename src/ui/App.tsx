@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppSuggestions } from "./apps/Suggestion";
 import Workbench from "./diff/Page";
 import { FocusContext, useFocusData } from "./focus/Page";
@@ -21,6 +21,8 @@ export function App() {
   const needsYou = useNeedsYou();
   const focus = useFocusData(panels.panels.map((p) => p.id));
   const sidebar = useSidebar(section);
+  const panelsRef = useRef(panels.panels); // read by the long-lived notify subscription
+  panelsRef.current = panels.panels;
 
   // Ctrl+1..9 switch sections (Cmd+1..3 are kept for panel tabs); e.code keeps it layout-independent
   useEffect(() => {
@@ -62,16 +64,17 @@ export function App() {
     const s = getSettings();
     if (event.kind === "ci-failed" && !s.ciFailures) return;
     if (event.kind === "ci-passed" && !s.ciPasses) return;
-    if (s.sounds) beep(event.kind === "done" || event.kind === "ci-passed" ? "done" : "needs-you");
+    const voice = panelsRef.current.find((p) => p.id === event.panelId)?.order; // each panel's own "done" sound
+    if (s.sounds) beep(event.kind === "done" || event.kind === "ci-passed" ? "done" : "needs-you", voice);
     if (s.systemNotifications) notify(event.title, event.body).catch((err) => console.error("[notify] failed:", err));
   }), []);
 
   const { Page } = sections.find((s) => s.id === section)!;
-  // Diff and VS Code modes stay mounted from launch (hidden elsewhere): a VS Code window takes seconds to boot
+  // Diff and VS Code modes stay mounted (hidden elsewhere): a VS Code window, once opened, takes seconds to boot again
   const workbench = section === "diff" || section === "code";
   return (
     <div className="shell" data-sidebar={sidebar.open ? "open" : "closed"}>
-      <TopBar waiting={needsYou} panels={panels} sidebarOpen={sidebar.open} onSidebar={sidebar.toggle} />
+      <TopBar waiting={needsYou} panels={panels} focus={section === "focus" ? focus : undefined} sidebarOpen={sidebar.open} onSidebar={sidebar.toggle} />
       <Sidebar active={section} onSelect={setSection} open={sidebar.open} waiting={needsYou} panels={panels} />
       <main className="content">
         <PanelsContext.Provider value={panels}>

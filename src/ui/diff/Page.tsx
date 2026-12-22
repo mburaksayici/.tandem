@@ -1,14 +1,16 @@
 import type { ChangedFile, Conversation, TurnDiff } from "@shared/types";
-import { FileDiff, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { FileDiff, FileText, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useConversations } from "../canvas/useConversations";
 import { ChatView } from "../chat/ChatView";
 import { api, serverUrl, subscribe } from "../lib/api";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
+import { VscodeLogo } from "../shell/VscodeLogo";
 import "./diff.css";
 import { diffHash, parseDiffHash } from "./route";
 
+const DiffEditor = lazy(() => import("./DiffEditor").then((m) => ({ default: m.DiffEditor }))); // Monaco: loaded on first use, not at launch
 const BOOT_TIMEOUT_MS = 45_000; // VS Code start + workbench + extension host + bridge; ~5 s measured
 
 /** A conversation's turn diffs, kept live. */
@@ -43,7 +45,7 @@ function useChanges(convId: string | undefined, turn: number | undefined, route:
 }
 
 const htmlTheme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
-// AIDE's colours, sent along so VS Code is painted in the style picked in Settings
+// tandem's colours, sent along so VS Code is painted in the style picked in Settings
 const TOKENS = ["bg-app", "bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg"];
 const htmlLook = () => {
   const css = getComputedStyle(document.documentElement);
@@ -60,8 +62,8 @@ function useLook() {
   return look;
 }
 
-/** One panel's VS Code window: loaded at launch and never reloaded, so opening it is instant. */
-function Frame({ panelId, look, hidden, start, onLoad }: { panelId: string; look: string; hidden: boolean; start: boolean; onLoad: () => void }) {
+/** One panel's VS Code window: loaded the first time VS Code mode shows that panel, then kept, so going back is instant. */
+function Frame({ panelId, look, hidden }: { panelId: string; look: string; hidden: boolean }) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [foldersChanged, setFoldersChanged] = useState(0);
@@ -80,7 +82,7 @@ function Frame({ panelId, look, hidden, start, onLoad }: { panelId: string; look
   }, [panelId, foldersChanged, look]);
   return (
     <div className="vscode-frame" hidden={hidden}>
-      {url && start && <iframe src={url} title="VS Code" allow="clipboard-read; clipboard-write" onLoad={onLoad} />}
+      {url && <iframe src={url} title="VS Code" allow="clipboard-read; clipboard-write" />}
       {(error || !url) && (
         <div className="diff-status-bar" data-overlay role={error ? "alert" : "status"} aria-live="polite" data-error={!!error || undefined}>
           {error ?? "Starting VS Code…"}
@@ -90,18 +92,19 @@ function Frame({ panelId, look, hidden, start, onLoad }: { panelId: string; look
   );
 }
 
-/** Diff mode and VS Code mode share every panel's VS Code window; Diff adds the turn's changes and the chat. */
+/** VS Code mode: each panel's VS Code window, ~0.5 GB apiece, so one loads only once its panel is shown there.
+ *  Diff mode: the turn's changes in a light editor, and the chat; "Open in VS Code" hands the file to the window. */
 export default function Workbench({ section = "diff" }: { section?: "diff" | "code" }) {
   const { panels, active } = usePanelsContext();
   const look = useLook();
-  // the active panel's window loads first: windows loading the same scripts at once can fail (Chrome: ERR_CACHE_WRITE_FAILURE)
-  const [warm, setWarm] = useState(false);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (section === "code" && active && !opened.has(active.id)) setOpened((o) => new Set(o).add(active.id));
+  }, [section, active?.id]);
   return (
     <div className="diff">
-      <div className="diff-code">
-        {panels.map((p) => (
-          <Frame key={p.id} panelId={p.id} look={look} hidden={p.id !== active?.id} start={warm || p.id === active?.id} onLoad={() => setWarm(true)} />
-        ))}
+      <div className="diff-code" hidden={section !== "code"}>
+        {panels.filter((p) => opened.has(p.id)).map((p) => <Frame key={p.id} panelId={p.id} look={look} hidden={p.id !== active?.id} />)}
       </div>
       <DiffPage key={active?.id} visible={section === "diff"} />
     </div>
@@ -130,7 +133,23 @@ function Pickers(props: { convs: Conversation[]; diff: TurnDiff; turns: TurnDiff
   );
 }
 
-/** The diff on top of the panel's VS Code: kept mounted while hidden, so its state and open file survive. */
+const fileKey = (f: ChangedFile) => `${f.folderId}:${f.path}`;
+
+/** Both sides of one changed file; binary files are not fetched. */
+function useFileSides(diff: TurnDiff | undefined, file: ChangedFile | undefined) {
+  const [state, setState] = useState<{ key?: string; before?: string; after?: string; error?: string }>({});
+  const key = diff && file && `${diff.convId}:${diff.turn}:${fileKey(file)}`;
+  useEffect(() => {
+    if (!diff || !file || file.binary) return;
+    let stale = false;
+    api("GET /api/conversations/:id/diffs/:turn/file", { params: { id: diff.convId, turn: String(diff.turn) }, query: { folderId: file.folderId, path: file.path } })
+      .then((s) => stale || setState({ key, ...s }), (err: Error) => stale || setState({ key, error: err.message }));
+    return () => { stale = true; };
+  }, [key]);
+  return state.key === key ? state : {};
+}
+
+/** The turn's changed files and the picked one's diff, next to the chat. Kept mounted while hidden, so the picked file survives. */
 function DiffPage({ visible }: { visible: boolean }) {
   const { active, folders } = usePanelsContext();
   const { convs, loaded } = useConversations(active?.id);
@@ -150,22 +169,24 @@ function DiffPage({ visible }: { visible: boolean }) {
   const scoped = route?.turn === 0 || route?.turn === -1;
   const diff = scoped ? (compared.diff?.files.length ? compared.diff : undefined) : turns.find((d) => d.turn === route?.turn) ?? (route?.turn ? undefined : turns.at(-1));
 
-  const [phase, setPhase] = useState<"opening" | "ready">("opening");
+  const [picked, setPicked] = useState<string | null>(null);
+  const file = diff?.files.find((f) => fileKey(f) === picked) ?? diff?.files[0]; // a new turn on screen opens its first file
+  const sides = useFileSides(diff, file);
   const [openError, setOpenError] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(true);
   const attempt = useRef(0); // the newest open wins; older retry loops stop
   const ready = useRef(false);
 
-  const open = async (d: TurnDiff, f: ChangedFile) => {
+  /** VS Code mode, with this file's diff open in the panel's window (the window may still be booting). */
+  const openInVscode = async (d: TurnDiff, f: ChangedFile) => {
     const mine = ++attempt.current;
     setOpenError(null);
+    location.hash = "#/code";
     const started = Date.now();
     for (;;) {
       try {
         await api("POST /api/vscode/open-diff", { body: { convId: d.convId, turn: d.turn, folderId: f.folderId, path: f.path } });
-        ready.current = true;
-        if (mine === attempt.current) setPhase("ready");
-        return;
+        return void (ready.current = true);
       } catch (err) {
         if (mine !== attempt.current) return;
         // until the window's bridge says hello, the server answers 409: keep trying while VS Code boots
@@ -174,15 +195,6 @@ function DiffPage({ visible }: { visible: boolean }) {
       }
     }
   };
-
-  // a new turn (or conversation) on screen: open its first file, once Diff mode is showing (not while VS Code mode is)
-  const shown = diff && `${diff.convId}:${diff.turn}`;
-  const opened = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (!visible || !diff || opened.current === shown) return;
-    opened.current = shown;
-    void open(diff, diff.files[0]!);
-  }, [shown, visible]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -193,30 +205,53 @@ function DiffPage({ visible }: { visible: boolean }) {
   }, []);
 
   if (!visible) return null;
-  if (!diff) {
+  if (!diff || !file) {
     const waiting = !loaded || (scoped ? compared.loading : convId && !diffs.length && !diffsError);
-    if (waiting) return <div className="diff-over diff-empty" />;
+    if (waiting) return <div className="diff-main diff-empty" />;
     const what = route?.turn === 0 ? "Nothing uncommitted" : route?.turn === -1 ? "This branch matches the base branch" : null;
     return (
-      <div className="diff-over diff-empty">
+      <div className="diff-main diff-empty">
         <EmptyState icon={FileDiff} title={what ?? (route?.turn ? `Turn ${route.turn} changed no files` : "No changes to review yet")}
-          text={(scoped ? compared.error : diffsError) ?? "When Claude edits files in a conversation, each turn's changes open here in VS Code, next to the chat."}
+          text={(scoped ? compared.error : diffsError) ?? "When Claude edits files in a conversation, each turn's changes show here, next to the chat."}
           action="Go to the canvas" onAction={() => { location.hash = "#/canvas"; }} />
       </div>
     );
   }
 
-  const status = openError ?? (phase === "opening" ? "Opening the diff…" : null);
+  const folder = folders.find((f) => f.id === file.folderId);
+  const multiFolder = new Set(diff.files.map((f) => f.folderId)).size > 1;
+  const status = openError ?? sides.error ?? (file.binary ? "Binary file: open it in VS Code to see it." : sides.before === undefined ? "Loading…" : null);
   return (
     <>
-      {status && (
-        <div className="diff-over">
-          <div className="diff-status-bar" role={openError ? "alert" : "status"} aria-live="polite"
-            data-error={!!openError || undefined} data-overlay={phase !== "ready" || undefined}>
-            {status}
-          </div>
+      <div className="diff-main">
+        <nav className="diff-files" aria-label="Changed files">
+          <header className="diff-files-head">
+            <h2>{diff.label ? `vs ${diff.label}` : `Turn ${diff.turn}`} <b>{diff.files.length}</b></h2>
+            <button className="expand-btn" title="Open this diff in the panel's VS Code window, to edit it there" onClick={() => void openInVscode(diff, file)}><VscodeLogo size={16} /> Open in VS Code</button>
+          </header>
+          <ul>
+            {diff.files.map((f) => (
+              <li key={fileKey(f)}>
+                <button className="changed-file" data-status={f.status} aria-current={f === file || undefined} title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path} onClick={() => setPicked(fileKey(f))}>
+                  <FileText size={14} aria-hidden />
+                  <span className="changed-name">{f.path.split("/").at(-1)}</span>
+                  <span className="changed-dir">{[multiFolder && folders.find((x) => x.id === f.folderId)?.name, f.path.includes("/") && f.path.slice(0, f.path.lastIndexOf("/"))].filter(Boolean).join("/")}</span>
+                  <span className="changed-n"><span className="add">+{f.added}</span> <span className="del">−{f.removed}</span></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="diff-view">
+          {sides.before !== undefined && sides.after !== undefined && !file.binary && (
+            <Suspense>
+              <DiffEditor before={sides.before} after={sides.after} path={file.path} panelId={conv?.panelId ?? active!.id}
+                absPath={folder && file.status !== "D" ? `${folder.path}/${file.path}` : null} />
+            </Suspense>
+          )}
+          {status && <div className="diff-status-bar" data-overlay role={openError || sides.error ? "alert" : "status"} aria-live="polite" data-error={!!(openError || sides.error) || undefined}>{status}</div>}
         </div>
-      )}
+      </div>
 
       {chatOpen ? (
         <aside className="diff-chat" aria-label="Conversation">

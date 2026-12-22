@@ -1,9 +1,9 @@
-// SDK message -> AIDE plain messages (role + text), for display fallback and full-text search.
+// SDK message -> tandem plain messages (role + text), for display fallback and full-text search.
 // Pure. The raw SDK message is stored alongside (Message.raw) for rich rendering.
 import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { MessageRole } from "@shared/types";
 
-export interface AideText {
+export interface TandemText {
   role: MessageRole;
   text: string;
 }
@@ -30,10 +30,10 @@ export function isInterrupt(m: SDKResultMessage): boolean {
   return m.terminal_reason === "aborted_streaming" || m.terminal_reason === "aborted_tools";
 }
 
-export function toAideMessages(m: SDKMessage): AideText[] {
+export function toTandemMessages(m: SDKMessage): TandemText[] {
   switch (m.type) {
     case "assistant": {
-      const out: AideText[] = [];
+      const out: TandemText[] = [];
       for (const b of m.message.content) {
         if (b.type === "text" && b.text.trim()) out.push({ role: "assistant", text: b.text });
         else if (b.type === "tool_use") out.push({ role: "tool", text: describeToolUse(b.name, b.input as Record<string, unknown>) });
@@ -46,7 +46,7 @@ export function toAideMessages(m: SDKMessage): AideText[] {
       if (m.isSynthetic) return []; // injected by Claude Code (skill bodies, reminders), not typed by the user
       const c = m.message.content;
       if (typeof c === "string") return c.trim() ? [{ role: "user", text: c }] : [];
-      const out: AideText[] = [];
+      const out: TandemText[] = [];
       for (const b of c) {
         if (b.type === "text" && b.text.startsWith(INTERRUPTED)) out.push({ role: "system", text: "Interrupted by user" });
         else if (b.type === "text" && b.text.trim()) out.push({ role: "user", text: b.text });

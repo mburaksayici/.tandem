@@ -1,6 +1,6 @@
 ---
 name: git-hygiene
-description: Commit rules for AIDE. Use when committing or finishing a task in a worktree.
+description: Commit rules for tandem. Use when committing or finishing a task in a worktree.
 ---
 # Git hygiene
 

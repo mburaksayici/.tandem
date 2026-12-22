@@ -9,7 +9,7 @@ import { HttpError } from "../route";
 import { openDb } from "../store/db";
 import { createApps, suggestApp } from "./index";
 
-const dir = realpathSync(mkdtempSync(`${tmpdir()}/aide-apps-`)); // folders are stored resolved
+const dir = realpathSync(mkdtempSync(`${tmpdir()}/tandem-apps-`)); // folders are stored resolved
 let ctx: ServerCtx;
 let events: ServerEvent[];
 let convId: string;
@@ -55,7 +55,7 @@ test("flag-app answers 422 when Haiku's cwd is outside the conversation's folder
 });
 
 test("flag-app follows a symlinked cwd to where it really points", async () => {
-  const link = `${mkdtempSync(`${tmpdir()}/aide-link-`)}/escape`;
+  const link = `${mkdtempSync(`${tmpdir()}/tandem-link-`)}/escape`;
   symlinkSync("/etc", link);
   ctx.db.run("UPDATE folders SET path = ? WHERE id = 'f1'", [link.slice(0, link.lastIndexOf("/"))]);
   const err = await Promise.resolve(flag(fakeSdk({ name: "x", cwd: link, run: "ls", url: null, port: null }))).catch((e) => e);

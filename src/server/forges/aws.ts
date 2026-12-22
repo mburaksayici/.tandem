@@ -74,7 +74,7 @@ export function createAws(fetchFn: typeof fetch = fetch, now: () => Date = () =>
     const [secretAccessKey = "", sessionToken] = cred.token.split("\n").map((s) => s.trim());
     const url = `https://${service}.${region}.amazonaws.com/`;
     const signed = signRequest({ method: "POST", url, region, service, body, headers, accessKeyId: cred.username, secretAccessKey, sessionToken, now: now() });
-    const res = await fetchFn(url, { method: "POST", headers: { "User-Agent": "aide", ...signed }, body });
+    const res = await fetchFn(url, { method: "POST", headers: { "User-Agent": "tandem", ...signed }, body });
     const text = await res.text();
     let data: unknown = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = text; }

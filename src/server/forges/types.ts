@@ -33,7 +33,7 @@ export async function httpJson(fetchFn: typeof fetch, label: string, url: string
   const { json, headers, ...rest } = init;
   const res = await fetchFn(url, {
     ...rest,
-    headers: { "User-Agent": "aide", Accept: "application/json", ...(json !== undefined && { "Content-Type": "application/json" }), ...headers },
+    headers: { "User-Agent": "tandem", Accept: "application/json", ...(json !== undefined && { "Content-Type": "application/json" }), ...headers },
     body: json === undefined ? rest.body : JSON.stringify(json),
   });
   const text = await res.text();

@@ -1,19 +1,22 @@
+import type { GroupProposal } from "@shared/api";
 import type { AgentKind, Conversation, Feature, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { Clock, FolderGit2, Group, LayoutGrid, Plus, Search, SquarePlus } from "lucide-react";
+import { Clock, Download, FolderGit2, Group, LayoutGrid, Plus, Search, Sparkles, SquarePlus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
 import { useHistorySearch } from "../history/useHistorySearch";
 import { api } from "../lib/api";
+import { getDraft, NEW } from "../lib/drafts";
 import { FolderDrawer } from "../panels/Folders";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "./canvas.css";
 import { Card, CARD_W, OPEN_H, OPEN_W, type CardNode } from "./Card";
-import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, Lasso, type Box } from "./Features";
-import { gridSlots, inside, type Pt } from "./lasso";
+import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, Lasso, SuggestPanel, type Box } from "./Features";
+import { arrange, gridSlots, inside, type Pt } from "./lasso";
+import { ImportSessions } from "./ImportSessions";
 import { NewConversation } from "./NewConversation";
 import { MicButton } from "../chat/Dictation";
 import { getSettings } from "../settings/store";
@@ -21,6 +24,7 @@ import { useConversations } from "./useConversations";
 
 const nodeTypes = { conv: Card };
 const GROW_MS = 200;
+let lastComposerAt: { x: number; y: number; featureId?: string } | null = null; // survives leaving the canvas
 const RECENT_GAP = 40;
 // xyflow reads a bare number as pixels (0.2 became 0px): clear the toolbar on top and the mic below
 const FIT_PAD = { top: "96px", bottom: "128px", left: "48px", right: "48px" } as const;
@@ -51,13 +55,16 @@ function Canvas() {
   const wrap = useRef<HTMLDivElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<CardNode>([]);
   const [open, setOpen] = useState<{ id: string; full: boolean; closing: boolean } | null>(null);
-  const [composerAt, setComposerAt] = useState<{ x: number; y: number } | null>(null);
+  const [composerAt, setComposerAt] = useState(() => (getDraft(NEW) ? lastComposerAt : null)); // a half-written new conversation reopens
+  useEffect(() => { lastComposerAt = composerAt; }, [composerAt]);
   const [heard, setHeard] = useState(""); // the canvas mic, as it is typed out
   const [spoken, setSpoken] = useState(""); // what the canvas mic heard: the first prompt of the next conversation
   const [drawer, setDrawer] = useState(false);
+  const [importing, setImporting] = useState(false);
   const fittedFor = useRef<string | null>(null);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [lassoing, setLassoing] = useState(false);
+  const [suggest, setSuggest] = useState<{ agent: AgentKind; busy: boolean; proposals: GroupProposal[] | null } | null>(null);
   const [recentColumns, setRecentColumns] = useState(2);
   const [recent, setRecent] = useState(false); // cards temporarily laid out newest-first; their saved positions are untouched
   const [tween, setTween] = useState(false); // keep the slide animation on while cards settle back
@@ -191,28 +198,56 @@ function Canvas() {
     const ids = loop.length < 8 ? [] : nodes.filter((n) => inside(loop, flow.flowToScreenPosition({
       x: n.position.x + (n.measured?.width ?? CARD_W) / 2, y: n.position.y + (n.measured?.height ?? 120) / 2,
     }))).map((n) => n.id);
-    if (!ids.length) return; // a loop round nothing: draw again
+ if (!ids.length) return; // a loop round nothing: draw again
     const r = wrap.current!.getBoundingClientRect();
     const mid = (k: "x" | "y") => loop.reduce((s, p) => s + p[k], 0) / loop.length;
     setPicked({ ids, at: { x: Math.min(Math.max(mid("x") - r.left, 190), r.width - 190), y: Math.min(Math.max(mid("y") - r.top, 140), r.height - 140) } });
   };
 
-  /** Put the lassoed conversations (and the feature's current ones) in `feature`, tidied into a grid so they share one rectangle. */
-  const group = async (feature: Feature) => {
-    const members = nodes.filter((n) => picked!.ids.includes(n.id) || n.data.conv.featureId === feature.id);
-    const tallest = Math.max(160, ...members.map((n) => n.measured?.height ?? 0));
-    const slots = gridSlots(members.length, { x: Math.min(...members.map((n) => n.position.x)), y: Math.min(...members.map((n) => n.position.y)) }, CARD_W, tallest, 56)
-      .map((s) => ({ x: Math.round(s.x), y: Math.round(s.y) }));
-    const at = new Map(members.map((n, i) => [n.id, slots[i]!]));
+  /** The whole canvas, tidied: groups newest first from the top-left, each group's cards newest first, loose cards as one more block; then fit. */
+  const tidy = (next: Conversation[]) => {
+    const tallest = Math.min(260, Math.max(120, ...nodes.filter((n) => !n.data.open).map((n) => n.measured?.height ?? 0)));
+    const blocks = new Map<string, string[]>(); // feature id ("" = none) -> cards newest first; first seen = newest block
+    for (const c of [...next].sort((a, b) => b.updatedAt - a.updatedAt)) blocks.set(c.featureId ?? "", [...(blocks.get(c.featureId ?? "") ?? []), c.id]);
+    const r = wrap.current!.getBoundingClientRect();
+    const at = arrange([...blocks].map(([f, ids]) => ({ ids, boxed: !!f })), { w: CARD_W, h: tallest, gap: 56, side: BOX_PAD, top: BOX_TOP, between: 96 }, r.width / r.height);
+    const moved = next.map((c) => ({ ...c, ...at.get(c.id) }));
+    const was = new Map(convs.map((c) => [c.id, c]));
+    setTween(true);
+    setTimeout(() => setTween(false), 1600);
+    setConvs(moved);
+    Promise.all(moved.filter((c) => { const o = was.get(c.id); return !o || o.x !== c.x || o.y !== c.y || o.featureId !== c.featureId; })
+      .map((c) => api("PATCH /api/conversations/:id", { params: { id: c.id }, body: { x: c.x, y: c.y, featureId: c.featureId } }))).catch((err: Error) => setError(err.message));
+    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : 700 }), 60);
+  };
+
+  /** Put the lassoed conversations in `feature`, then tidy the canvas round the change. */
+  const group = (feature: Feature, ids = picked!.ids) => {
     setPicked(null);
     setLassoing(false);
-    setConvs((prev) => prev.map((c) => (at.has(c.id) ? { ...c, ...at.get(c.id)!, featureId: feature.id } : c)));
-    await Promise.all(members.map((n) => api("PATCH /api/conversations/:id", { params: { id: n.id }, body: { ...at.get(n.id)!, featureId: feature.id } })))
-      .catch((err: Error) => setError(err.message));
+    tidy(convs.map((c) => (ids.includes(c.id) ? { ...c, featureId: feature.id } : c)));
   };
 
   const groupNew = (name: string) =>
-    api("POST /api/features", { body: { panelId: active!.id, name } }).then(group, (err: Error) => setError(err.message));
+    api("POST /api/features", { body: { panelId: active!.id, name } }).then((f) => group(f), (err: Error) => setError(err.message));
+
+  const runSuggest = () => {
+    setSuggest((s) => ({ ...s!, busy: true }));
+    api("POST /api/panels/:id/features/suggest", { params: { id: active!.id }, body: { agent: suggest!.agent } })
+      .then((proposals) => setSuggest((s) => s && { ...s, busy: false, proposals }), (err: Error) => { setSuggest((s) => s && { ...s, busy: false }); setError(err.message); });
+  };
+
+  const applySuggest = async (picks: GroupProposal[]) => {
+    setSuggest(null);
+    try {
+      const into = new Map<string, string>();
+      for (const p of picks) {
+        const id = p.featureId ?? (await api("POST /api/features", { body: { panelId: active!.id, name: p.name } })).id;
+        p.convIds.forEach((c) => into.set(c, id));
+      }
+      tidy(convs.map((c) => (into.has(c.id) ? { ...c, featureId: into.get(c.id)! } : c)));
+    } catch (err) { setError((err as Error).message); }
+  };
 
   const moveGroup = (f: Feature, dx: number, dy: number) =>
     setNodes((prev) => prev.map((n) => (n.data.conv.featureId === f.id ? { ...n, position: { x: n.position.x + dx, y: n.position.y + dy } } : n)));
@@ -262,8 +297,10 @@ function Canvas() {
 
   const create = async (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => {
     const conv: Conversation = await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, agent, model, permissionMode, ...(images.length && { images }), ...composerAt! } });
-    setConvs((prev) => (prev.some((c) => c.id === conv.id) ? prev : [...prev, conv]));
+    const featureId = composerAt!.featureId;
     setComposerAt(null);
+    if (featureId) tidy([...convs.filter((c) => c.id !== conv.id), { ...conv, featureId }]); // lands first in its group, and the group moves to the front
+    else setConvs((prev) => (prev.some((c) => c.id === conv.id) ? prev : [...prev, conv]));
     setOpen({ id: conv.id, full: true, closing: false }); // straight into the chat, as if the user had pressed Enter there
   };
 
@@ -319,11 +356,16 @@ function Canvas() {
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.25} />
         <Controls showInteractive={false} position="bottom-right" orientation="horizontal" />
-        <FeatureBoxes boxes={boxes} onUngroup={ungroup} onMove={moveGroup} onDrop={dropGroup} />
+        <FeatureBoxes boxes={boxes} onUngroup={ungroup} onMove={moveGroup} onDrop={dropGroup} onNew={(f) => setComposerAt({ x: 0, y: 0, featureId: f.id })} />
       </ReactFlow>
 
       {lassoing && !picked && <Lasso onDone={onLoop} />}
       {picked && <FeaturePrompt count={picked.ids.length} features={features} at={picked.at} onNew={groupNew} onJoin={group} onCancel={() => setPicked(null)} />}
+
+      {suggest && (
+        <SuggestPanel {...suggest} titles={new Map(convs.map((c) => [c.id, c.title]))} onAgent={(agent) => setSuggest({ ...suggest, agent })}
+          onRun={runSuggest} onApply={applySuggest} onClose={() => setSuggest(null)} />
+      )}
 
       <header className="page-head canvas-head">
         <button className="head-btn" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
@@ -349,19 +391,26 @@ function Canvas() {
           disabled={recent} onClick={() => { setLassoing(!lassoing); setPicked(null); }}>
           <Group size={16} aria-hidden /> Group
         </button>
+        <button className="head-btn" aria-pressed={!!suggest} title="Let an agent propose groups for the conversations that have none; you approve before anything moves"
+          disabled={recent} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, busy: false, proposals: null })}>
+          <Sparkles size={16} aria-hidden /> Suggest
+        </button>
+        <button className="head-btn" title="Bring Claude Code sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>
+          <Download size={16} aria-hidden /> Import
+        </button>
         <button className="head-btn head-icon" title="New conversation in view; the least recently used card moves out of the window" aria-label="New conversation in view" onClick={plus}>
           <SquarePlus size={16} aria-hidden />
         </button>
-        {!composerAt && !open && (
-          <span className="canvas-voice" title="Hold to talk: starts a new conversation">
-            <MicButton agent={getSettings().defaultAgent} onError={setError} onLive={setHeard} onText={(said) => { setSpoken(said); newAt(); }} />
-          </span>
-        )}
         <button className="btn-primary" onClick={() => newAt()} aria-keyshortcuts="Meta+N">
           <Plus size={16} aria-hidden /> New conversation <kbd>⌘N</kbd>
         </button>
       </header>
-      {heard && <div className="canvas-heard" role="status">{heard}</div>}
+      {!composerAt && !open && (
+        <div className="canvas-voice">
+          <MicButton agent={getSettings().defaultAgent} onError={setError} onLive={setHeard} onText={(said) => { setSpoken(said); newAt(); }} />
+          <span className="canvas-voice-hint" role="status">{heard || "Hold to talk: starts a new conversation"}</span>
+        </div>
+      )}
 
       {nothingYet && (
         <div className="canvas-empty">
@@ -378,6 +427,7 @@ function Canvas() {
       )}
 
       {drawer && <FolderDrawer onClose={() => setDrawer(false)} />}
+      {importing && active && <ImportSessions panelId={active.id} folders={folders} onClose={() => setImporting(false)} />}
 
       {(error || loadError) && (
         <div className="canvas-error" role="alert">

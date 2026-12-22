@@ -42,6 +42,7 @@
   gap: var(--s5);
 }
 .turn { display: flex; flex-direction: column; gap: var(--s4); content-visibility: auto; contain-intrinsic-size: auto 400px; } /* long chats: offscreen turns skip layout and paint */
+.chat-earlier { align-self: center; font-size: var(--t-sm); color: var(--text-dim); }
 .turn + .turn { padding-top: var(--s5); border-top: 1px solid var(--border); }
 
 /* the user's turn: a full-width block, not a bubble */
@@ -89,7 +90,9 @@
 .prose [data-streamdown="code-block-body"] pre { padding: 0; background: none; overflow: visible; }
 .prose [data-streamdown="code-block-body"] code > span { display: block; white-space: pre; }
 .prose [data-streamdown="code-block-header"] { padding: var(--s1) var(--s4); border-bottom: 1px solid var(--border); font-size: var(--t-meta); color: var(--text-dim); font-family: var(--mono); }
-.prose table { border-collapse: collapse; font-size: var(--t-ui); }
+/* streamdown styles tables with Tailwind, which tandem lacks: the wrapper must scroll wide tables itself */
+.prose [data-streamdown="table-wrapper"] { margin: 0 0 var(--s4); overflow-x: auto; }
+.prose table { margin: 0; border-collapse: collapse; font-size: var(--t-ui); overflow-wrap: normal; }
 .prose th, .prose td { padding: var(--s1) var(--s3); border: 1px solid var(--border); text-align: left; }
 .prose hr { border: 0; border-top: 1px solid var(--border); }
 
@@ -439,6 +442,8 @@ button.conv-chip:hover, button.conv-chip[aria-expanded="true"] { background: var
 .chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .changed { flex: none; width: 280px; overflow-y: auto; padding: var(--s4) var(--s2); border-left: 1px solid var(--border); background: var(--bg-app); }
 .changed-head { margin: 0 var(--s2) var(--s3); font-size: var(--t-meta); font-weight: 550; color: var(--text-faint); }
+.changed-others { margin-top: var(--s6); padding-top: var(--s4); border-top: 1px solid var(--border); }
+.changed-others ~ section { opacity: 0.7; }
 .changed-head b { margin-left: var(--s1); color: var(--text); }
 .changed-folder { margin: var(--s3) var(--s2) var(--s1); font-size: var(--t-meta); font-weight: 600; }
 .changed ul { list-style: none; margin: 0; padding: 0; }

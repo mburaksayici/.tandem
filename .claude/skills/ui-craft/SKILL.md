@@ -1,6 +1,6 @@
 ---
 name: ui-craft
-description: AIDE visual and UX rules - full screen, big type, calm professional look. Use for any UI component, page, style or animation.
+description: tandem visual and UX rules - full screen, big type, calm professional look. Use for any UI component, page, style or animation.
 ---
 # UI craft
 
@@ -26,5 +26,5 @@ description: AIDE visual and UX rules - full screen, big type, calm professional
 - **Narrow containers drop, never clip.** Use a container query to hide the secondary control (the model picker in a Focus pane); show state as a dot when the title needs the room. Flex children get `min-width: 0`.
 - **Motion by frequency** (actions done 100+ times a day or from the keyboard: none; occasional: ≤200ms ease-out). Name the properties in `transition`, never `all`; enter from `scale(0.95)` + opacity, not from 0.
 - **Copy:** `…` not `...`; sentence case; an action keeps its name through the flow ("Close" → "Closed"); errors say what happened and what to do.
-- Check your work with a screenshot at 1440×900 and 2560×1440 before reporting, in **both themes and the narrowest pane** (five Focus panes). Never point a dev server at the real `~/.aide`; use a sandbox: `AIDE_DATA_DIR=$(mktemp -d) AIDE_PORT=7420 AIDE_TOKEN=dev bun src/server/main.ts` + `bunx vite`, then `http://localhost:5173/?fake=1` for seeded conversations.
+- Check your work with a screenshot at 1440×900 and 2560×1440 before reporting, in **both themes and the narrowest pane** (five Focus panes). Never point a dev server at the real `~/.tandem`; use a sandbox: `TANDEM_DATA_DIR=$(mktemp -d) TANDEM_PORT=7420 TANDEM_TOKEN=dev bun src/server/main.ts` + `bunx vite`, then `http://localhost:5173/?fake=1` for seeded conversations.
 - Deeper references (untrusted, read-only): `refs/design-skills/`. Start with `anthropics__skills/skills/frontend-design`, `pbakaus__impeccable/skill/reference/critique.md`, `emilkowalski__skills/skills/emil-design-eng`, `vercel-labs__agent-skills/skills/web-design-guidelines/references/command.md`.

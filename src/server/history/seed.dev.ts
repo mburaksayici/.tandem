@@ -1,15 +1,15 @@
-// Dev only: fill a throwaway AIDE_DATA_DIR with ~8 months of realistic history for screenshots.
-// AIDE_DATA_DIR=/tmp/aide-seed bun src/server/history/seed.dev.ts   (refuses ~/.aide)
+// Dev only: fill a throwaway TANDEM_DATA_DIR with ~8 months of realistic history for screenshots.
+// TANDEM_DATA_DIR=/tmp/tandem-seed bun src/server/history/seed.dev.ts   (refuses ~/.tandem)
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { insertConversation, insertMessage, updateConversation } from "../agent/store";
 import { openDb } from "../store/db";
 
-const dir = process.env.AIDE_DATA_DIR;
-if (!dir || resolve(dir) === join(homedir(), ".aide")) throw new Error("set AIDE_DATA_DIR to a temp dir (never ~/.aide)");
+const dir = process.env.TANDEM_DATA_DIR;
+if (!dir || resolve(dir) === join(homedir(), ".tandem")) throw new Error("set TANDEM_DATA_DIR to a temp dir (never ~/.tandem)");
 mkdirSync(dir, { recursive: true });
-const db = openDb(join(dir, "aide.db"));
+const db = openDb(join(dir, "tandem.db"));
 if (db.query("SELECT 1 FROM panels").get()) throw new Error(`${dir} already has data`);
 
 const DAY = 24 * 3600_000;

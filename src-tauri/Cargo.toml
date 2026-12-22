@@ -1,7 +1,7 @@
 [package]
-name = "aide"
+name = "tandem"
 version = "0.0.1"
-description = "AIDE: a desktop agent IDE"
+description = "tandem: a desktop agent IDE"
 edition = "2021"
 
 [build-dependencies]

@@ -19,7 +19,7 @@ function split(url: string): { host: string; path: string } | null {
 const forgeOf = (host: string, known: Record<string, ForgeKind>): ForgeKind | null =>
   known[host] ?? PUBLIC[host] ?? (host.endsWith(".visualstudio.com") ? "azure" : /(^|\.)gitlab\./.test(host) ? "gitlab" : /(^|\.)(gitea|forgejo)\./.test(host) ? "gitea" : null);
 
-/** `known`: extra host -> forge pairs from saved accounts. Null for hosts AIDE can't place. */
+/** `known`: extra host -> forge pairs from saved accounts. Null for hosts tandem can't place. */
 export function parseRemote(url: string, known: Record<string, ForgeKind> = {}): RepoRef | null {
   // AWS CodeCommit: codecommit::<region>://<name>, codecommit://<name> (region from config: unknown), or the git-codecommit HTTPS/SSH host
   const cc = /^codecommit::([a-z0-9-]+):\/\/(?:[^@/]+@)?([\w.-]+)$/.exec(url.trim());

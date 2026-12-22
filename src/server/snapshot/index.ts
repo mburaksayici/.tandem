@@ -1,7 +1,12 @@
+import { join } from "node:path";
 import type { TurnDiff } from "@shared/types";
 import { getConversation, panelFolders } from "../agent/store";
 import { HttpError, route, type AreaRoutes } from "../route";
-import { compareToRepo } from "./snapshot";
+import { isSafeRelPath } from "../vscode/uris";
+import { compareToRepo, readSnapshotFile } from "./snapshot";
+
+const MAX_SHOWN = 5 << 20; // the snapshot skips bigger files too
+const text = (b: Uint8Array | null) => (b ? new TextDecoder().decode(b) : "");
 
 export { beforeTurnSnapshots, compareToRepo, diffSnapshots, readSnapshotFile, recordTurnDiff, snapshotDir, takeSnapshot } from "./snapshot";
 
@@ -28,5 +33,26 @@ export const snapshots: AreaRoutes = (ctx) => [
     // stored so open-diff can find it, like any turn
     ctx.db.query("INSERT OR REPLACE INTO turn_diffs (conv_id, turn, json) VALUES (?, ?, ?)").run(conv.id, diff.turn, JSON.stringify(diff));
     return diff;
+  }),
+
+  // One changed file, both sides, for Diff mode: before = the snapshot (old path for renames), after = the file on disk now
+  // (the snapshot after the turn if it is gone). Only files the diff lists, so the path is one git reported.
+  route("GET /api/conversations/:id/diffs/:turn/file", async ({ params, url }) => {
+    const row = ctx.db.query<{ json: string }, [string, number]>("SELECT json FROM turn_diffs WHERE conv_id = ? AND turn = ?").get(params.id!, Number(params.turn));
+    if (!row) throw new HttpError(404, `no diff for turn ${params.turn}`);
+    const diff = JSON.parse(row.json) as TurnDiff;
+    const file = diff.files.find((f) => f.folderId === url.searchParams.get("folderId") && f.path === url.searchParams.get("path"));
+    if (!file) throw new HttpError(404, `${url.searchParams.get("path")} did not change in this diff`);
+    const old = file.oldPath ?? file.path;
+    if (!isSafeRelPath(file.path) || !isSafeRelPath(old)) throw new HttpError(400, `unsafe path: ${file.path}`);
+    const folder = ctx.db.query<{ path: string }, [string]>("SELECT path FROM folders WHERE id = ?").get(file.folderId);
+    const before = diff.before[file.folderId], after = diff.after[file.folderId];
+    if (!folder || !before || !after) throw new HttpError(404, "that folder is no longer connected");
+    const disk = Bun.file(join(folder.path, file.path));
+    if (file.status !== "D" && (await disk.exists()) && disk.size > MAX_SHOWN) throw new HttpError(413, "This file is too big to show here. Open it in VS Code.");
+    return {
+      before: file.status === "A" ? "" : text(await readSnapshotFile(ctx, file.folderId, before, old)),
+      after: file.status !== "D" && (await disk.exists()) ? await disk.text() : text(await readSnapshotFile(ctx, file.folderId, after, file.path)),
+    };
   }),
 ];

@@ -35,7 +35,7 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
   const dirs: string[] = options.additionalDirectories ?? [];
   let mode: PermissionMode = options.permissionMode ?? "default";
   const roots = [cwd, ...dirs].map((d) => resolve(d));
-  const proc = Bun.spawn({ cmd, cwd, env: cleanEnv() as Record<string, string>, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+  const proc = Bun.spawn({ cmd, cwd, env: (options.env ?? cleanEnv()) as Record<string, string>, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
   void (async () => {
     const dec = new TextDecoder();
     for await (const c of proc.stderr) for (const l of dec.decode(c).split("\n")) if (l.trim()) console.error(`[acp ${kind}] ${l}`);

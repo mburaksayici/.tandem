@@ -7,7 +7,7 @@ import { createGitHub } from "./github/forge";
 import { createGitLab } from "./gitlab";
 import type { Forge } from "./types";
 
-/** Every code host AIDE talks to, in the order Settings lists them. */
+/** Every code host tandem talks to, in the order Settings lists them. */
 export const createForges = (fetchFn: typeof fetch = fetch): Record<ForgeKind, Forge> => ({
   github: createGitHub(fetchFn),
   gitlab: createGitLab(fetchFn),

@@ -1,6 +1,6 @@
 ---
 name: testing-lean
-description: How to test AIDE code - small, behavioural tests with bun test. Use when adding parsers, state machines, query builders, validators or anything branchy.
+description: How to test tandem code - small, behavioural tests with bun test. Use when adding parsers, state machines, query builders, validators or anything branchy.
 ---
 # Testing, lean
 

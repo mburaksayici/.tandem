@@ -8,8 +8,13 @@ const ids = (cs: Conversation[]) => cs.map((c) => c.id);
 
 const convs = [conv("a", 1), conv("b", 2, { panelId: "p2" }), conv("c", 3, { featureId: "f1" }), conv("d", 4)];
 
-test("keeps the most recent, drawn oldest-first", () => {
-  expect(ids(pickPanes(convs, { scope: "all", rank: {}, hidden: new Set(), max: 2 }).panes)).toEqual(["c", "d"]);
+test("keeps the most recent, latest first", () => {
+  expect(ids(pickPanes(convs, { scope: "all", rank: {}, hidden: new Set(), max: 2 }).panes)).toEqual(["d", "c"]);
+  expect(ids(pickPanes([...convs, conv("e", 0, { updatedAt: 9 })], { scope: "all", rank: {}, hidden: new Set(), max: 2 }).panes)).toEqual(["e", "d"]);
+});
+
+test("a frozen rank keeps a pane in place after it updates", () => {
+  expect(ids(pickPanes([...convs, conv("e", 0, { updatedAt: 9 })], { scope: "all", rank: { e: 0, d: 4 }, hidden: new Set(), max: 2 }).panes)).toEqual(["d", "c"]);
 });
 
 test("an alert brings an older conversation back in, even after it was hidden and unhidden", () => {
@@ -17,7 +22,7 @@ test("an alert brings an older conversation back in, even after it was hidden an
 });
 
 test("filters by panel or group", () => {
-  expect(ids(pickPanes(convs, { scope: "panel:p1", rank: {}, hidden: new Set(), max: 5 }).panes)).toEqual(["a", "c", "d"]);
+  expect(ids(pickPanes(convs, { scope: "panel:p1", rank: {}, hidden: new Set(), max: 5 }).panes)).toEqual(["d", "c", "a"]);
   expect(ids(pickPanes(convs, { scope: "feature:f1", rank: {}, hidden: new Set(), max: 5 }).panes)).toEqual(["c"]);
 });
 

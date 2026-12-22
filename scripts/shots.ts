@@ -1,13 +1,13 @@
-// Screenshots of every page, both themes, for design review (DESIGN.md §7 P0).
-// Needs a sandboxed dev server first (never the real ~/.aide):
-//   AIDE_DATA_DIR=$(mktemp -d) AIDE_PORT=7420 AIDE_TOKEN=dev bun src/server/main.ts & bunx vite &
-// then: bun scripts/shots.ts [outDir] [width,width…]   (defaults: /tmp/aide-shots, 1440)
+// Screenshots of every page, both themes, for design review (AIDEMarketing/design/DESIGN.md §7 P0).
+// Needs a sandboxed dev server first (never the real ~/.tandem):
+//   TANDEM_DATA_DIR=$(mktemp -d) TANDEM_PORT=7420 TANDEM_TOKEN=dev bun src/server/main.ts & bunx vite &
+// then: bun scripts/shots.ts [outDir] [width,width…]   (defaults: /tmp/tandem-shots, 1440)
 import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 
-const out = process.argv[2] ?? "/tmp/aide-shots";
+const out = process.argv[2] ?? "/tmp/tandem-shots";
 const widths = (process.argv[3] ?? "1440").split(",").map(Number);
 const pages = ["canvas", "focus", "timeline", "history", "diff", "code", "repos", "tasks", "plugins", "apps", "settings"];
 mkdirSync(out, { recursive: true });
@@ -21,7 +21,7 @@ const browser = await chromium.launch(executablePath && existsSync(executablePat
 for (const width of widths) {
   for (const theme of ["dark", "light"] as const) {
     const page = await browser.newPage({ viewport: { width, height: Math.round(width / 1.6) } });
-    await page.addInitScript((t) => localStorage.setItem("aide.settings", JSON.stringify({ theme: t })), theme);
+    await page.addInitScript((t) => localStorage.setItem("tandem.settings", JSON.stringify({ theme: t })), theme);
     await page.goto("http://localhost:5173/?fake=1");
     await page.waitForTimeout(1200);
     for (const id of pages) {

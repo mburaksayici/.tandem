@@ -103,7 +103,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
 }
 
 /** Opens the palette from a button (the title bar's search field). */
-export const openPalette = () => window.dispatchEvent(new Event("aide:palette"));
+export const openPalette = () => window.dispatchEvent(new Event("tandem:palette"));
 
 /** ⌘K from anywhere: search history, read or bring back a conversation, or jump to a section. */
 export function Palette() {
@@ -114,8 +114,8 @@ export function Palette() {
     };
     const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    window.addEventListener("aide:palette", onOpen);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("aide:palette", onOpen); };
+    window.addEventListener("tandem:palette", onOpen);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("tandem:palette", onOpen); };
   }, []);
   return open ? <PaletteBox onClose={() => setOpen(false)} /> : null;
 }

@@ -1,4 +1,4 @@
-// Forge credentials. Order: saved in AIDE (macOS keychain), then environment variables, then a CLI login
+// Forge credentials. Order: saved in tandem (macOS keychain), then environment variables, then a CLI login
 // (`gh auth token`, ~/.aws/credentials). Never logged, never returned to the UI.
 // Keychain: service "aide-forge", account "<forge>:<host>", password = base64(JSON credential).
 import { homedir } from "node:os";
@@ -33,7 +33,7 @@ const account = (forge: string, host: string) => `${forge}:${host}`;
 export const fromKeychain: Source = async (forge, host) => {
   const { code, out } = await run(["security", "find-generic-password", "-s", SERVICE, "-a", account(forge, host), "-w"]);
   if (code === 0 && out) return { cred: JSON.parse(Buffer.from(out, "base64").toString()) as Credential, source: "saved" };
-  // tokens saved before AIDE knew other forges
+  // tokens saved before tandem knew other forges
   if (forge !== "github" || host !== "github.com") return null;
   const old = await run(["security", "find-generic-password", "-s", "aide-github", "-a", "default", "-w"]);
   return old.code === 0 && old.out ? { cred: { token: old.out }, source: "saved" } : null;

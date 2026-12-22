@@ -1,6 +1,6 @@
-// AIDE shell: one window on the React UI. In release it starts the bundled Bun server (the
-// `aide-server` sidecar beside this program) and stops it on exit; in dev `bun run dev` serves it.
-// The UI learns where the server is from `window.__AIDE__ = { port, token }`, injected below.
+// tandem shell: one window on the React UI. In release it starts the bundled Bun server (the
+// `tandem-server` sidecar beside this program) and stops it on exit; in dev `bun run dev` serves it.
+// The UI learns where the server is from `window.__TANDEM__ = { port, token }`, injected below.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{BufRead, BufReader};
@@ -14,17 +14,17 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 struct Sidecar(Mutex<Option<Child>>);
 
 /// Where the server listens: `bun run dev` in dev, else the sidecar, which picks a free port and a
-/// token itself (AIDE_PORT=0, no AIDE_TOKEN) and prints them on its `AIDE_READY {...}` line.
+/// token itself (TANDEM_PORT=0, no TANDEM_TOKEN) and prints them on its `TANDEM_READY {...}` line.
 fn start_server(resources: &Path) -> Result<(serde_json::Value, Option<Child>), String> {
     if cfg!(debug_assertions) {
         return Ok((serde_json::json!({ "port": 7420, "token": "dev" }), None));
     }
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("aide-server");
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("tandem-server");
     let mut child = Command::new(&exe)
-        .env("AIDE_PORT", "0")
-        .env("AIDE_PACKAGED", "1")
-        .env("AIDE_RESOURCES", resources)
-        .env_remove("AIDE_TOKEN")
+        .env("TANDEM_PORT", "0")
+        .env("TANDEM_PACKAGED", "1")
+        .env("TANDEM_RESOURCES", resources)
+        .env_remove("TANDEM_TOKEN")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .spawn()
@@ -32,7 +32,7 @@ fn start_server(resources: &Path) -> Result<(serde_json::Value, Option<Child>), 
     let mut lines = BufReader::new(child.stdout.take().expect("piped stdout")).lines();
     // shortcut: waits without a timeout for the ready line; add one if the server ever hangs on boot
     while let Some(Ok(line)) = lines.next() {
-        if let Some(json) = line.strip_prefix("AIDE_READY ") {
+        if let Some(json) = line.strip_prefix("TANDEM_READY ") {
             let boot: serde_json::Value = serde_json::from_str(json).map_err(|e| format!("Bad ready line from the server: {e}"))?;
             // keep reading so the server never blocks on a full stdout pipe
             std::thread::spawn(move || lines.map_while(Result::ok).for_each(|l| println!("{l}")));
@@ -41,7 +41,7 @@ fn start_server(resources: &Path) -> Result<(serde_json::Value, Option<Child>), 
         println!("{line}");
     }
     let _ = child.kill();
-    Err("The AIDE server exited before it was ready.".into())
+    Err("The tandem server exited before it was ready.".into())
 }
 
 /// SIGTERM first so the server runs its cleanup (VS Code, running apps, agent CLIs); SIGKILL only if it hangs.
@@ -56,11 +56,11 @@ fn stop_server(mut child: Child) {
     let _ = child.kill();
 }
 
-/// macOS menu without "Close Window": Cmd+W must reach the UI (it closes a conversation), not quit AIDE.
+/// macOS menu without "Close Window": Cmd+W must reach the UI (it closes a conversation), not quit tandem.
 fn app_menu(h: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let sep = || PredefinedMenuItem::separator(h);
     Menu::with_items(h, &[
-        &Submenu::with_items(h, "AIDE", true, &[
+        &Submenu::with_items(h, "tandem", true, &[
             &PredefinedMenuItem::about(h, None, None)?, &sep()?,
             &PredefinedMenuItem::hide(h, None)?, &PredefinedMenuItem::hide_others(h, None)?, &PredefinedMenuItem::show_all(h, None)?, &sep()?,
             &PredefinedMenuItem::quit(h, None)?,
@@ -86,19 +86,19 @@ fn main() {
                 Ok(started) => started,
                 Err(why) => {
                     let handle = app.handle().clone();
-                    app.dialog().message(why).title("AIDE").kind(MessageDialogKind::Error).show(move |_| handle.exit(1));
+                    app.dialog().message(why).title("tandem").kind(MessageDialogKind::Error).show(move |_| handle.exit(1));
                     return Ok(());
                 }
             };
             app.manage(Sidecar(Mutex::new(child)));
             let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("AIDE")
+                .title("tandem")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(960.0, 600.0)
                 .maximized(true)
                 // off: the native handler eats file drops, so the chat's HTML drop (image attach) never fires
                 .disable_drag_drop_handler()
-                .initialization_script(format!("window.__AIDE__ = {boot};"));
+                .initialization_script(format!("window.__TANDEM__ = {boot};"));
             // the UI's top bar is the title bar: traffic lights sit centred in its 44px height
             #[cfg(target_os = "macos")]
             let builder = builder
@@ -109,7 +109,7 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("AIDE could not start");
+        .expect("tandem could not start");
     app.run(|app, event| {
         if let RunEvent::Exit = event {
             if let Some(child) = app.try_state::<Sidecar>().and_then(|s| s.0.lock().unwrap().take()) {

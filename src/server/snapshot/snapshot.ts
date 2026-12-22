@@ -51,7 +51,7 @@ async function ensureRepo(snap: string) {
   mkdirSync(snap, { recursive: true });
   await git(["init", "-q", "--bare", snap]);
   // looseCompression 1 is git's own default; a user's global core.compression=9 nearly doubles first-snapshot time.
-  const config = { "user.name": "AIDE", "user.email": "aide@localhost", "commit.gpgsign": "false", "core.autocrlf": "false", "core.looseCompression": "1" };
+  const config = { "user.name": "tandem", "user.email": "tandem@localhost", "commit.gpgsign": "false", "core.autocrlf": "false", "core.looseCompression": "1" };
   for (const [k, v] of Object.entries(config)) await git(["--git-dir", snap, "config", k, v]);
   mkdirSync(join(snap, "info"), { recursive: true });
   writeFileSync(join(snap, "info", "exclude"), DEFAULT_EXCLUDES.join("\n") + "\n");
@@ -145,7 +145,7 @@ export async function compareToRepo(ctx: ServerCtx, folder: FolderRef, scope: Co
   const snap = snapshotDir(ctx, folder.id);
   if ((await run(["--git-dir", snap, "cat-file", "-e", `${base}^{commit}`])).code !== 0) {
     await git(["--git-dir", snap, "fetch", "-q", "--no-tags", folder.path, base]);
-    await git(["--git-dir", snap, "update-ref", `refs/aide/base/${base}`, base]); // keeps it from gc
+    await git(["--git-dir", snap, "update-ref", `refs/tandem/base/${base}`, base]); // keeps it from gc
   }
   return { base, after, label, files: await diffSnapshots(ctx, folder, base, after) };
 }

@@ -1,31 +1,41 @@
-import type { Conversation, Feature, Folder, SessionState } from "@shared/types";
-import { Focus, LayoutGrid, SquareTerminal, X } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { AgentKind, Conversation, Feature, PermissionMode, Folder, SessionState } from "@shared/types";
+import { Focus, Keyboard, LayoutGrid, Plus, X } from "lucide-react";
+import { createContext, memo, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { NewConversation } from "../canvas/NewConversation";
 import { StateBadge } from "../canvas/StateBadge";
 import { ChatView } from "../chat/ChatView";
+import type { Image } from "../chat/useChat";
 import { api, subscribe } from "../lib/api";
+import { draftAt, getDraft, NEW } from "../lib/drafts";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
+import "../canvas/canvas.css"; // the .expanded overlay
 import "./focus.css";
 import { GRID_MAX, move, parseGrid, pickPanes, type Scope } from "./model";
 
-const SCOPE_KEY = "aide.focus.scope", GRID_KEY = "aide.focus.panes", TMUX_KEY = "aide.focus.tmux";
+const SCOPE_KEY = "tandem.focus.scope", GRID_KEY = "tandem.focus.panes", KEYS_SEEN_KEY = "tandem.focus.keysSeen";
 const RANGE = Array.from({ length: GRID_MAX }, (_, i) => i + 1);
 const PRESETS = [{ cols: 2, rows: 1 }, { cols: 2, rows: 2 }, { cols: 4, rows: 1 }, { cols: 3, rows: 3 }];
 const ALERTS: SessionState[] = ["needs-you", "done"];
+const NO_FOLDERS: Folder[] = []; // stable, so a pane whose folders are still loading stays memoized
+const latest = (c: Conversation) => Math.max(c.updatedAt, draftAt(c.id)); // typing counts as activity
 
-/** Open conversations, folders and groups of every panel, kept live; an alert (needs you, done) is remembered until the pane is clicked. */
+/** Open conversations, folders and groups of every panel, kept live; an alert (needs you, done) is remembered until the pane is clicked. Also the scope, which the panel tabs set. */
 export function useFocusData(panelIds: string[]) {
+  const [scope, setScope] = useState<Scope>(() => (localStorage.getItem(SCOPE_KEY) as Scope | null) ?? "all");
+  useEffect(() => localStorage.setItem(SCOPE_KEY, scope), [scope]);
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [folders, setFolders] = useState<Record<string, Folder[]>>({});
   const [features, setFeatures] = useState<Feature[]>([]);
-  const [rank, setRank] = useState<Record<string, number>>({}); // frozen on first sight so routine updates don't reshuffle panes
+  const [rank, setRank] = useState<Record<string, number>>({}); // frozen on first sight so panes stay put; "Order by latest" refreshes it
   const [alerts, setAlerts] = useState<Record<string, SessionState>>({});
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const hiddenRef = useRef(hidden);
+  hiddenRef.current = hidden;
   const [error, setError] = useState<string | null>(null);
   const key = panelIds.join();
   const fail = (err: Error) => setError(err.message);
-  const seen = (cs: Conversation[]) => setRank((r) => Object.assign(Object.fromEntries(cs.map((c) => [c.id, c.updatedAt])), r));
+  const seen = (cs: Conversation[]) => setRank((r) => (cs.every((c) => c.id in r) ? r : { ...Object.fromEntries(cs.map((c) => [c.id, latest(c)])), ...r }));
 
   useEffect(() => {
     let stale = false;
@@ -46,8 +56,10 @@ export function useFocusData(panelIds: string[]) {
         setConvs((prev) => prev.map((c) => (c.id === e.convId ? { ...c, state: e.to } : c)));
         if (ALERTS.includes(e.to)) {
           setAlerts((a) => ({ ...a, [e.convId]: e.to }));
-          setRank((r) => ({ ...r, [e.convId]: Date.now() }));
-          setHidden((h) => { const next = new Set(h); next.delete(e.convId); return next; });
+          if (hiddenRef.current.has(e.convId)) { // a hidden pane comes back at the front; a shown one glows where it is
+            setRank((r) => ({ ...r, [e.convId]: Date.now() }));
+            setHidden((h) => { const next = new Set(h); next.delete(e.convId); return next; });
+          }
         }
       }
       if (e.type === "folders.updated") setFolders((p) => ({ ...p, [e.panelId]: e.folders }));
@@ -63,31 +75,55 @@ export function useFocusData(panelIds: string[]) {
     return () => { stale = true; };
   }, [key, memberKey]);
 
-  const clear = (id: string) => setAlerts((a) => { if (!a[id]) return a; const { [id]: _, ...rest } = a; return rest; });
-  const hide = (id: string) => { clear(id); setHidden((h) => new Set(h).add(id)); };
-  return { convs, folders, features, rank, alerts, hidden, setHidden, clear, hide, error };
+  // stable, so memoized panes skip re-rendering when another conversation changes
+  const clear = useCallback((id: string) => setAlerts((a) => { if (!a[id]) return a; const { [id]: _, ...rest } = a; return rest; }), []);
+  const hide = useCallback((id: string) => { clear(id); setHidden((h) => new Set(h).add(id)); }, [clear]);
+  const reorder = () => setRank(Object.fromEntries(convs.map((c) => [c.id, latest(c)])));
+  return { scope, setScope, convs, folders, features, rank, alerts, hidden, setHidden, clear, hide, reorder, error };
 }
 
 /** Lives in App so alerts are caught while another section is on screen. */
 export const FocusContext = createContext<ReturnType<typeof useFocusData> | null>(null);
 
+/** One conversation in the grid. Memoized: an event elsewhere must not re-render every pane's transcript. */
+const Pane = memo(function Pane(props: { conv: Conversation; index: number; alert?: SessionState; panel?: string; folders: Folder[];
+  at: React.RefObject<number>; onClear: (id: string) => void; onHide: (id: string) => void }) {
+  const { conv: c, index: i } = props;
+  const touch = () => { props.at.current = i; props.onClear(c.id); };
+  return (
+    <section className="fp" tabIndex={-1} data-alert={props.alert} aria-label={c.title || "New conversation"} onPointerDownCapture={touch} onFocusCapture={touch}
+      onKeyDown={(e) => {
+        // Esc steps out of the text so arrows travel; Enter steps back in. Open pickers stop Esc before it gets here.
+        if (e.key === "Escape" && e.target instanceof HTMLTextAreaElement) e.currentTarget.focus();
+        else if (e.key === "Enter" && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.querySelector("textarea")?.focus(); }
+      }}>
+      <header className="fp-head">
+        <StateBadge state={c.state} />
+        <h2 title={c.title}>{c.title || "New conversation"}</h2>
+        {props.panel && <span className="fp-panel">{props.panel}</span>}
+        <button className="icon-btn" aria-label="Hide pane" title="Hide pane: it comes back when it needs you or finishes" onClick={() => props.onHide(c.id)}><X size={14} aria-hidden /></button>
+      </header>
+      <ChatView conv={c} folders={props.folders} compact latestOnly />
+    </section>
+  );
+});
+
 /** Focus mode: up to five live conversations side by side; one that needs you or finishes comes back and glows until clicked. */
 export default function FocusPage() {
-  const { panels } = usePanelsContext();
+  const { panels, active, folders, select } = usePanelsContext();
   const data = useContext(FocusContext);
   if (!data) throw new Error("FocusPage outside <FocusContext.Provider>");
-  const [scope, setScope] = useState<Scope>(() => (localStorage.getItem(SCOPE_KEY) as Scope | null) ?? "all");
+  const { scope } = data;
   const [grid, setGrid] = useState(() => parseGrid(localStorage.getItem(GRID_KEY)));
   const [picking, setPicking] = useState(false);
   const [hover, setHover] = useState(grid);
-  const [tmux, setTmux] = useState(() => localStorage.getItem(TMUX_KEY) === "1");
-  const [prefix, setPrefix] = useState<"" | "ctrl-b" | "q">("");
+  const [keys, setKeys] = useState(() => localStorage.getItem(KEYS_SEEN_KEY) !== "1"); // the key guide opens by itself on the first visit
   const [page, setPage] = useState(0);
+  const [composing, setComposing] = useState(() => !!getDraft(NEW)); // a half-written new conversation reopens
   const panesRef = useRef<HTMLDivElement>(null);
-  const last = useRef(0);
   const at = useRef(0); // the pane last clicked or focused: a click in a transcript leaves focus on the body
   const land = useRef<number | null>(null); // the pane to focus once a page turn has drawn
-  useEffect(() => { localStorage.setItem(SCOPE_KEY, scope); localStorage.setItem(GRID_KEY, `${grid.cols}x${grid.rows}`); localStorage.setItem(TMUX_KEY, tmux ? "1" : "0"); }, [scope, grid, tmux]);
+  useEffect(() => { localStorage.setItem(GRID_KEY, `${grid.cols}x${grid.rows}`); }, [grid]);
 
   // a deleted panel or a dissolved group falls back to everything
   const known = scope === "all" || panels.some((p) => scope === `panel:${p.id}`) || data.features.some((f) => scope === `feature:${f.id}`);
@@ -101,22 +137,19 @@ export default function FocusPage() {
   const panes = () => Array.from(panesRef.current?.children ?? []) as HTMLElement[];
   const focusPane = (i: number) => {
     const el = panes()[Math.min(i, panes().length - 1)];
-    if (el) (el.querySelector("textarea") ?? el).focus();
+    const t = el?.querySelector("textarea");
+    (t && !t.value ? t : el)?.focus(); // a pane with a draft takes focus itself, so the arrows keep travelling
   };
   useEffect(() => { if (land.current !== null) focusPane(land.current); land.current = null; }, [pg]);
 
-  // Left and right travel the panes and, past an edge, turn to the next (older) or previous page.
-  // tmux mode adds Ctrl+B, then an arrow, o (next), ; (last), or q and a pane number. Capture phase so it works from inside a composer.
+  // Arrows travel the panes; left and right past an edge turn to the next (older) or previous page.
+  // Capture phase so it works from inside an empty composer.
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    let armed: "" | "ctrl-b" | "q" = "";
-    const arm = (s: typeof armed) => { armed = s; setPrefix(s); clearTimeout(timer); if (s) timer = setTimeout(() => arm(""), 2000); };
     const current = () => { const i = panes().findIndex((el) => el.contains(document.activeElement)); return i >= 0 ? i : at.current; };
-    const go = (i: number) => { last.current = current(); focusPane(i); };
     const travel = (key: string) => {
       const { cols, count, pg, pages } = nav.current;
       const m = move(current(), key, cols, count);
-      if (!m.turn) return go(m.i);
+      if (!m.turn) return focusPane(m.i);
       if (pg + m.turn < 0 || pg + m.turn >= pages) return;
       land.current = m.i;
       setPage(pg + m.turn);
@@ -125,32 +158,35 @@ export default function FocusPage() {
     const free = (el: Element | null) => !el || el === document.body || (!!panesRef.current?.contains(el) && el.tagName !== "SELECT"
       && !(el as HTMLElement).isContentEditable && !((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value));
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Control" || e.key === "Shift" || e.key === "Alt" || e.key === "Meta") return;
-      if (!armed) {
-        if (tmux && e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "b") { e.preventDefault(); e.stopPropagation(); arm("ctrl-b"); }
-        else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && free(document.activeElement)) { e.preventDefault(); travel(e.key); }
-        return;
-      }
-      const was = armed;
-      arm("");
-      e.preventDefault(); e.stopPropagation();
-      if (was === "q") { if (/^\d$/.test(e.key)) go(+e.key); return; }
-      if (e.key === "q") arm("q");
-      else if (e.key === "o") go((current() + 1) % nav.current.count);
-      else if (e.key === ";") go(last.current);
-      else travel(e.key);
+      if (e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && free(document.activeElement)) { e.preventDefault(); travel(e.key); }
     };
     window.addEventListener("keydown", onKey, true);
-    return () => { window.removeEventListener("keydown", onKey, true); clearTimeout(timer); setPrefix(""); };
-  }, [tmux]);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+  const closeKeys = () => { localStorage.setItem(KEYS_SEEN_KEY, "1"); setKeys(false); };
+
+  // the new conversation is the freshest, so it takes the first pane (the only one in 1x1)
+  const create = async (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => {
+    await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, agent, model, permissionMode, ...(images.length && { images }), x: 0, y: 0 } });
+    setPage(0);
+    setComposing(false);
+  };
+
+  // the panel tabs follow the picker: a panel or group selects its panel
+  const pick = (s: Scope) => {
+    data.setScope(s);
+    const panelId = s.startsWith("panel:") ? s.slice(6) : data.features.find((f) => s === `feature:${f.id}`)?.panelId;
+    if (panelId) select(panelId);
+  };
 
   const panelName = (id: string) => panels.find((p) => p.id === id)?.name ?? "";
 
   return (
-    <div className="focus" data-tmux={tmux || undefined}>
+    <div className="focus">
       <header className="page-head focus-bar">
         <h1>Focus</h1>
-        <select className="focus-scope" aria-label="Show conversations from" value={known ? scope : "all"} onChange={(e) => setScope(e.target.value as Scope)}>
+        <button className="btn-ghost" disabled={!active} title="New conversation" onClick={() => setComposing(true)}><Plus size={18} aria-hidden /> New</button>
+        <select className="focus-scope" aria-label="Show conversations from" value={known ? scope : "all"} onChange={(e) => pick(e.target.value as Scope)}>
           <option value="all">All projects</option>
           {panels.map((p) => {
             const groups = data.features.filter((f) => f.panelId === p.id);
@@ -185,34 +221,50 @@ export default function FocusPage() {
             </>
           )}
         </div>
-        <button className="btn-ghost" aria-pressed={tmux} title="tmux keys: Ctrl+B then an arrow, o, ; or q and a number. Past the grid's edge an arrow turns the page." onClick={() => setTmux(!tmux)}>
-          <SquareTerminal size={18} aria-hidden /> tmux
-        </button>
+        <div className="focus-grid">
+          <button className="btn-ghost" aria-haspopup="true" aria-expanded={keys} title="Keyboard: move between panes" onClick={() => (keys ? closeKeys() : setKeys(true))}>
+            <Keyboard size={18} aria-hidden /> Keys
+          </button>
+          {keys && (
+            <>
+              <div className="focus-grid-away" onClick={closeKeys} />
+              <div className="focus-grid-pop focus-keys" role="dialog" aria-label="Keyboard in Focus" onKeyDown={(e) => e.key === "Escape" && closeKeys()}>
+                <p>Move between panes without the mouse:</p>
+                <ul>
+                  <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span> move to the next pane. Past the left or right edge, turn the page.</li>
+                  <li><span><kbd>Esc</kbd></span> step out of the reply box. Then the arrows move, even with a draft.</li>
+                  <li><span><kbd>Enter</kbd></span> step back into the reply box.</li>
+                </ul>
+                <div className="focus-keys-actions">
+                  <button className="btn-ghost" autoFocus onClick={closeKeys}>Got it</button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
         {pages > 1 && <span className="focus-page" title="← and → past the grid's edge turn the page">Page {pg + 1} of {pages}</span>}
-        {prefix && <span className="focus-prefix" role="status">{prefix === "q" ? "pane number…" : "Ctrl+B …"}</span>}
         <span className="fill" />
         {data.error && <span className="form-error" role="alert">{data.error}</span>}
+        <button className="btn-ghost" title="Put the most recently active conversations first" onClick={() => { data.reorder(); setPage(0); }}>Order by latest</button>
         {data.hidden.size > 0 && <button className="btn-ghost" onClick={() => data.setHidden(new Set())}>Show {data.hidden.size} hidden</button>}
       </header>
       {shown.length ? (
         <div ref={panesRef} className="focus-panes" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
           {shown.map((c, i) => (
-            <section key={c.id} className="fp" tabIndex={-1} data-alert={data.alerts[c.id]} aria-label={c.title || "New conversation"}
-              onPointerDownCapture={() => { at.current = i; data.clear(c.id); }} onFocusCapture={() => { at.current = i; data.clear(c.id); }}>
-              <header className="fp-head">
-                {tmux && <kbd className="fp-num">{i}</kbd>}
-                <StateBadge state={c.state} />
-                <h2 title={c.title}>{c.title || "New conversation"}</h2>
-                {(!known || scope === "all") && panels.length > 1 && <span className="fp-panel">{panelName(c.panelId)}</span>}
-                <button className="icon-btn" aria-label="Hide pane" title="Hide pane: it comes back when it needs you or finishes" onClick={() => data.hide(c.id)}><X size={18} aria-hidden /></button>
-              </header>
-              <ChatView conv={c} folders={data.folders[c.panelId] ?? []} compact />
-            </section>
+            <Pane key={c.id} conv={c} index={i} alert={data.alerts[c.id]} panel={(!known || scope === "all") && panels.length > 1 ? panelName(c.panelId) : undefined}
+              folders={data.folders[c.panelId] ?? NO_FOLDERS} at={at} onClear={data.clear} onHide={data.hide} />
           ))}
         </div>
       ) : (
         <EmptyState icon={Focus} title="Nothing to focus on" text="Your latest open conversations show here side by side. Start one on the canvas."
           action="Go to the canvas" onAction={() => { location.hash = "#/canvas"; }} />
+      )}
+      {composing && (
+        <div className="expanded" data-fill>
+          <div className="expanded-box">
+            <NewConversation folders={folders} onCreate={create} onCancel={() => setComposing(false)} onConnectFolders={() => { location.hash = "#/canvas"; }} />
+          </div>
+        </div>
       )}
     </div>
   );

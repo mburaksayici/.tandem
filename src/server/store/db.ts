@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import schema from "./schema.sql" with { type: "text" };
 
-/** Open (or create) the AIDE database and apply the schema. Use ":memory:" in tests. */
+/** Open (or create) the tandem database and apply the schema. Use ":memory:" in tests. */
 export function openDb(path: string): Database {
   const db = new Database(path, { create: true, strict: true });
   // two servers (app + dev) may share this file: wait for the lock instead of failing "database is locked"
@@ -19,7 +19,7 @@ export function openDb(path: string): Database {
     db.exec("ALTER TABLE conversations ADD COLUMN tokens INTEGER NOT NULL DEFAULT 0");
   }
   if (!db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all().some((c) => c.name === "feature_id")) db.exec("ALTER TABLE conversations ADD COLUMN feature_id TEXT REFERENCES features(id) ON DELETE SET NULL");
-  // folders made before AIDE knew forges other than GitHub
+  // folders made before tandem knew forges other than GitHub
   if (!db.query<{ name: string }, []>("PRAGMA table_info(folders)").all().some((c) => c.name === "remote_url")) db.exec("ALTER TABLE folders ADD COLUMN remote_url TEXT");
   return db;
 }

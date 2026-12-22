@@ -21,7 +21,6 @@ const titleOptions: Options = {
   maxTurns: 2, // structured output may take a retry turn
   persistSession: false, // no transcript in ~/.claude/projects
   cwd: tmpdir(),
-  env: cleanEnv(),
   systemPrompt: "You title and summarise coding-agent conversations. Be factual and terse.",
   outputFormat: {
     type: "json_schema",
@@ -33,11 +32,11 @@ const transcriptOf = (messages: Message[]) =>
   messages.filter((m) => m.role === "user" || m.role === "assistant").map((m) => `${m.role}: ${m.text}`).join("\n");
 
 /** One cheap one-shot query. Throws if it fails or returns something off-schema. */
-export async function generateTitle(sdk: AgentSdk, messages: Message[]): Promise<{ title: string; summary: string }> {
+export async function generateTitle(sdk: AgentSdk, messages: Message[], env = cleanEnv()): Promise<{ title: string; summary: string }> {
   // shortcut: keeps the last 6000 chars only, fine for a card; summarise older turns if titles drift
   const prompt = `Conversation:\n${transcriptOf(messages).slice(-6000)}\n\nGive a title (max 6 words) and a summary of at most 2 sentences.`;
   let output: unknown;
-  for await (const m of sdk.query({ prompt, options: titleOptions })) {
+  for await (const m of sdk.query({ prompt, options: { ...titleOptions, env } })) {
     if (m.type === "result") output = m.subtype === "success" ? m.structured_output : undefined;
   }
   return zTitle.parse(output);

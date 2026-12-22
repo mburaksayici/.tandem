@@ -1,4 +1,4 @@
-import type { Folder, PermissionRequest } from "@shared/types";
+import type { Folder, PermissionMode, PermissionRequest } from "@shared/types";
 import { ListChecks } from "lucide-react";
 import { useState } from "react";
 import { Prose } from "./Prose";
@@ -8,15 +8,15 @@ import { ToolInput, toolIcon } from "./ToolRow";
 type Question = { question: string; options?: { label: string; description?: string }[] };
 
 /** The agent waits on this: allow or deny one tool call, with an optional note to the agent. */
-export function PermissionCard(props: { request: PermissionRequest; folders: Folder[]; onAnswer: (allow: boolean, message?: string) => Promise<unknown> }) {
+export function PermissionCard(props: { request: PermissionRequest; folders: Folder[]; onAnswer: (allow: boolean, message?: string, mode?: PermissionMode) => Promise<unknown> }) {
   const { toolName } = props.request;
   const input = (props.request.input ?? {}) as Record<string, unknown>;
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const Icon = toolIcon(toolName);
-  const answer = (allow: boolean, message = note.trim()) => {
+  const answer = (allow: boolean, message = note.trim(), mode?: PermissionMode) => {
     setBusy(true);
-    void props.onAnswer(allow, message || undefined).finally(() => setBusy(false));
+    void props.onAnswer(allow, message || undefined, mode).finally(() => setBusy(false));
   };
 
   if (toolName === "ExitPlanMode" && typeof input.plan === "string") {
@@ -72,6 +72,7 @@ export function PermissionCard(props: { request: PermissionRequest; folders: Fol
           onChange={(e) => setNote(e.target.value)} />
         <button className="btn-ghost" disabled={busy} onClick={() => answer(false)}>Deny</button>
         <button className="btn-primary" disabled={busy} onClick={() => answer(true)}>Allow</button>
+        <button className="btn-danger" disabled={busy} title="Allow this, then switch to Auto: safe actions run, risky ones still ask" onClick={() => answer(true, undefined, "auto")}>Activate auto-mode</button>
       </div>
     </section>
   );

@@ -54,7 +54,7 @@ export function createRunner(events: RunnerEvents, opts = { readyTimeoutMs: 120_
       }
       await Bun.sleep(opts.pollMs);
     }
-    if (live.get(id) === proc) append(id, [`[aide] ${url} did not answer within ${opts.readyTimeoutMs / 1000}s`]);
+    if (live.get(id) === proc) append(id, [`[tandem] ${url} did not answer within ${opts.readyTimeoutMs / 1000}s`]);
   }
 
   return {
@@ -68,14 +68,14 @@ export function createRunner(events: RunnerEvents, opts = { readyTimeoutMs: 120_
       const proc = Bun.spawn(["/bin/sh", "-lc", run], { cwd, detached: true, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
       live.set(id, proc);
       const output = Promise.all([
-        pump(id, proc.stdout).catch((err) => append(id, [`[aide] stdout: ${err}`])),
-        pump(id, proc.stderr).catch((err) => append(id, [`[aide] stderr: ${err}`])),
+        pump(id, proc.stdout).catch((err) => append(id, [`[tandem] stdout: ${err}`])),
+        pump(id, proc.stderr).catch((err) => append(id, [`[tandem] stderr: ${err}`])),
       ]);
       // after the output drains, so the exit line comes last
       void Promise.all([proc.exited, output]).then(([code]) => {
         if (live.get(id) !== proc) return;
         live.delete(id);
-        append(id, [`[aide] exited with ${proc.signalCode ?? code}`]);
+        append(id, [`[tandem] exited with ${proc.signalCode ?? code}`]);
         events.onExit(id, code);
       });
       if (readyUrl) void waitReady(id, proc, readyUrl);

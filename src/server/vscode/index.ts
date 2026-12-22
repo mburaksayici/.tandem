@@ -1,9 +1,9 @@
 // Diff mode: one lazily started VS Code server per app, reverse-proxied under a capability path, plus the bridge
-// its AIDE extension dials into. Design and measurements: spikes/vscode/README.md.
+// its tandem extension dials into. Design and measurements: spikes/vscode/README.md.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Server, ServerWebSocket } from "bun";
-import { zOpenDiff } from "@shared/api";
+import { zCodeSelection, zOpenDiff } from "@shared/api";
 import type { Folder, TurnDiff } from "@shared/types";
 import type { ServerCtx } from "../ctx";
 import { HttpError, route, type RouteDef } from "../route";
@@ -24,7 +24,7 @@ const MAX_REF_TEXT = 200_000; // a selection bigger than this is a file, not a r
 type Selection = { op: "selection"; add?: boolean; path?: unknown; start?: unknown; end?: unknown; text?: unknown };
 
 export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: Mount } {
-  // Own secrets, not the AIDE token: the workbench URL is visible to every VS Code extension.
+  // Own secrets, not the tandem token: the workbench URL is visible to every VS Code extension.
   const basePath = `/vscode/${secret()}`; // capability path: every workbench URL, asset and WebSocket carries it
   const bridgeToken = secret();
   const workspaces = join(ctx.dataDir, "workspaces");
@@ -32,9 +32,9 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
   const windows: ServerWebSocket<WsData>[] = []; // bridge connections, oldest first; each says its panel in a hello
   const pending = new Map<string, (reply: Reply) => void>();
 
-  const ensureStarted = (aideHost: string) => (vscode ??= startVscode({
+  const ensureStarted = (tandemHost: string) => (vscode ??= startVscode({
     dataDir: ctx.dataDir, basePath,
-    env: { AIDE_SNAP_ROOT: dirname(snapshotDir(ctx, "_")), AIDE_VSCODE_BRIDGE_URL: `ws://${aideHost}/api/vscode/bridge?token=${bridgeToken}` },
+    env: { TANDEM_SNAP_ROOT: dirname(snapshotDir(ctx, "_")), TANDEM_VSCODE_BRIDGE_URL: `ws://${tandemHost}/api/vscode/bridge?token=${bridgeToken}` },
   }).then((p) => {
     void p.proc.exited.then((code) => { console.error(`[vscode] server exited (${code})`); vscode = null; });
     return p;
@@ -103,6 +103,11 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
       await send(conv.panel_id, { op: "open-diff", ...target });
       return { ok: true as const };
     }, zOpenDiff),
+
+    route("POST /api/code/selection", async ({ body }) => {
+      await onSelection(body.panelId, { op: "selection", ...body });
+      return { ok: true as const };
+    }, zCodeSelection),
   ];
 
   const mount: Mount = {

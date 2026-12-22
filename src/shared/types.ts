@@ -19,7 +19,7 @@ export interface Folder {
   path: string; // absolute
   name: string; // basename, editable
   isGit: boolean;
-  remote: RepoRef | null; // the origin remote, if it is on a code host AIDE knows
+  remote: RepoRef | null; // the origin remote, if it is on a code host tandem knows
 }
 
 // ---- Code hosts (forges): GitHub, GitLab, Bitbucket, Azure DevOps, Gitea/Forgejo, AWS CodeCommit ----
@@ -78,6 +78,29 @@ export interface TrackerAccount {
 
 /** Which coding agent runs a conversation. Only "claude" uses the Claude Agent SDK; the rest speak ACP (see server/agent/acp.ts). */
 export type AgentKind = "claude" | "codex" | "gemini" | "opencode";
+
+/** A wire format a model endpoint speaks. Claude Code needs "anthropic", Codex and OpenCode "openai", Gemini CLI "gemini". */
+export type ProviderProtocol = "anthropic" | "openai" | "gemini";
+
+/** A model vendor or gateway the agents can be pointed at. The API key stays in the keychain; only its tail is shown. */
+export interface ModelProvider {
+  id: Id;
+  name: string;
+  presetId: string | null; // null = custom
+  endpoints: Partial<Record<ProviderProtocol, string>>; // base URL per wire format
+  model: string | null; // null = the agent's own default
+  keyHint: string; // "…abcd"
+  agents: AgentKind[]; // agents bound to it
+}
+
+/** A Claude Code session found in ~/.claude/projects, offered for import. */
+export interface ClaudeSession {
+  id: string; // Claude Code session id
+  cwd: string;
+  title: string;
+  updatedAt: Ms;
+  imported: boolean; // already a tandem conversation
+}
 
 /** Lifecycle of the agent inside a conversation. Drives beeps and card glow. */
 export type SessionState = "idle" | "running" | "needs-you" | "done" | "error";
@@ -205,7 +228,7 @@ export interface InternalApp {
   run: string; // command line to start it
   url: string | null;
   port: number | null;
-  screenshotPath: string | null; // absolute path under ~/.aide/apps
+  screenshotPath: string | null; // absolute path under ~/.tandem/apps
   running: boolean;
   createdAt: Ms;
 }

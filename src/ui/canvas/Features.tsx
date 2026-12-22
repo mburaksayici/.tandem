@@ -1,7 +1,9 @@
-import type { Feature } from "@shared/types";
+import type { GroupProposal } from "@shared/api";
+import type { AgentKind, Feature } from "@shared/types";
 import { useReactFlow, ViewportPortal } from "@xyflow/react";
-import { Ungroup } from "lucide-react";
+import { Plus, Ungroup } from "lucide-react";
 import { useRef, useState } from "react";
+import { AGENTS, agentOf } from "../chat/agents";
 import type { Pt } from "./lasso";
 
 export const BOX_PAD = 44;
@@ -48,23 +50,71 @@ export function FeaturePrompt(props: { count: number; features: Feature[]; at: P
   );
 }
 
-/** One rectangle per feature, drawn in canvas space around its members. Its label is the handle: drag it to move the whole group. */
-export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => void; onMove: (f: Feature, dx: number, dy: number) => void; onDrop: (f: Feature) => void }) {
+/** The AI's proposed groups to review: pick the agent that runs the call, tick what to apply, rename new groups. Nothing changes until Apply. */
+export function SuggestPanel(props: {
+  agent: AgentKind; onAgent: (a: AgentKind) => void; busy: boolean; proposals: GroupProposal[] | null; titles: Map<string, string>;
+  onRun: () => void; onApply: (picks: GroupProposal[]) => void; onClose: () => void;
+}) {
+  const [off, setOff] = useState<Set<number>>(new Set());
+  const [names, setNames] = useState<Record<number, string>>({});
+  const props_ = props.proposals;
+  const picks = (props_ ?? []).map((p, i) => ({ ...p, name: names[i]?.trim() || p.name })).filter((_, i) => !off.has(i));
+  return (
+    <section className="suggest-panel" aria-label="Suggested groups" onKeyDown={(e) => e.key === "Escape" && props.onClose()}>
+      <header>
+        <strong>Suggest groups</strong>
+        <button className="link-btn" onClick={props.onClose}>Close</button>
+      </header>
+      <div className="suggest-run">
+        <select aria-label="Agent that groups" value={props.agent} disabled={props.busy} onChange={(e) => props.onAgent(e.target.value as AgentKind)}>
+          {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+        </select>
+        <button className="bar-btn bar-primary" disabled={props.busy} onClick={() => { setOff(new Set()); setNames({}); props.onRun(); }}>{props.busy ? "Thinking…" : props_ ? "Again" : "Suggest"}</button>
+      </div>
+      <p className="dim">One call on {agentOf(props.agent).label}'s quota. It reads the ungrouped titles; existing groups stay as they are.</p>
+      {props_ && !props_.length && <p>Nothing to group.</p>}
+      {props_?.map((p, i) => (
+        <div key={i} className="suggest-item" data-off={off.has(i) || undefined}>
+          <label className="suggest-head">
+            <input type="checkbox" checked={!off.has(i)} onChange={() => setOff((o) => { const n = new Set(o); n.has(i) ? n.delete(i) : n.add(i); return n; })} />
+            {p.featureId ? <span>Add to <b>{p.name}</b></span> : <input className="suggest-name" aria-label="Group name" maxLength={80} value={names[i] ?? p.name} onChange={(e) => setNames((s) => ({ ...s, [i]: e.target.value }))} />}
+          </label>
+          <ul>{p.convIds.map((id) => <li key={id}>{props.titles.get(id) ?? id}</li>)}</ul>
+        </div>
+      ))}
+      {props_ && picks.length > 0 && (
+        <div className="feature-actions"><button className="bar-btn bar-primary" onClick={() => props.onApply(picks)}>Apply {picks.length}</button></div>
+      )}
+    </section>
+  );
+}
+
+/** One rectangle per feature, drawn in canvas space under its members. Drag it to move the whole group; a click starts a new conversation in it. */
+export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => void; onMove: (f: Feature, dx: number, dy: number) => void; onDrop: (f: Feature) => void; onNew: (f: Feature) => void }) {
   const { getZoom } = useReactFlow();
   const last = useRef<Pt | null>(null);
+  const travel = useRef(0); // screen pixels moved since the press: a few = a click
   return (
     <ViewportPortal>
       {props.boxes.map(({ feature, x, y, w, h }) => (
-        <div key={feature.id} className="feature-box" style={{ transform: `translate(${x}px, ${y}px)`, width: w, height: h }}>
-          <header className="feature-label nopan nodrag"
-            onPointerDown={(e) => { if ((e.target as Element).closest("button")) return; e.currentTarget.setPointerCapture(e.pointerId); last.current = { x: e.clientX, y: e.clientY }; }}
-            onPointerMove={(e) => {
-              if (!last.current) return;
-              props.onMove(feature, (e.clientX - last.current.x) / getZoom(), (e.clientY - last.current.y) / getZoom());
-              last.current = { x: e.clientX, y: e.clientY };
-            }}
-            onPointerUp={() => { if (last.current) { last.current = null; props.onDrop(feature); } }}>
+        <div key={feature.id} className="feature-box nopan nodrag" style={{ transform: `translate(${x}px, ${y}px)`, width: w, height: h }}
+          title={`Click for a new conversation in ${feature.name}; drag to move the group`}
+          onPointerDown={(e) => { if ((e.target as Element).closest("button")) return; e.currentTarget.setPointerCapture(e.pointerId); last.current = { x: e.clientX, y: e.clientY }; travel.current = 0; }}
+          onPointerMove={(e) => {
+            if (!last.current) return;
+            const dx = e.clientX - last.current.x, dy = e.clientY - last.current.y;
+            travel.current += Math.abs(dx) + Math.abs(dy);
+            props.onMove(feature, dx / getZoom(), dy / getZoom());
+            last.current = { x: e.clientX, y: e.clientY };
+          }}
+          onPointerUp={() => {
+            if (!last.current) return;
+            last.current = null;
+            if (travel.current < 5) props.onNew(feature); else props.onDrop(feature);
+          }}>
+          <header className="feature-label">
             <span>{feature.name}</span>
+            <button className="feature-ungroup" title={`New conversation in ${feature.name}`} aria-label={`New conversation in ${feature.name}`} onClick={() => props.onNew(feature)}><Plus size={16} aria-hidden /></button>
             <button className="feature-ungroup" title="Ungroup" aria-label={`Ungroup ${feature.name}`} onClick={() => props.onUngroup(feature)}><Ungroup size={16} aria-hidden /></button>
           </header>
         </div>

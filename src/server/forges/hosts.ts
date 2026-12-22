@@ -13,7 +13,7 @@ export function refOf(row: { remote_url: string | null; github_repo: string | nu
   return row.github_repo ? { forge: "github", host: "github.com", repo: row.github_repo } : null;
 }
 
-/** Every folder with a remote AIDE can place. */
+/** Every folder with a remote tandem can place. */
 export function folderRefs(db: Database): { id: string; ref: RepoRef }[] {
   const known = knownHosts(db);
   return db.query<{ id: string; remote_url: string | null; github_repo: string | null }, []>("SELECT id, remote_url, github_repo FROM folders WHERE is_git = 1").all()

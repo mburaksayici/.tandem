@@ -3,7 +3,8 @@ import { ArrowUp, Check, FolderGit2, Folder as FolderIcon, ImagePlus, X } from "
 import { useEffect, useRef, useState } from "react";
 import { AgentIcon } from "../chat/AgentIcon";
 import { AGENTS, agentOf, MODES } from "../chat/agents";
-import { getSettings } from "../settings/store";
+import { getSettings, updateSettings } from "../settings/store";
+import { getDraft, NEW, setDraft } from "../lib/drafts";
 import { IMAGE_TYPES, toImages } from "../chat/ChatView";
 import { append, MicButton } from "../chat/Dictation";
 import type { Image } from "../chat/useChat";
@@ -18,7 +19,9 @@ export function NewConversation(props: {
   onConnectFolders: () => void;
 }) {
   const [picked, setPicked] = useState<string[]>(() => props.folders.map((f) => f.id));
-  const [prompt, setPrompt] = useState(props.initialPrompt ?? "");
+  const [prompt, setPrompt] = useState(() => props.initialPrompt || getDraft(NEW));
+  useEffect(() => setDraft(NEW, prompt), [prompt]);
+  const cancel = () => { setDraft(NEW, ""); props.onCancel(); };
   const [live, setLive] = useState("");
   const [agent, setAgent] = useState<AgentKind>(() => getSettings().defaultAgent);
   const [model, setModel] = useState<string | null>(() => getSettings().defaultModel);
@@ -30,7 +33,7 @@ export function NewConversation(props: {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && props.onCancel();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && cancel();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [props.onCancel]);
@@ -49,7 +52,9 @@ export function NewConversation(props: {
     setBusy(true);
     setError(null);
     try {
+      updateSettings({ defaultAgent: agent, defaultModel: model, defaultMode: mode }); // the last choice is the next default
       await props.onCreate(picked, prompt.trim(), agent, model, mode, images.map(({ mediaType, data }) => ({ mediaType, data })));
+      setDraft(NEW, "");
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -64,7 +69,7 @@ export function NewConversation(props: {
       <header className="chat-head">
         <h1 className="chat-title">New conversation</h1>
         <span className="chat-head-fill" />
-        <button className="icon-btn" aria-label="Cancel" title="Cancel (Esc)" onClick={props.onCancel}><X size={20} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Cancel" title="Cancel (Esc)" onClick={cancel}><X size={20} aria-hidden /></button>
       </header>
 
       <div className="chat-scroll">
@@ -121,7 +126,7 @@ export function NewConversation(props: {
             <button className="composer-icon" aria-label="Attach images" title="Attach images (or paste, drop)" onClick={() => fileInput.current?.click()}><ImagePlus size={18} aria-hidden /></button>
             <div className="conv-settings">
               <span className="conv-agent" title={agentOf(agent).label}><AgentIcon agent={agent} /></span>
-              <select aria-label="Agent" value={agent} onChange={(e) => { setAgent(e.target.value as AgentKind); setModel(null); }}>
+              <select aria-label="Agent" value={agent} onChange={(e) => { const next = e.target.value as AgentKind; setAgent(next); setModel(agentOf(next).models[0]!.id); }}>
                 {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
               </select>
               <select aria-label="Model" value={model ?? ""} disabled={agentOf(agent).models.length < 2} onChange={(e) => setModel(e.target.value || null)}>

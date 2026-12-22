@@ -2,7 +2,7 @@ import type { SessionState } from "@shared/types";
 
 const labels: Record<SessionState, string> = { idle: "Idle", running: "Working", "needs-you": "Needs you", done: "Done", error: "Error" };
 
-/** A conversation's state as a 16px shape that reads in greyscale (DESIGN.md §3.4); the word is its label and tooltip. */
+/** A conversation's state as a 16px shape that reads in greyscale (AIDEMarketing/design/DESIGN.md §3.4); the word is its label and tooltip. */
 export const StateBadge = ({ state }: { state: SessionState }) => (
   <span className="state" data-state={state} role="img" aria-label={labels[state]} title={labels[state]}>
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>

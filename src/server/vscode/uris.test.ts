@@ -8,7 +8,7 @@ const file = (f: Partial<ChangedFile>): ChangedFile => ({ folderId: "f1", path: 
 
 test("modified file: snapshot before on the left, the file on disk on the right", () => {
   const t = diffTarget(diff, folder, file({}), false);
-  expect(t).toEqual({ left: `aide-snap:/f1/${"a".repeat(40)}/src/x.ts`, right: "file:///work/my%20api/src/x.ts", resource: "file:///work/my%20api/src/x.ts", deleted: false, title: "src/x.ts (turn 2)" });
+  expect(t).toEqual({ left: `tandem-snap:/f1/${"a".repeat(40)}/src/x.ts`, right: "file:///work/my%20api/src/x.ts", resource: "file:///work/my%20api/src/x.ts", deleted: false, title: "src/x.ts (turn 2)" });
 });
 
 test("rename: left uses the old path", () => {
@@ -16,7 +16,7 @@ test("rename: left uses the old path", () => {
 });
 
 test("deleted file: right side is the snapshot after the turn", () => {
-  expect(diffTarget(diff, folder, file({ status: "D" }), true)).toMatchObject({ right: `aide-snap:/f1/${"b".repeat(40)}/src/x.ts`, resource: "file:///work/my%20api/src/x.ts", deleted: true, title: "api/src/x.ts (turn 2)" });
+  expect(diffTarget(diff, folder, file({ status: "D" }), true)).toMatchObject({ right: `tandem-snap:/f1/${"b".repeat(40)}/src/x.ts`, resource: "file:///work/my%20api/src/x.ts", deleted: true, title: "api/src/x.ts (turn 2)" });
 });
 
 test("rejects paths that leave the folder", () => {
@@ -29,7 +29,7 @@ test("a folder the turn did not snapshot is an error", () => {
   expect(() => diffTarget(diff, { ...folder, id: "f2" }, file({ folderId: "f2" }), false)).toThrow("no snapshot");
 });
 
-test("workspace lists the panel's folders and follows AIDE's theme", () => {
+test("workspace lists the panel's folders and follows tandem's theme", () => {
   const ws = workspaceJson([folder], "light");
   expect(ws.folders).toEqual([{ path: "/work/my api", name: "api" }]);
   expect(ws.settings["workbench.colorTheme"]).toBe("Light Modern");
@@ -37,11 +37,11 @@ test("workspace lists the panel's folders and follows AIDE's theme", () => {
 
 test("a window's panel comes from its workspace file, only inside our workspaces dir", () => {
   expect(panelOfWorkspace("/d/ws", workspacePath("/d/ws", "p-1"))).toBe("p-1");
-  expect(panelOfWorkspace("/d/ws", "/elsewhere/p-1/AIDE.code-workspace")).toBeNull();
+  expect(panelOfWorkspace("/d/ws", "/elsewhere/p-1/tandem.code-workspace")).toBeNull();
   expect(panelOfWorkspace("/d/ws", undefined)).toBeNull();
 });
 
-test("VS Code is painted in AIDE's colours; only known tokens with hex values get through", () => {
+test("VS Code is painted in tandem's colours; only known tokens with hex values get through", () => {
   const tokens = parseTokens(JSON.stringify({ bg: "#0e0f12", accent: "red; }", evil: "#fff", border: "#262a31" }));
   expect(tokens).toEqual({ bg: "#0e0f12", border: "#262a31" });
   const paint = workspaceJson([folder], "dark", tokens).settings["workbench.colorCustomizations"];
@@ -49,7 +49,7 @@ test("VS Code is painted in AIDE's colours; only known tokens with hex values ge
   expect(paint["sideBar.border"]).toBe("#262a31");
   expect(paint["button.background"]).toBeUndefined();
   expect(parseTokens("not json")).toEqual({});
-  // VS Code's sidebar takes AIDE's sidebar colour when the UI sends it, else the surface
+  // VS Code's sidebar takes tandem's sidebar colour when the UI sends it, else the surface
   expect(colorCustomizations({ "bg-app": "#0e0f12", surface: "#191a1f" })["sideBar.background"]).toBe("#0e0f12");
   expect(colorCustomizations({ surface: "#191a1f" })["sideBar.background"]).toBe("#191a1f");
 });

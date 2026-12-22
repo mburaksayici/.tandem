@@ -1,10 +1,11 @@
 import { Moon, PanelLeft, Settings as SettingsIcon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { Panel } from "@shared/types";
+import type { Conversation } from "@shared/types";
 import { StateBadge } from "../canvas/StateBadge";
-import { useConversations } from "../canvas/useConversations";
+import { useConversationsOf } from "../canvas/useConversations";
 import { api } from "../lib/api";
 import type { PanelsState } from "../panels/usePanels";
+import { useSettings } from "../settings/store";
 import { useTheme } from "../theme/theme";
 import { sections, type SectionId } from "./sections";
 import type { Waiting } from "./useNeedsYou";
@@ -32,7 +33,7 @@ const healthText = (h: Health) =>
 
 // these pages want every pixel: the sidebar folds to a rail when you enter them
 const WIDE = new Set<SectionId>(["focus", "diff", "code"]);
-const KEY = "aide.sidebar";
+const KEY = "tandem.sidebar";
 const groups: { label: string; ids: SectionId[] }[] = [
   { label: "Work", ids: ["canvas", "focus", "timeline", "history"] },
   { label: "Code", ids: ["diff", "code", "repos", "tasks"] },
@@ -64,16 +65,15 @@ export const SidebarToggle = (props: { open: boolean; onToggle: () => void }) =>
 
 const open = (panels: PanelsState, panelId: string, convId: string) => { panels.select(panelId); location.hash = `#/canvas/${convId}`; };
 
-/** One panel's running conversations; renders nothing when none run. */
-function Running(props: { panel: Panel; panels: PanelsState; showPanel: boolean }) {
-  const { convs } = useConversations(props.panel.id);
-  const running = convs.filter((c) => c.state === "running").slice(0, 5);
-  return running.map((c) => (
-    <button key={c.id} className="side-item side-conv" title={c.title} onClick={() => open(props.panels, props.panel.id, c.id)}>
+/** A conversation in the sidebar: its status dot, title, and its panel when there are several. */
+function ConvItem(props: { conv: Conversation; panels: PanelsState; showPanel: boolean }) {
+  const c = props.conv;
+  return (
+    <button className="side-item side-conv" title={c.title} onClick={() => open(props.panels, c.panelId, c.id)}>
       <StateBadge state={c.state} /><span className="side-label">{c.title || "New conversation"}</span>
-      {props.showPanel && <span className="side-meta">{props.panel.name}</span>}
+      {props.showPanel && <span className="side-meta">{props.panels.panels.find((p) => p.id === c.panelId)?.name}</span>}
     </button>
-  ));
+  );
 }
 
 export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) => void; open: boolean; waiting: Waiting[]; panels: PanelsState }) {
@@ -81,6 +81,9 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
   const health = useHealth();
   const nextTheme = theme === "dark" ? "light" : "dark";
   const many = props.panels.panels.length > 1;
+  const { convs } = useConversationsOf(props.panels.panels.map((p) => p.id));
+  const [{ sidebarLatest }] = useSettings();
+  const latest = [...convs].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, sidebarLatest);
   const shortcut = (id: SectionId) => sections.findIndex((s) => s.id === id) + 1;
 
   const item = (id: SectionId) => {
@@ -107,7 +110,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
           <div key={g.label} className="side-group">
             {props.open && i > 0 && <h2 className="side-head">{g.label}</h2>}
             {g.ids.map(item)}
-            {/* live work sits under Work: what needs you, then what runs */}
+            {/* live work sits under Work: what needs you, then the latest */}
             {props.open && i === 0 && props.waiting.length > 0 && (
               <>
                 <h2 className="side-head">Needs you <span className="side-count">{props.waiting.length}</span></h2>
@@ -118,10 +121,10 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
                 ))}
               </>
             )}
-            {props.open && i === 0 && (
+            {props.open && i === 0 && latest.length > 0 && (
               <div className="side-running">
-                <h2 className="side-head">Running</h2>
-                {props.panels.panels.map((p) => <Running key={p.id} panel={p} panels={props.panels} showPanel={many} />)}
+                <h2 className="side-head">Latest</h2>
+                {latest.map((c) => <ConvItem key={c.id} conv={c} panels={props.panels} showPanel={many} />)}
               </div>
             )}
           </div>

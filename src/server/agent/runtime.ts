@@ -1,14 +1,15 @@
 // Agent runtime: one long-lived streaming Claude Code query per active conversation, fed by an inbox,
-// always resumed from the stored session id. Design and gotchas: spikes/agent/README.md.
+// always resumed from the stored session id. Design and gotchas: AIDEMarketing/spikes/agent.md.
 import type { CanUseTool, Options, PermissionResult, SDKResultMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { z } from "zod";
 import type { zAnswerPermission, zCreateConversation, zImage } from "@shared/api";
 import type { Conversation, Id, MessageRole, PermissionMode, PermissionRequest } from "@shared/types";
 import type { ServerCtx } from "../ctx";
+import { agentProvider } from "../providers";
 import { HttpError } from "../route";
 import { acpSdk } from "./acp";
-import { isInterrupt, toAideMessages } from "./map";
-import { chromeArgs, cleanEnv, realSdk, type AgentQuery, type AgentSdk } from "./sdk";
+import { isInterrupt, toTandemMessages } from "./map";
+import { chromeArgs, realSdk, withProvider, type AgentQuery, type AgentSdk } from "./sdk";
 import { transition, type AgentEvent } from "./state";
 import {
   copyMessages, deleteConversation, getConversation, insertConversation, insertMessage, lastTurn, listMessages, liveConversationIds, panelFolders,
@@ -25,7 +26,7 @@ export interface TurnHooks {
 // shortcut: fixed 10 min; make it a setting if live CLI processes pile up or restarts feel slow
 const IDLE_CLOSE_MS = 10 * 60_000;
 const BASIC_COMMANDS = [{ name: "usage", description: "Plan limits and session cost" }, { name: "context", description: "What fills the context window" }, { name: "compact", description: "Summarise the conversation to free context" }];
-const DENIED = "The user denied this request in AIDE.";
+const DENIED = "The user denied this request in tandem.";
 
 /** Push-based AsyncIterable of user messages: the prompt stream of one long-lived query. */
 function createInbox() {
@@ -87,7 +88,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     if (t.state === from) return;
     const conv = patch(convId, { state: t.state });
     emit({ type: "state.changed", convId, from, to: t.state });
-    if (t.notify) emit({ type: "notify", kind: t.notify, convId, title: conv.title || "Conversation", body });
+    if (t.notify) emit({ type: "notify", kind: t.notify, convId, panelId: conv.panelId, title: conv.title || "Conversation", body });
   }
 
   async function runHook(name: keyof TurnHooks, convId: Id, turn: number) {
@@ -172,7 +173,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
           if (e.type === "content_block_delta" && e.delta.type === "text_delta")
             emit({ type: "message.delta", convId, messageId: `${(m as { api_message_id?: string }).api_message_id}:${e.index}`, text: e.delta.text });
         }
-        for (const t of toAideMessages(m)) append(convId, s.turn, t.role, t.text, m);
+        for (const t of toTandemMessages(m)) append(convId, s.turn, t.role, t.text, m);
         if (m.type === "result") await endTurn(convId, s, m);
       }
       const { state } = mustGet(convId);
@@ -189,7 +190,8 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     }
   }
 
-  function startSession(conv: Conversation, turn: number): { session: Session; resumed: boolean } {
+  /** `provider`: the agent's bound model provider (env + model), null = its own sign-in. */
+  function startSession(conv: Conversation, turn: number, provider: Awaited<ReturnType<typeof agentProvider>> = null): { session: Session; resumed: boolean } {
     const folders = panelFolders(db, conv.panelId, conv.folderIds);
     const resume = conv.agentSessionId && sdkFor(conv.agent).sessionExists(conv.agentSessionId) ? conv.agentSessionId : null;
     if (conv.agentSessionId && !resume) patch(conv.id, { agentSessionId: null });
@@ -201,15 +203,15 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
       ...(resume && forkPending.delete(conv.id) && { forkSession: true }),
       ...(conv.effort && { effort: conv.effort }),
       ...(!conv.thinking && { thinking: { type: "disabled" as const } }),
-      // unset = the agent's own default model; AIDE_AGENT_MODEL pins one (smoke runs use haiku)
-      ...((conv.model ?? process.env.AIDE_AGENT_MODEL) && { model: (conv.model ?? process.env.AIDE_AGENT_MODEL)! }),
+      // a provider's model wins (a gateway knows no Claude ids); unset = the agent's own default; TANDEM_AGENT_MODEL pins one (smoke runs use haiku)
+      ...((provider?.model ?? conv.model ?? process.env.TANDEM_AGENT_MODEL) && { model: (provider?.model ?? conv.model ?? process.env.TANDEM_AGENT_MODEL)! }),
       systemPrompt: { type: "preset", preset: "claude_code" },
       settingSources: ["user", "project", "local"], // the user's plugins, skills, hooks and CLAUDE.md, like the CLI
       permissionMode: conv.permissionMode,
       ...(conv.permissionMode === "bypassPermissions" && { allowDangerouslySkipPermissions: true }),
       canUseTool: canUseTool(conv.id),
       includePartialMessages: true,
-      env: cleanEnv(),
+      env: withProvider(provider),
       extraArgs: chromeArgs(),
       stderr: (line) => console.error(`[agent ${conv.id}] ${line}`),
     };
@@ -242,7 +244,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     move(convId, "send");
     let started: { session: Session; resumed: boolean };
     try {
-      started = live ? { session: live, resumed: true } : startSession(mustGet(convId), turn);
+      started = live ? { session: live, resumed: true } : startSession(mustGet(convId), turn, await agentProvider(db, conv.agent));
     } catch (err) {
       append(convId, turn, "system", `Agent could not start: ${err instanceof Error ? err.message : String(err)}`, null);
       move(convId, "failed");
@@ -259,8 +261,11 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
 
   async function summarize(convId: Id) {
     const messages = listMessages(db, convId);
+    const first = messages.find((m) => m.role === "user")?.text;
     try {
-      patch(convId, await generateTitle(sdk, messages));
+      const { title, summary } = await generateTitle(sdk, messages, withProvider(await agentProvider(db, "claude")));
+      // the model names a conversation once: only while it still has the quick title from its first prompt, so a rename sticks
+      patch(convId, mustGet(convId).title === clip(first || "Image", 60) ? { title, summary } : { summary });
     } catch (err) {
       console.error(`[agent] title/summary query failed for ${convId}, using the last reply:`, err);
       const text = lastAssistantText(messages);

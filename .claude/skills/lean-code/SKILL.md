@@ -1,6 +1,6 @@
 ---
 name: lean-code
-description: Write the smallest complete change in AIDE. Use on every code edit, new module, or dependency choice.
+description: Write the smallest complete change in tandem. Use on every code edit, new module, or dependency choice.
 ---
 # Lean code
 

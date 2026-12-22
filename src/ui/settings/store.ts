@@ -2,9 +2,15 @@
 import type { AgentKind, PermissionMode } from "@shared/types";
 import { useSyncExternalStore } from "react";
 
+/** Token sets, see theme/tokens.css ("graphite" is the tandem house style, "classic" is Modern). */
+export const STYLES = ["graphite", "classic", "solarized", "contrast", "monokai", "abyss", "quiet"] as const;
+export type Style = (typeof STYLES)[number];
+/** Styles with only one half: they ignore the Theme setting. */
+export const ONE_HALF: Partial<Record<Style, "dark" | "light">> = { monokai: "dark", abyss: "dark", quiet: "light" };
+
 export interface Settings {
   theme: "dark" | "light" | "system";
-  style: "graphite" | "classic"; // token set, see theme/tokens.css ("graphite" is the AIDE house style)
+  style: Style;
   scale: number; // whole-UI zoom: 0.9 … 1.3
   reduceMotion: boolean;
   sounds: boolean; // beeps for "needs you" and "done"
@@ -14,22 +20,23 @@ export interface Settings {
   defaultAgent: AgentKind;
   defaultModel: string | null;
   defaultMode: PermissionMode;
+  sidebarLatest: number; // latest conversations listed in the sidebar; 0 hides the list
 }
 
 export const DEFAULTS: Settings = {
   theme: "dark", style: "graphite", scale: 1, reduceMotion: false, sounds: true, systemNotifications: true, ciFailures: true, ciPasses: true,
-  defaultAgent: "claude", defaultModel: null, defaultMode: "acceptEdits",
+  defaultAgent: "claude", defaultModel: "claude-opus-5-6", defaultMode: "acceptEdits", sidebarLatest: 5,
 };
 
-const KEY = "aide.settings";
+const KEY = "tandem.settings";
 const listeners = new Set<() => void>();
 
 function load(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings>;
-    const legacyTheme = localStorage.getItem("aide.theme"); // before Settings existed
-    const style = saved.style === "classic" ? "classic" : "graphite"; // studio and console were retired
-    return { ...DEFAULTS, ...(legacyTheme === "light" && { theme: "light" as const }), ...saved, style };
+    const legacyTheme = localStorage.getItem("tandem.theme"); // before Settings existed
+    const style = STYLES.includes(saved.style as Style) ? saved.style! : "graphite"; // studio and console were retired
+    return { ...DEFAULTS, ...(legacyTheme === "light" && { theme: "light" as const }), ...saved, style, ...(saved.defaultModel == null && (saved.defaultAgent ?? "claude") === "claude" && { defaultModel: DEFAULTS.defaultModel }) };
   } catch {
     return DEFAULTS;
   }
@@ -53,7 +60,7 @@ export function useSettings(): [Settings, typeof updateSettings] {
 }
 
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
-export const resolvedTheme = (s = current) => (s.theme === "system" ? (darkQuery.matches ? "dark" : "light") : s.theme);
+export const resolvedTheme = (s = current) => ONE_HALF[s.style] ?? (s.theme === "system" ? (darkQuery.matches ? "dark" : "light") : s.theme);
 
 /** Theme, zoom and motion onto <html>; runs at load and on every change. */
 function apply() {

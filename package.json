@@ -1,14 +1,14 @@
 {
-  "name": "aide",
+  "name": "tandem",
   "private": true,
   "version": "0.0.1",
   "type": "module",
   "scripts": {
     "dev": "bun run dev:server & bun run dev:ui",
-    "dev:server": "AIDE_PORT=7420 AIDE_TOKEN=dev bun --hot src/server/main.ts",
+    "dev:server": "TANDEM_PORT=7420 TANDEM_TOKEN=dev bun --hot src/server/main.ts",
     "dev:ui": "vite",
     "build:ui": "vite build",
-    "build:server": "bun build --compile src/server/main.ts --outfile src-tauri/binaries/aide-server-aarch64-apple-darwin",
+    "build:server": "bun build --compile src/server/main.ts --outfile src-tauri/binaries/tandem-server-aarch64-apple-darwin",
     "tauri": "tauri",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
@@ -23,6 +23,7 @@
     "@tauri-apps/plugin-notification": "^2.8.1",
     "@xyflow/react": "^13.1.0",
     "lucide-react": "^1.92.0",
+    "monaco-editor": "^0.58.0",
     "playwright-core": "1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,5 +1,5 @@
 import { append, MicButton } from "./Dictation";
-import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
+import type { CodeRef, Conversation, Folder, PermissionMode, TurnDiff } from "@shared/types";
 import { AppWindow, ArrowUp, AtSign, ChevronDown, Code, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Prose } from "./Prose";
@@ -7,6 +7,7 @@ import { StateBadge } from "../canvas/StateBadge";
 import { FolderChips } from "../panels/Folders";
 import "./chat.css";
 import { api, serverUrl, subscribe } from "../lib/api";
+import { getDraft, setDraft } from "../lib/drafts";
 import { isSameCode, refLabel, refPrompt } from "./codeRefs";
 import { ChangedFiles } from "./ChangedFiles";
 import { ConvControls, ConvSettings, useAddFolder } from "./ConvControls";
@@ -95,7 +96,8 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
   attachRef: React.MutableRefObject<(files: File[]) => void>; onSend: (text: string, images: Image[]) => Promise<boolean>; onFork: (text: string) => Promise<void>; onStop: () => void }) {
   const { running, onSend, onStop, onError } = props;
   const convId = props.conv.id;
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => getDraft(convId));
+  useEffect(() => setDraft(convId, text), [convId, text]);
   const [live, setLive] = useState(""); // words being typed out by the mic, shown after the draft until they are committed
   const shown = live ? append(live)(text) : text;
   const [images, setImages] = useState<(Image & { url: string })[]>([]);
@@ -300,7 +302,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
 }
 
 /** A conversation in full: header, turns with tool calls and turn diffs, pending permissions, composer. */
-export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
+export function ChatView(props: { conv: Conversation; folders: Folder[]; latestOnly?: boolean } & (
   | { compact?: false; onExpand?: undefined; onCollapse: () => void; onClose: () => void }
   | { compact: true; onExpand?: undefined; onCollapse?: undefined; onClose?: undefined } // a side column (Diff mode): no header, tighter spacing; the host draws its own
   | { compact: true; onExpand: () => void; onCollapse: () => void; onClose: () => void } // the small canvas window: header with a big full-screen button
@@ -314,11 +316,21 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
   const pinned = useRef(true); // follow new content only while the user is at the bottom
   const attachRef = useRef<(files: File[]) => void>(() => undefined);
   const [dragging, setDragging] = useState(false);
+  // latestOnly: mount with the last turn only; scrolling up draws the rest, keeping the view where it was
+  const [all, setAll] = useState(!props.latestOnly);
+  const fromBottom = useRef<number | null>(null);
+  const showAll = () => { const el = scroller.current; if (all || !el) return; fromBottom.current = el.scrollHeight - el.scrollTop; setAll(true); };
+  const shownTurns = all ? turns : turns.slice(-1);
 
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [turns, chat.streaming, chat.permissions]);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && fromBottom.current !== null) el.scrollTop = el.scrollHeight - fromBottom.current;
+    fromBottom.current = null;
+  }, [all]);
 
   return (
     <div className="chat" data-compact={props.compact || undefined} data-dragging={dragging || undefined}
@@ -343,24 +355,28 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
       </header>}
 
       <div className="chat-body"><div className="chat-main">
-      <div className="chat-scroll" ref={scroller}
-        onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
+      <div className="chat-scroll" ref={scroller} onWheel={(e) => e.deltaY < 0 && showAll()}
+        onScroll={(e) => { const el = e.currentTarget; const wasPinned = pinned.current; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (wasPinned && !pinned.current) showAll(); }}>
         <div className="chat-col">
-          {turns.map((t, i) => {
+          {shownTurns.length < turns.length && <button className="btn-ghost chat-earlier" onClick={showAll}>Show {turns.length - shownTurns.length} earlier turns</button>}
+          {shownTurns.map((t) => {
             const diff = chat.diffs.find((d) => d.turn === t.turn);
             return (
               <section key={t.turn} className="turn" aria-label={`Turn ${t.turn}`}>
                 <Items items={t.items} folders={props.folders} />
-                {i === turns.length - 1 && chat.streaming && <Prose text={chat.streaming} live />}
+                {t === turns.at(-1) && chat.streaming && <Prose text={chat.streaming} live />}
                 {diff && diff.files.length > 0 && <TurnDiffRow diff={diff} />}
               </section>
             );
           })}
           {conv.state === "running" && !chat.streaming && <p className="working" aria-live="polite"><StateBadge state="running" />Working…</p>}
           {chat.permissions.map((p) => (
-            <PermissionCard key={p.id} request={p} folders={props.folders} onAnswer={async (allow, message) => {
+            <PermissionCard key={p.id} request={p} folders={props.folders} onAnswer={async (allow, message, mode) => {
+              const setMode = (permissionMode: PermissionMode) => api("PATCH /api/conversations/:id", { params: { id: conv.id }, body: { permissionMode } }).catch(() => undefined);
+              // switch before allowing, so the agent's next call already sees the new mode
+              if (mode) await setMode(mode);
               // approving a plan leaves plan mode, so the stored mode must follow or a resume would plan again
-              if ((await chat.answer(p.id, allow, message)) && allow && p.toolName === "ExitPlanMode") await api("PATCH /api/conversations/:id", { params: { id: conv.id }, body: { permissionMode: "acceptEdits" } }).catch(() => undefined);
+              if ((await chat.answer(p.id, allow, message)) && allow && p.toolName === "ExitPlanMode") await setMode("acceptEdits");
             }} />
           ))}
           {chat.error && <p className="form-error" role="alert">{chat.error}</p>}
@@ -375,7 +391,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[] } & (
         {!props.compact && <p className="chat-hint"><GitFork size={14} aria-hidden /><span>The send button's menu has <b>Fork and send</b>: branch from here into a new card.</span></p>}
       </footer>
       </div>
-      {!props.compact && <ChangedFiles convId={conv.id} folders={props.folders} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}
+      {!props.compact && <ChangedFiles convId={conv.id} folders={props.folders} diffs={chat.diffs} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}
       </div>
     </div>
   );

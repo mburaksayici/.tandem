@@ -89,7 +89,7 @@ export default function AppsPage() {
         {error && <p className="form-error" role="alert">{error}</p>}
         {apps?.length === 0 && !flagging && (
           <EmptyState icon={AppWindow} title="No internal apps yet"
-            text="Open a conversation that built or ran an app and press “Save as app” in its header. When a conversation starts a dev server, AIDE offers to save it for you."
+            text="Open a conversation that built or ran an app and press “Save as app” in its header. When a conversation starts a dev server, tandem offers to save it for you."
             action="Add an app by hand" onAction={newApp} />
         )}
         <div className="app-grid">

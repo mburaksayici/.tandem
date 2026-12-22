@@ -7,7 +7,7 @@ import { run } from "../forges/credentials";
 const URL_ = "wss://api.anthropic.com/api/ws/speech_to_text/voice_stream";
 const CHUNK = 32_000; // bytes of PCM per frame (1 s)
 
-/** The Claude Code OAuth token, unless it has expired (the CLI refreshes it, AIDE does not). */
+/** The Claude Code OAuth token, unless it has expired (the CLI refreshes it, tandem does not). */
 export async function claudeToken(): Promise<string | null> {
   let raw: string | null = null;
   const { code, out } = await run(["security", "find-generic-password", "-s", "Claude Code-credentials", "-w"]).catch(() => ({ code: 1, out: "" }));
@@ -44,7 +44,7 @@ export async function claudeStream(language: string, onText: (text: string) => v
   const token = await claudeToken();
   if (!token) throw new Error("no Claude Code login (or it has expired: run claude once)");
   const q = new URLSearchParams({ encoding: "linear16", sample_rate: "16000", channels: "1", endpointing_ms: "300", utterance_end_ms: "1000", language, use_conversation_engine: "true" });
-  const ws = new WebSocket(`${URL_}?${q}`, { headers: { Authorization: `Bearer ${token}`, "User-Agent": "AIDE", "x-app": "cli" } } as unknown as string[]);
+  const ws = new WebSocket(`${URL_}?${q}`, { headers: { Authorization: `Bearer ${token}`, "User-Agent": "tandem", "x-app": "cli" } } as unknown as string[]);
   const frames: string[] = [];
   const queue: Uint8Array<ArrayBuffer>[] = [];
   let finishing = false, ended = false, idle: ReturnType<typeof setTimeout> | undefined;

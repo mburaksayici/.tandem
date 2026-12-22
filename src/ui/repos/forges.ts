@@ -25,14 +25,14 @@ export const FORGES: ForgeInfo[] = [
     kind: "github", label: "GitHub", blurb: "Pull requests, Actions checks, deployments. github.com and GitHub Enterprise Server.",
     defaultHost: "github.com", selfHosted: true, hostLabel: "Host", extra: null,
     secretLabel: "Personal access token", secretPlaceholder: "ghp_… or github_pat_…", scopes: "repo, read:org, workflow",
-    tokenUrl: (host) => `https://${host}/settings/tokens/new?description=AIDE&scopes=repo,read:org,workflow`,
+    tokenUrl: (host) => `https://${host}/settings/tokens/new?description=tandem&scopes=repo,read:org,workflow`,
     change: "Pull request", prefix: "#", checkout: (n) => `gh pr checkout ${n}`,
   },
   {
     kind: "gitlab", label: "GitLab", blurb: "Merge requests, pipelines, environments. gitlab.com or your own instance.",
     defaultHost: "gitlab.com", selfHosted: true, hostLabel: "Host", extra: null,
     secretLabel: "Personal access token", secretPlaceholder: "glpat-…", scopes: "api",
-    tokenUrl: (host) => `https://${host}/-/user_settings/personal_access_tokens?name=AIDE&scopes=api`,
+    tokenUrl: (host) => `https://${host}/-/user_settings/personal_access_tokens?name=tandem&scopes=api`,
     change: "Merge request", prefix: "!", checkout: (n) => `glab mr checkout ${n}`,
   },
   {

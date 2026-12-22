@@ -1,4 +1,4 @@
-.focus { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.focus { position: relative; height: 100%; display: flex; flex-direction: column; min-height: 0; }
 
 .focus-bar { gap: var(--s2); }
 .focus-scope { height: var(--h-md); padding: 0 var(--s2); border: 0; border-radius: var(--r1); background: var(--surface-2); color: var(--text); font-size: var(--t-sm); }
@@ -14,26 +14,31 @@
 .focus-cells button[data-on] { background: var(--accent, var(--text-dim)); border-color: transparent; }
 .focus-grid-size { margin: var(--s2) 0 0; font-size: var(--t-sm); color: var(--text-dim); }
 .focus-page { font-size: var(--t-sm); color: var(--text-faint); white-space: nowrap; }
-.focus-prefix { font: 600 var(--t-sm) var(--mono); color: var(--warn); }
 
 /* panes touch: one hairline between them, no gaps */
 .focus-panes { flex: 1; min-height: 0; display: grid; gap: 1px; background: var(--border); }
 .fp { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+/* the pane you are in, by arrows or by typing: an accent frame that flashes in then settles */
 .fp:focus { outline: none; }
-.focus[data-tmux] .fp:focus-within { box-shadow: inset 0 0 0 2px var(--accent, var(--text-dim)); }
-.fp-num { flex: none; min-width: 20px; padding: 1px 5px; border: 0; border-radius: var(--r1); background: var(--surface-2); font: 600 var(--t-meta) var(--mono); text-align: center; color: var(--text-dim); }
+.fp:focus-within::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 2px solid var(--accent); box-shadow: inset 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent); animation: fp-in 260ms ease-out; }
+@keyframes fp-in { from { opacity: 0; box-shadow: inset 0 0 28px color-mix(in srgb, var(--accent) 55%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .fp:focus-within::before { animation: none; } }
 .fp > .chat { flex: 1; min-height: 0; height: auto; }
-.fp-head { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s1) 0 var(--s3); border-bottom: 1px solid var(--border); background: var(--bg-app); }
-.fp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-ui); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-head { display: flex; align-items: center; gap: var(--s2); min-height: 30px; padding: 0 var(--s1) 0 var(--s3); border-bottom: 1px solid var(--border); background: var(--bg-app); }
+.fp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fp-head .state { flex: none; }
+.fp-head .icon-btn { width: 24px; height: 24px; }
 .fp-panel { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--text-faint); }
 
 /* something happened here: the edges pulse until the pane is clicked */
-.fp[data-alert]::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 2px solid var(--glow); animation: fp-glow 1.4s ease-in-out infinite; }
+/* the shadow is fixed and only opacity animates, so the pulse runs on the compositor with no repaint */
+.fp[data-alert]::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 2px solid var(--glow); box-shadow: inset 0 0 18px color-mix(in srgb, var(--glow) 40%, transparent); animation: fp-glow 1.4s ease-in-out infinite; }
 .fp[data-alert="needs-you"] { --glow: var(--warn); }
 .fp[data-alert="done"] { --glow: var(--ok); }
-@keyframes fp-glow {
-  0%, 100% { opacity: 1; box-shadow: inset 0 0 18px color-mix(in srgb, var(--glow) 40%, transparent); }
-  50% { opacity: 0.35; box-shadow: inset 0 0 0 transparent; }
-}
+@keyframes fp-glow { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .fp[data-alert]::after { animation: none; } }
+.focus-keys { width: 360px; font-size: var(--t-sm); }
+.focus-keys p { margin: 0; }
+.focus-keys ul { margin: var(--s3) 0; padding: 0; list-style: none; display: grid; gap: var(--s2); }
+.focus-keys li { display: grid; grid-template-columns: 96px 1fr; gap: var(--s2); color: var(--text-dim); }
+.focus-keys-actions { display: flex; justify-content: flex-end; gap: var(--s2); }

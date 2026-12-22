@@ -15,7 +15,7 @@ export function parseGrid(s: string | null): Grid {
 }
 
 /**
- * tmux-style travel in a row-major grid `cols` wide with `count` panes. Left or right past the row's edge turns
+ * Arrow travel in a row-major grid `cols` wide with `count` panes. Left or right past the row's edge turns
  * the page (`turn` -1 or 1) and lands on the same row's far side; up and down stop at edges.
  */
 export function move(i: number, key: string, cols: number, count: number): { i: number; turn: -1 | 0 | 1 } {
@@ -30,13 +30,13 @@ const inScope = (c: Conversation, scope: Scope) =>
   scope === "all" || (scope.startsWith("panel:") ? c.panelId === scope.slice(6) : c.featureId === scope.slice(8));
 
 /**
- * The panes to show: page `page` (0 is the newest) of `max` at a time, most recent first in scope that the user has not hidden, laid out oldest-first
- * so a pane keeps its place while others come and go. `rank` is when each was last active (an alert bumps it).
+ * The panes to show: page `page` (0 is the newest) of `max` at a time, in scope and not hidden, latest first.
+ * `rank` is the activity time each pane is ordered by, frozen so panes stay put while you work; unranked ones use `updatedAt`.
  */
 export function pickPanes(convs: Conversation[], o: { scope: Scope; rank: Record<string, number>; hidden: Set<string>; max: number; page?: number }) {
   const at = (c: Conversation) => o.rank[c.id] ?? c.updatedAt;
   const all = convs.filter((c) => inScope(c, o.scope) && !o.hidden.has(c.id)).sort((a, b) => at(b) - at(a));
   const pages = Math.max(1, Math.ceil(all.length / o.max));
   const page = Math.min(o.page ?? 0, pages - 1);
-  return { panes: all.slice(page * o.max, (page + 1) * o.max).sort((a, b) => a.createdAt - b.createdAt), page, pages };
+  return { panes: all.slice(page * o.max, (page + 1) * o.max), page, pages };
 }

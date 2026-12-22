@@ -1,6 +1,6 @@
-/* AIDE design tokens (DESIGN.md §3). Components use only these (ui-craft skill). Dark by default.
+/* tandem design tokens (AIDEMarketing/design/DESIGN.md §3). Components use only these (ui-craft skill). Dark by default.
    A style (Settings → Appearance) is a token set: html[data-style] picks it, html[data-theme] its light half.
-   AIDE is the house style; Classic matches VS Code's own Dark/Light Modern. */
+   tandem is the house style; Classic is Modern. The rest are classic editor themes; Monokai, Abyss and Quiet light have one half (settings/store.ts ONE_HALF). */
 :root, [data-style="classic"] {
   --bg-app: #181818;    /* title bar, sidebar */
   --bg: #1f1f1f;        /* content */
@@ -35,7 +35,7 @@
   --r2: 8px;  /* cards, row groups, composer */
   --r3: 12px; /* popovers, overlays */
 
-  /* type: seven sizes, nothing else (DESIGN.md §3.2) */
+  /* type: seven sizes, nothing else (AIDEMarketing/design/DESIGN.md §3.2) */
   --t-meta: 13px;  /* timestamps, counts, kbd, badges */
   --t-sm: 14px;    /* secondary controls, chips, code */
   --t-ui: 15px;    /* rows, buttons, inputs, sidebar */
@@ -95,7 +95,7 @@
   color-scheme: light;
 }
 
-/* AIDE (house style, id kept as "graphite" for saved settings): cool neutral, Iris accent, accent primary */
+/* tandem (house style, id kept as "graphite" for saved settings): cool neutral, Iris accent, accent primary */
 [data-style="graphite"] {
   --bg-app: #0e0f12; --bg: #131418; --surface: #191a1f; --surface-2: #1f2127; --surface-3: #272a31;
   --border: #24262c; --border-strong: #32353d;
@@ -111,6 +111,70 @@
   --accent: #555ce0; --accent-fg: #fff;
   --primary: #555ce0; --primary-fg: #fff;
   --ok: #1f8a5b; --warn: #a86400; --err: #cf3b37;
+}
+
+[data-style="solarized"] {
+  --bg-app: #00212b; --bg: #002b36; --surface: #04313c; --surface-2: #073642; --surface-3: #0d4352;
+  --border: #073642; --border-strong: #0f4a58;
+  --text: #93a1a1; --text-dim: #839496; --text-faint: #82979b;
+  --accent: #268bd2; --accent-fg: #002b36;
+  --primary: #268bd2; --primary-fg: #002b36;
+  --ok: #859900; --warn: #b58900; --err: #dc322f;
+}
+[data-style="solarized"][data-theme="light"] {
+  --bg-app: #eee8d5; --bg: #fdf6e3; --surface: #fdf6e3; --surface-2: #f5eedb; --surface-3: #eee8d5;
+  --border: #e4ddc8; --border-strong: #d3cbb3;
+  --text: #586e75; --text-dim: #5f747b; --text-faint: #65777c;
+  --accent: #2075b3; --accent-fg: #fdf6e3;
+  --primary: #2075b3; --primary-fg: #fdf6e3;
+  --ok: #6c7c00; --warn: #8a6800; --err: #c9302c;
+}
+
+/* high contrast: borders carry the structure, not surfaces */
+[data-style="contrast"] {
+  --bg-app: #000000; --bg: #000000; --surface: #000000; --surface-2: #111111; --surface-3: #1e1e1e;
+  --border: #6fc3df; --border-strong: #6fc3df;
+  --text: #ffffff; --text-dim: #e6e6e6; --text-faint: #cccccc;
+  --accent: #f38518; --accent-fg: #000000;
+  --primary: #f38518; --primary-fg: #000000;
+  --ok: #89d185; --warn: #ffd700; --err: #f48771;
+}
+[data-style="contrast"][data-theme="light"] {
+  --bg-app: #ffffff; --bg: #ffffff; --surface: #ffffff; --surface-2: #f2f2f2; --surface-3: #e6e6e6;
+  --border: #0f4a85; --border-strong: #0f4a85;
+  --text: #000000; --text-dim: #1f1f1f; --text-faint: #333333;
+  --accent: #0f4a85; --accent-fg: #ffffff;
+  --primary: #0f4a85; --primary-fg: #ffffff;
+  --ok: #136c1f; --warn: #6e4b00; --err: #b5200d;
+}
+
+/* one half only: these win over [data-theme] by coming last */
+[data-style="monokai"] {
+  --bg-app: #1e1f1c; --bg: #272822; --surface: #2d2e27; --surface-2: #3e3d32; --surface-3: #49483e;
+  --border: #3b3c35; --border-strong: #49483e;
+  --text: #f8f8f2; --text-dim: #a59f85; --text-faint: #96917c;
+  --accent: #66d9ef; --accent-fg: #272822;
+  --primary: #a6e22e; --primary-fg: #272822;
+  --ok: #a6e22e; --warn: #e6db74; --err: #f92672;
+  color-scheme: dark;
+}
+[data-style="abyss"] {
+  --bg-app: #060621; --bg: #000c18; --surface: #051336; --surface-2: #082050; --surface-3: #0c2a63;
+  --border: #10234a; --border-strong: #2b3c5d;
+  --text: #bbccee; --text-dim: #7b93cc; --text-faint: #6a84bf;
+  --accent: #ddbb88; --accent-fg: #000c18;
+  --primary: #ddbb88; --primary-fg: #000c18;
+  --ok: #4cbf72; --warn: #ffb454; --err: #ff5c6c;
+  color-scheme: dark;
+}
+[data-style="quiet"] {
+  --bg-app: #f2f2f2; --bg: #f5f5f5; --surface: #fbfbfb; --surface-2: #ececec; --surface-3: #e0e0e6;
+  --border: #e0e0e0; --border-strong: #c9c9c9;
+  --text: #333333; --text-dim: #5e5e5e; --text-faint: #6b6b6b;
+  --accent: #7a4fc2; --accent-fg: #ffffff;
+  --primary: #705697; --primary-fg: #ffffff;
+  --ok: #3f7f1f; --warn: #8a6300; --err: #c4311b;
+  color-scheme: light;
 }
 
 html, body, #root {

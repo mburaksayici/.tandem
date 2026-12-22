@@ -17,7 +17,7 @@ export interface AgentSdk {
   query(args: Parameters<typeof query>[0]): AgentQuery;
   /** Does Claude Code still have this session's transcript (so `resume` can work)? */
   sessionExists(sessionId: string): boolean;
-  /** The n-th image of a user message, read from the agent's own transcript by the uuid AIDE sent it with. Null if gone. */
+  /** The n-th image of a user message, read from the agent's own transcript by the uuid tandem sent it with. Null if gone. */
   userImage(uuid: string, n: number, sessionId?: string | null): Promise<{ mediaType: string; bytes: Uint8Array<ArrayBuffer> } | null>;
 }
 
@@ -26,12 +26,12 @@ const projectsDir = join(homedir(), ".claude", "projects");
 
 /** The packaged sidecar can't reach the SDK's bundled CLI, so it runs the user's own `claude`. Dev uses the bundled one. */
 export function claudeExecutable(): string | undefined {
-  if (process.env.AIDE_CLAUDE_PATH) return process.env.AIDE_CLAUDE_PATH;
-  if (!process.env.AIDE_PACKAGED) return undefined;
+  if (process.env.TANDEM_CLAUDE_PATH) return process.env.TANDEM_CLAUDE_PATH;
+  if (!process.env.TANDEM_PACKAGED) return undefined;
   return Bun.which("claude") ?? join(homedir(), ".local/bin/claude");
 }
 
-/** Claude in Chrome follows the user's own Claude Code setting (`/chrome` > enabled by default); AIDE only passes `--chrome` on. */
+/** Claude in Chrome follows the user's own Claude Code setting (`/chrome` > enabled by default); tandem only passes `--chrome` on. */
 export function chromeArgs(): Record<string, null> {
   try {
     const cfg = JSON.parse(readFileSync(join(homedir(), ".claude.json"), "utf8")) as { claudeInChromeDefaultEnabled?: boolean };
@@ -68,11 +68,18 @@ export const realSdk: AgentSdk = {
   },
 };
 
-/** Env without a parent Claude Code session's vars, which leak in when AIDE is started from a Claude Code terminal. */
+/** Env without a parent Claude Code session's vars, which leak in when tandem is started from a Claude Code terminal. */
 export function cleanEnv(): Record<string, string | undefined> {
   return Object.fromEntries(
     Object.entries(process.env).filter(
       ([k]) => k === "CLAUDE_CODE_OAUTH_TOKEN" || !/^(CLAUDE_CODE_|CLAUDECODE$|CLAUDE_PID$|CLAUDE_EFFORT$|CLAUDE_AGENT_SDK_VERSION$)/.test(k),
     ),
   );
+}
+
+/** cleanEnv plus a bound provider's vars; a provider replaces the Claude login, so its OAuth token goes. */
+export function withProvider(provider: { env: Record<string, string> } | null): Record<string, string | undefined> {
+  if (!provider) return cleanEnv();
+  const { CLAUDE_CODE_OAUTH_TOKEN: _, ...env } = cleanEnv();
+  return { ...env, ...provider.env };
 }

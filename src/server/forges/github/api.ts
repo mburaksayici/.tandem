@@ -12,7 +12,7 @@ export function createApi(readToken: () => Promise<string | null>, fetchFn: type
     const url = path === "/graphql" && host !== "github.com" ? `https://${host}/api/graphql` : `${base}${path}`;
     const res = await fetchFn(url, {
       method,
-      headers: { Authorization: `Bearer ${token}`, "User-Agent": "aide", Accept: "application/vnd.github+json", ...(body !== undefined && { "Content-Type": "application/json" }) },
+      headers: { Authorization: `Bearer ${token}`, "User-Agent": "tandem", Accept: "application/vnd.github+json", ...(body !== undefined && { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const json = (await res.json().catch(() => null)) as { message?: string } | null;

@@ -3,8 +3,8 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>AIDE listens while you dictate a message.</string>
+  <string>tandem listens while you dictate a message.</string>
   <key>NSSpeechRecognitionUsageDescription</key>
-  <string>AIDE turns your dictation into text.</string>
+  <string>tandem turns your dictation into text.</string>
 </dict>
 </plist>

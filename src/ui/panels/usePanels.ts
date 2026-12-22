@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { Folder, Panel } from "@shared/types";
 import { api, subscribe } from "../lib/api";
 
-const ACTIVE_KEY = "aide.panel";
+const ACTIVE_KEY = "tandem.panel";
 export const MAX_PANELS = 4; // mirrors the server's limit
 
 /** All panels, the active one (kept in localStorage) and the active panel's folders. Lives in App. */

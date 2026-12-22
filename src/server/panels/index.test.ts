@@ -54,8 +54,8 @@ test("a panel with conversations in history is not removed", async () => {
 
 test("adding folders detects git and the GitHub repo, and ignores duplicates", async () => {
   const [p] = await call("GET /api/panels");
-  const repo = mkdtempSync(join(tmpdir(), "aide-repo-"));
-  const plain = mkdtempSync(join(tmpdir(), "aide-plain-"));
+  const repo = mkdtempSync(join(tmpdir(), "tandem-repo-"));
+  const plain = mkdtempSync(join(tmpdir(), "tandem-plain-"));
   Bun.spawnSync(["git", "init", "-q", repo]);
   Bun.spawnSync(["git", "-C", repo, "remote", "add", "origin", "git@github.com:acme/billing.git"]);
   await call("POST /api/panels/:id/folders", { id: p!.id }, { paths: [repo, plain] });
@@ -66,7 +66,7 @@ test("adding folders detects git and the GitHub repo, and ignores duplicates", a
 
 test("a missing path or a file is 400 and nothing is added", async () => {
   const [p] = await call("GET /api/panels");
-  const dir = mkdtempSync(join(tmpdir(), "aide-"));
+  const dir = mkdtempSync(join(tmpdir(), "tandem-"));
   writeFileSync(join(dir, "f.txt"), "x");
   expect(await status(call("POST /api/panels/:id/folders", { id: p!.id }, { paths: [dir, join(dir, "f.txt")] }))).toBe(400);
   expect(await status(call("POST /api/panels/:id/folders", { id: p!.id }, { paths: ["/no/such/dir"] }))).toBe(400);
@@ -75,7 +75,7 @@ test("a missing path or a file is 400 and nothing is added", async () => {
 
 test("removing a folder used by an open conversation is refused; otherwise it emits the new list", async () => {
   const [p] = await call("GET /api/panels");
-  const [f] = await call("POST /api/panels/:id/folders", { id: p!.id }, { paths: [mkdtempSync(join(tmpdir(), "aide-"))] });
+  const [f] = await call("POST /api/panels/:id/folders", { id: p!.id }, { paths: [mkdtempSync(join(tmpdir(), "tandem-"))] });
   db.query(`INSERT INTO conversations (id, panel_id, created_at, updated_at) VALUES ('c', ?, 0, 0)`).run(p!.id);
   db.query(`INSERT INTO conversation_folders VALUES ('c', ?, 0)`).run(f!.id);
   expect(await status(call("DELETE /api/folders/:id", { id: f!.id }))).toBe(400);

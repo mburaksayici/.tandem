@@ -39,5 +39,5 @@ test("a command that exits on its own is marked stopped with its output", async 
   runner.start("b", "echo oops; exit 3", import.meta.dir, null);
   await done;
   expect(runner.isRunning("b")).toBe(false);
-  expect(runner.logs("b")).toEqual(["$ echo oops; exit 3", "oops", "[aide] exited with 3"]);
+  expect(runner.logs("b")).toEqual(["$ echo oops; exit 3", "oops", "[tandem] exited with 3"]);
 });

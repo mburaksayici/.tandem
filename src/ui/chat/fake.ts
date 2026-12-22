@@ -148,7 +148,7 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     void reply(convs.get(p.convId)!, body.allow ? "Plan: 14 to add, 2 to change, 0 to destroy. The NAT gateways are the only billable additions." : "Understood, I won't run it. Tell me how you'd like to proceed.");
     return json({ ok: true });
   }
-  // the other pages, so their density can be designed and reviewed (DESIGN.md P0)
+  // the other pages, so their density can be designed and reviewed (AIDEMarketing/design/DESIGN.md P0)
   if (seeded && url.pathname === "/api/history/search") {
     const q = String(body?.q ?? "").toLowerCase();
     const all = [...convs.values(), ...pastConvs()].filter((c) => !q || `${c.title} ${c.summary}`.toLowerCase().includes(q));

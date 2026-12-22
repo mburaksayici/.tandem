@@ -6,7 +6,7 @@ import { parseGitLog, readCommits } from "./gitlog";
 
 /** A real repo with one commit per [subject, unix seconds]. */
 export function repoWith(commits: [string, number][]): string {
-  const dir = mkdtempSync(join(tmpdir(), "aide-tl-"));
+  const dir = mkdtempSync(join(tmpdir(), "tandem-tl-"));
   const git = (args: string[], env: Record<string, string> = {}) => {
     const r = Bun.spawnSync(["git", "-C", dir, ...args], { env: { ...process.env, ...env } });
     if (r.exitCode !== 0) throw new Error(r.stderr.toString());
@@ -37,5 +37,5 @@ test("readCommits returns only commits inside the window, newest first", async (
 });
 
 test("readCommits throws on a folder that is not a git repo", async () => {
-  await expect(readCommits(mkdtempSync(join(tmpdir(), "aide-tl-")), "f1", 0, Date.now())).rejects.toThrow("git log");
+  await expect(readCommits(mkdtempSync(join(tmpdir(), "tandem-tl-")), "f1", 0, Date.now())).rejects.toThrow("git log");
 });

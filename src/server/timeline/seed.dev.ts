@@ -1,14 +1,14 @@
 // Dev only: after history/seed.dev.ts, turn the seeded git folders into real repos with commits during each
-// conversation, and log the closed conversations on the timeline. AIDE_DATA_DIR=/tmp/aide-seed bun src/server/timeline/seed.dev.ts
+// conversation, and log the closed conversations on the timeline. TANDEM_DATA_DIR=/tmp/tandem-seed bun src/server/timeline/seed.dev.ts
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { getConversation, listMessages } from "../agent/store";
 import { openDb } from "../store/db";
 import { createTimelineEntry } from "./entries";
 
-const dir = process.env.AIDE_DATA_DIR;
-if (!dir || resolve(dir) === join(homedir(), ".aide")) throw new Error("set AIDE_DATA_DIR to a temp dir (never ~/.aide)");
-const db = openDb(join(dir, "aide.db"));
+const dir = process.env.TANDEM_DATA_DIR;
+if (!dir || resolve(dir) === join(homedir(), ".tandem")) throw new Error("set TANDEM_DATA_DIR to a temp dir (never ~/.tandem)");
+const db = openDb(join(dir, "tandem.db"));
 const ctx = { db, dataDir: dir, emit: () => {} };
 
 const git = (path: string, args: string[], sec?: number) => {

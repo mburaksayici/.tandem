@@ -3,7 +3,11 @@ import type { AgentKind, Effort, PermissionMode } from "@shared/types";
 export const AGENTS: { id: AgentKind; label: string; models: { id: string | null; label: string }[] }[] = [
   {
     id: "claude", label: "Claude Code",
-    models: [{ id: null, label: "Default" }, { id: "opus", label: "Opus" }, { id: "sonnet", label: "Sonnet" }, { id: "haiku", label: "Haiku" }],
+    models: [
+      { id: "claude-opus-5-6", label: "Opus 5.6" }, { id: "claude-opus-5-5", label: "Opus 5.5" },
+      { id: "claude-sonnet-5-6", label: "Sonnet 5.6" }, { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
+      { id: "claude-haiku-5-5", label: "Haiku 5.5" }, { id: null, label: "Claude Code default" },
+    ],
   },
   // shortcut: ACP agents choose their own model; list theirs (session/set_model) when picking one matters
   { id: "codex", label: "Codex", models: [{ id: null, label: "Default" }] },

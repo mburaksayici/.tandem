@@ -11,7 +11,7 @@ const tmps: string[] = [];
 afterEach(() => { for (const d of tmps.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function setup() {
-  const root = mkdtempSync(join(tmpdir(), "aide-snap-"));
+  const root = mkdtempSync(join(tmpdir(), "tandem-snap-"));
   tmps.push(root);
   const dir = join(root, "work");
   mkdirSync(dir);
@@ -142,4 +142,24 @@ test("compareToRepo: null without a repo or a main branch", async () => {
   write("a.txt", "x");
   expect(await compareToRepo(ctx, folder, "head")).toBeNull();
   expect(await compareToRepo(ctx, folder, "main")).toBeNull();
+});
+
+test("diff file: before from the snapshot, after from disk; only files the diff lists", async () => {
+  const { ctx, folder, write, dir } = setup();
+  ctx.db.run("INSERT INTO panels (id, name, \"order\", created_at) VALUES ('p', 'P', 0, 0)");
+  ctx.db.run("INSERT INTO conversations (id, panel_id, created_at, updated_at) VALUES ('c', 'p', 0, 0)");
+  ctx.db.run(`INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES ('f1', 'p', '${dir}', 'w', 0, NULL)`);
+  write("a.ts", "1\n");
+  write("gone.ts", "x\n");
+  const before = { f1: await takeSnapshot(ctx, folder) };
+  write("a.ts", "2\n");
+  unlinkSync(join(dir, "gone.ts"));
+  await recordTurnDiff(ctx, "c", 1, [folder], before);
+  write("a.ts", "3\n"); // edited after the turn: the right side is the file as it is now
+
+  const file = snapshots(ctx).find((r) => r.key === "GET /api/conversations/:id/diffs/:turn/file")!.handler;
+  const get = (path: string) => file({ params: { id: "c", turn: "1" }, body: undefined as never, url: new URL(`http://x?folderId=f1&path=${path}`) });
+  expect(await get("a.ts")).toEqual({ before: "1\n", after: "3\n" });
+  expect(await get("gone.ts")).toEqual({ before: "x\n", after: "" });
+  await expect(get("../etc/passwd")).rejects.toThrow("did not change");
 });

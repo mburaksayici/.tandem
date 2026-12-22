@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "AIDE",
-  "mainBinaryName": "aide",
+  "productName": "tandem",
+  "mainBinaryName": "tandem",
   "version": "../package.json",
-  "identifier": "dev.aide.app",
+  "identifier": "dev.tandem.app",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:5173",

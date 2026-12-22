@@ -10,7 +10,7 @@ import { checkSummary, since } from "./model";
 
 const Markdown = ({ text }: { text: string }) => (
   <div className="prose gh-body">
-    <Streamdown mode="static" controls={false} components={{ a: ({ href, children }) => <ExternalLink href={href}>{children}</ExternalLink> }}>{text}</Streamdown>
+    <Streamdown mode="static" controls={false} tableMaxHeight={0} components={{ a: ({ href, children }) => <ExternalLink href={href}>{children}</ExternalLink> }}>{text}</Streamdown>
   </div>
 );
 

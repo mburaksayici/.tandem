@@ -3,9 +3,13 @@ import { useEffect, useState } from "react";
 import "./panels.css";
 import { MAX_PANELS, type PanelsState } from "./usePanels";
 
-/** Panel tabs in the top bar. Cmd+1..4 switch, double-click renames, right-click or × removes (with an inline confirm). */
-export function PanelTabs({ state }: { state: PanelsState }) {
+/**
+ * Panel tabs in the top bar. Cmd+1..4 switch, double-click renames, right-click or × removes (with an inline confirm).
+ * In Focus (`focus` set) a tab also scopes the panes to its panel, and an "All" tab shows every panel's.
+ */
+export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all: boolean; pick: (panelId: string | null) => void } }) {
   const { panels, active } = state;
+  const select = (id: string) => { state.select(id); focus?.pick(id); };
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ id: string; left: number; confirm: boolean; error?: string } | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
@@ -16,11 +20,11 @@ export function PanelTabs({ state }: { state: PanelsState }) {
       const target = panels[Number(e.code.slice(5)) - 1];
       if (!target) return;
       e.preventDefault();
-      state.select(target.id);
+      select(target.id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [panels, state.select]);
+  }, [panels, state.select, focus]);
 
   useEffect(() => {
     if (!menu) return;
@@ -48,11 +52,17 @@ export function PanelTabs({ state }: { state: PanelsState }) {
 
   return (
     <div className="tabs" role="tablist" aria-label="Panels">
+      {focus && panels.length > 1 && (
+        <div className="tab" role="tab" aria-selected={focus.all} tabIndex={0} title="Every panel's conversations"
+          onClick={() => focus.pick(null)} onKeyDown={(e) => e.key === "Enter" && focus.pick(null)}>
+          <span className="tab-name">All</span>
+        </div>
+      )}
       {panels.map((p, i) => (
-        <div key={p.id} className="tab" role="tab" aria-selected={p.id === active?.id} tabIndex={0}
+        <div key={p.id} className="tab" role="tab" aria-selected={!focus?.all && p.id === active?.id} tabIndex={0}
           aria-keyshortcuts={`Meta+${i + 1}`} title={`${p.name}  ⌘${i + 1}`}
-          onClick={() => state.select(p.id)}
-          onKeyDown={(e) => e.key === "Enter" && e.currentTarget === e.target && state.select(p.id)}
+          onClick={() => select(p.id)}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget === e.target && select(p.id)}
           onDoubleClick={() => setRenaming(p.id)}
           onContextMenu={(e) => { e.preventDefault(); openMenu(p.id, e.currentTarget, false); }}>
           {renaming === p.id ? (

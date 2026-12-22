@@ -205,6 +205,22 @@ apply all . commit all to main. and redeploy
 including the previous works
 ```
 
+### 16
+```
+clicking on a group should create convo on that group. 
+
+and after grouping you should group windows in the order of latest convo in them, and groups should be ordeered in the order of latest convo in them, with automatically fitting good and left top latest. 
+
+also i want speech at bottom, bring it back. i want to talk to it .
+
+also on left hand side, above code , iwant latest 5 convos, with again status dots, and one should choose option to show latest n convo i nhere. develop and deploy
+```
+
+### 17
+```
+just like codeg, or in any, have import from claude mode and also support for all model providersp lease
+```
+
 ---
 
 ## B. Product mottos (extended)
@@ -226,7 +242,6 @@ including the previous works
 ## C. How I build it (mottos for the builder, human or agent)
 
 - **The best code is the code never written.** Reuse first: the platform, then installed libraries, then a few lines of our own.
-- **Inspired by codeg, Infinitary, obeya and VS Code, never a copy of them.** Learn their patterns; write our own UI.
 - **Pure core, edges do the I/O.** Logic is testable without a server, a window or a network.
 - **Validate at every trust boundary**: HTTP and WebSocket input, agent output, GitHub responses, the file system.
 - **Fail loudly.** Never swallow an error. Never lose user data. The user's folders are read-only to us; only the agent edits them.
