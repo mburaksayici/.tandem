@@ -49,7 +49,7 @@ irm https://raw.githubusercontent.com/mburaksayici/.tandem/main/install.ps1 | ie
 | Windows 10/11 | `tandem_<version>_x64-setup.exe` |
 | Ubuntu, Debian | `tandem_<version>_amd64.deb` (`_arm64.deb` on ARM) |
 | Fedora, RHEL | `tandem-<version>-1.x86_64.rpm` (`.aarch64.rpm` on ARM) |
-| Any Linux | `tandem_<version>_amd64.AppImage` (`_aarch64.AppImage` on ARM) |
+| Any Linux (x64) | `tandem_<version>_amd64.AppImage` |
 
 tandem drives the agents you already have. Install at least one first, for example [Claude Code](https://docs.anthropic.com/en/docs/claude-code), and sign in to it.
 
