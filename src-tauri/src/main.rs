@@ -9,7 +9,8 @@ use std::sync::Mutex;
 use std::path::Path;
 use tauri::menu::{Menu, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
-use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_updater::UpdaterExt;
 
 struct Sidecar(Mutex<Option<Child>>);
 
@@ -62,6 +63,28 @@ fn stop_server(mut child: Child) {
     let _ = child.kill();
 }
 
+/// Offers a newer release (the updater reads `latest.json` from the latest GitHub release, signed with our key).
+/// Any failure means no update this launch. The server stops before installing: Windows cannot replace a running exe.
+async fn offer_update(app: AppHandle) {
+    let Ok(updater) = app.updater() else { return };
+    let Ok(Some(update)) = updater.check().await else { return };
+    let install = app.dialog()
+        .message(format!("tandem {} is out (you have {}). Install it and restart?", update.version, update.current_version))
+        .title("Update tandem")
+        .buttons(MessageDialogButtons::OkCancelCustom("Install and restart".into(), "Later".into()))
+        .blocking_show();
+    if !install { return; }
+    let Ok(bytes) = update.download(|_, _| {}, || {}).await else {
+        app.dialog().message("The update could not be downloaded. tandem will offer it again next launch.").kind(MessageDialogKind::Warning).show(|_| {});
+        return;
+    };
+    if let Some(child) = app.try_state::<Sidecar>().and_then(|s| s.0.lock().unwrap().take()) {
+        stop_server(child);
+    }
+    let _ = update.install(bytes); // on failure the restart below brings back the old version and its server
+    app.restart();
+}
+
 /// macOS menu without "Close Window": Cmd+W must reach the UI (it closes a conversation), not quit tandem.
 fn app_menu(h: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let sep = || PredefinedMenuItem::separator(h);
@@ -86,6 +109,7 @@ fn main() {
         .menu(app_menu)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let resources = app.path().resource_dir()?;
             let (boot, child) = match start_server(&resources) {
@@ -112,6 +136,9 @@ fn main() {
                 .hidden_title(true)
                 .traffic_light_position(tauri::LogicalPosition::new(16.0, 24.0));
             builder.build()?;
+            if !cfg!(debug_assertions) {
+                tauri::async_runtime::spawn(offer_update(app.handle().clone()));
+            }
             Ok(())
         })
         .build(tauri::generate_context!())

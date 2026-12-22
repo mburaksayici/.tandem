@@ -17,9 +17,27 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app"],
+    "targets": [
+      "app"
+    ],
     "category": "DeveloperTool",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "minimumSystemVersion": "11.0" }
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU2MEVERTY3NjEyMTVGNTkKUldSWlh5RmhaOTRPNW1FQkFwelc0bGVUUUFRSGhzRjRDUFYxWWRYWkJRWmRHeEtCNGxZbDB5SFkK",
+      "endpoints": [
+        "https://github.com/mburaksayici/.tandem/releases/latest/download/latest.json"
+      ]
+    }
   }
 }
