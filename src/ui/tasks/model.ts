@@ -1,5 +1,6 @@
 // Pure helpers for the Tasks page: filter, group, sort, due dates.
 import type { Task, TaskCategory, TrackerKind } from "@shared/types";
+import { trackerInfo } from "./trackers";
 
 export interface Filter { query: string; tracker: TrackerKind | "all"; account: string | "all"; category: TaskCategory | "open" }
 
@@ -36,5 +37,6 @@ export function dueLabel(due: number, now = Date.now()): { text: string; overdue
 /** The prompt that hands a task to the agent. */
 export const taskPrompt = (t: Task) => {
   const fields: [string, string | null][] = [["Status", t.status], ["Project", t.project], ["Priority", t.priority], ["Assignee", t.assignee], ["Due", t.due ? dueLabel(t.due).text : null]];
-  return `Work on this task from ${t.kind}:\n\n${t.key}: ${t.title}\n${fields.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n")}\n${t.url}`;
+  const meta = fields.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
+  return `This is task ${t.key} from ${trackerInfo(t.kind).label}: ${t.url}\n\n${t.title}\n${meta}${t.description ? `\n\nDescription:\n${t.description}` : ""}\n\nWork on this task.`;
 };

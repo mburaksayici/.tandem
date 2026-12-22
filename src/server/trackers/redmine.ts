@@ -1,15 +1,15 @@
 import type { Task } from "@shared/types";
 import { categoryOf } from "./categorize";
-import { baseUrl, dayMs, httpJson, name, timeMs } from "./http";
+import { baseUrl, body, dayMs, httpJson, name, timeMs } from "./http";
 import { MAX_TASKS, type Tracker } from "./types";
 
-type Raw = { id: number; subject?: string; status?: { id: number; name?: string }; priority?: { name?: string }; project?: { name?: string };
+type Raw = { id: number; subject?: string; description?: string | null; status?: { id: number; name?: string }; priority?: { name?: string }; project?: { name?: string };
   assigned_to?: { name?: string }; due_date?: string | null; updated_on?: string };
 
 export function mapIssue(host: string, i: Raw, closed: Set<number>): Task {
   const status = name(i.status);
   return {
-    id: `redmine:${host}:${i.id}`, kind: "redmine", host, key: `#${i.id}`, title: i.subject ?? "(untitled)",
+    id: `redmine:${host}:${i.id}`, kind: "redmine", host, key: `#${i.id}`, title: i.subject ?? "(untitled)", description: body(i.description),
     status: status ?? "Open", category: i.status && closed.has(i.status.id) ? "done" : categoryOf(status),
     project: name(i.project), assignee: name(i.assigned_to), priority: name(i.priority),
     due: dayMs(i.due_date), updatedAt: timeMs(i.updated_on), url: `${baseUrl(host)}/issues/${i.id}`,

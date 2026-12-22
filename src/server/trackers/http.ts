@@ -24,6 +24,24 @@ export function timeMs(t: unknown): number {
 /** Only http(s) links may reach the UI. */
 export const safeUrl = (u: unknown): string => (typeof u === "string" && /^https?:\/\//i.test(u) ? u : "");
 
+const MAX_BODY = 8000; // every task travels in each tracker update: a novel-length description is clipped
+
+/** Pure: a task body to trimmed text, clipped; null when empty. */
+export const body = (v: unknown): string | null => {
+  const t = typeof v === "string" ? v.trim() : "";
+  return !t ? null : t.length > MAX_BODY ? `${t.slice(0, MAX_BODY)}…` : t;
+};
+
+/** Pure: an Atlassian Document (Jira Cloud's rich text) to plain text, one line per block. */
+export function adfText(node: unknown): string {
+  const n = node as { type?: string; text?: string; content?: unknown[] } | null;
+  if (!n || typeof n !== "object") return "";
+  if (n.type === "text") return n.text ?? "";
+  if (n.type === "hardBreak") return "\n";
+  const inner = (n.content ?? []).map(adfText).join("");
+  return /^(paragraph|heading|listItem|codeBlock|blockquote|rule|tableRow)$/.test(n.type ?? "") ? `${n.type === "listItem" ? "- " : ""}${inner.trim()}\n` : inner;
+}
+
 /** Pure: the text of a nested object field, or null. */
 export const name = (o: unknown, field = "name"): string | null => {
   const v = (o as Record<string, unknown> | null | undefined)?.[field];

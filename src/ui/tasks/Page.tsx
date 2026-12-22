@@ -3,10 +3,9 @@ import { CircleAlert, ExternalLink as LinkIcon, ListTodo, Plus, RefreshCw, Searc
 import { useEffect, useState } from "react";
 import { ago } from "../canvas/time";
 import { api } from "../lib/api";
-import { usePanelsContext } from "../panels/usePanels";
+import { NEW, setDraft } from "../lib/drafts";
 import { ExternalLink } from "../repos/ExternalLink";
 import "../repos/repos.css";
-import { useAllFolders } from "../repos/useAllFolders";
 import { accountKey, dueLabel, filterTasks, groupTasks, taskPrompt, type Filter } from "./model";
 import "./tasks.css";
 import { TrackerLogo } from "./trackerIcons";
@@ -105,27 +104,20 @@ function Row({ task: t, selected, onSelect }: { task: Task; selected: boolean; o
 }
 
 function Detail({ task: t, onClose }: { task: Task; onClose: () => void }) {
-  const { active } = usePanelsContext();
-  const folders = useAllFolders().filter((f) => f.panelId === active?.id);
-  const [error, setError] = useState<string | null>(null);
-  const ask = async () => {
-    try {
-      await api("POST /api/conversations", { body: { panelId: active!.id, folderIds: [folders[0]!.id], prompt: taskPrompt(t), x: Math.round(Math.random() * 400), y: Math.round(Math.random() * 300) } });
-      location.hash = "#/canvas";
-    } catch (err) { setError((err as Error).message); }
-  };
+  // the canvas's new-conversation page opens with the task as its first prompt; folders, panel and group are picked there
+  const ask = () => { setDraft(NEW, taskPrompt(t)); location.hash = `#/canvas/${NEW}`; };
   const fields: [string, string | null][] = [["Status", t.status], ["Project", t.project], ["Assignee", t.assignee], ["Priority", t.priority], ["Due", t.due ? dueLabel(t.due).text : null], ["Updated", t.updatedAt ? `${ago(t.updatedAt)} ago` : null]];
   return (
     <aside className="tk-detail" aria-label="Task">
       <button className="tk-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
       <p className="tk-detail-key"><Mark kind={t.kind} size={20} /> {trackerInfo(t.kind).label} · <code>{t.key}</code></p>
       <h2>{t.title}</h2>
+      {t.description && <p className="tk-desc">{t.description}</p>}
       <dl>{fields.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div className="tk-actions">
         <ExternalLink href={t.url} className="btn-primary with-icon"><LinkIcon size={16} aria-hidden /> Open in {trackerInfo(t.kind).label}</ExternalLink>
-        <button className="btn-ghost with-icon" onClick={ask} disabled={!active || folders.length === 0} title={folders.length ? undefined : "Add a folder to this panel first"}><Sparkles size={16} aria-hidden /> Work on this with Claude</button>
+        <button className="btn-ghost with-icon" onClick={ask}><Sparkles size={16} aria-hidden /> Work on this with Claude</button>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
     </aside>
   );
 }

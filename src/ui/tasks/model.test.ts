@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { Task } from "@shared/types";
 import { dueLabel, filterTasks, groupTasks, taskPrompt } from "./model";
 
-const t = (o: Partial<Task>): Task => ({ id: "x", kind: "asana", host: "h", key: "#1", title: "Task", status: "Open", category: "todo", project: null, assignee: null, priority: null, due: null, updatedAt: 0, url: "", ...o });
+const t = (o: Partial<Task>): Task => ({ id: "x", kind: "asana", host: "h", key: "#1", title: "Task", description: null, status: "Open", category: "todo", project: null, assignee: null, priority: null, due: null, updatedAt: 0, url: "", ...o });
 const all = { query: "", tracker: "all", account: "all", category: "open" } as const;
 
 test("filters by text across key, title, project and status; open hides done", () => {
@@ -26,6 +26,9 @@ test("due labels are relative to today (UTC)", () => {
   expect(dueLabel(Date.UTC(2025, 2, 11), now).text).toBe("Tomorrow");
 });
 
-test("the agent prompt carries key, title and link", () => {
-  expect(taskPrompt(t({ key: "A-1", title: "Do it", url: "https://x.test/A-1" }))).toContain("A-1: Do it");
+test("the agent prompt says where the task comes from", () => {
+  const p = taskPrompt(t({ kind: "jira", key: "A-1", title: "Do it", url: "https://x.test/A-1" }));
+  expect(p).toStartWith("This is task A-1 from Jira: https://x.test/A-1");
+  expect(p).toContain("Do it");
+  expect(taskPrompt(t({ description: "Steps: click pay" }))).toContain("Description:\nSteps: click pay");
 });

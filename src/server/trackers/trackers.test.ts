@@ -26,12 +26,12 @@ test("asana: one call per workspace, pages by offset, drops completed, section d
   const { fn, calls } = fake([
     ["/users/me", { data: { name: "Dana", workspaces: [{ gid: "w1" }] } }],
     ["/tasks", () => page++ === 0
-      ? { data: [{ gid: "100001", name: "Write docs", memberships: [{ section: { name: "In Progress" } }], projects: [{ name: "Site" }], due_on: "2025-03-01", modified_at: "2025-02-01T10:00:00.000Z", permalink_url: "https://app.asana.com/0/1/100001" }], next_page: { offset: "o2" } }
+      ? { data: [{ gid: "100001", name: "Write docs", notes: " Outline first \n", memberships: [{ section: { name: "In Progress" } }], projects: [{ name: "Site" }], due_on: "2025-03-01", modified_at: "2025-02-01T10:00:00.000Z", permalink_url: "https://app.asana.com/0/1/100001" }], next_page: { offset: "o2" } }
       : { data: [{ gid: "100002", name: "Old", completed: true }], next_page: null }],
   ]);
   const out = await createAsana(fn).mine("app.asana.com", { token: "t" }, null);
   expect(out).toHaveLength(1);
-  expect(out[0]).toMatchObject({ title: "Write docs", category: "doing", project: "Site", due: Date.UTC(2025, 2, 1), url: "https://app.asana.com/0/1/100001" });
+  expect(out[0]).toMatchObject({ title: "Write docs", description: "Outline first", category: "doing", project: "Site", due: Date.UTC(2025, 2, 1), url: "https://app.asana.com/0/1/100001" });
   expect(calls.at(-1)!.url).toContain("offset=o2");
   expect(calls[0]!.init.headers).toMatchObject({ Authorization: "Bearer t" });
 });
@@ -40,24 +40,25 @@ test("clickup: bare token header, epoch strings, status type decides the categor
   const { fn, calls } = fake([
     ["/user", { user: { id: 7, username: "dana" } }],
     ["/team?", { teams: [] }],
-    ["/team/", { tasks: [{ id: "abc", name: "Fix", status: { status: "in review", type: "custom" }, priority: { priority: "high" }, due_date: "1740787200000", date_updated: "1740000000000", url: "https://app.clickup.com/t/abc", list: { name: "Sprint" } },
+    ["/team/", { tasks: [{ id: "abc", name: "Fix", text_content: "Repro: tap twice", status: { status: "in review", type: "custom" }, priority: { priority: "high" }, due_date: "1740787200000", date_updated: "1740000000000", url: "https://app.clickup.com/t/abc", list: { name: "Sprint" } },
       { id: "z", name: "Done one", status: { status: "complete", type: "closed" } }] }],
     ["/team", { teams: [{ id: "9" }] }],
   ]);
   const out = await createClickUp(fn).mine("clickup.com", { token: "pk_1" }, null);
   expect(out).toHaveLength(1);
-  expect(out[0]).toMatchObject({ key: "#abc", category: "doing", priority: "high", due: 1740787200000, project: "Sprint" });
+  expect(out[0]).toMatchObject({ key: "#abc", description: "Repro: tap twice", category: "doing", priority: "high", due: 1740787200000, project: "Sprint" });
   expect(calls[0]!.init.headers).toMatchObject({ Authorization: "pk_1" });
 });
 
 test("redmine: closed statuses come from /issue_statuses, pages by total_count, 403 reads as REST API disabled", async () => {
   const { fn } = fake([
     ["/issue_statuses.json", { issue_statuses: [{ id: 1, name: "New" }, { id: 5, name: "Closed", is_closed: true }] }],
-    ["/issues.json", { total_count: 2, issues: [{ id: 41, subject: "Crash", status: { id: 1, name: "New" }, priority: { name: "High" }, project: { name: "Core" }, due_date: "2025-04-02", updated_on: "2025-03-01T10:00:00Z" }, { id: 42, subject: "x", status: { id: 5, name: "Closed" } }] }],
+    ["/issues.json", { total_count: 2, issues: [{ id: 41, subject: "Crash", description: "Stack trace attached", status: { id: 1, name: "New" }, priority: { name: "High" }, project: { name: "Core" }, due_date: "2025-04-02", updated_on: "2025-03-01T10:00:00Z" }, { id: 42, subject: "x", status: { id: 5, name: "Closed" } }] }],
   ]);
   const out = await createRedmine(fn).mine("redmine.corp.internal", { token: "key12345" }, null);
   expect(out.map((t) => [t.key, t.category])).toEqual([["#41", "todo"], ["#42", "done"]]);
   expect(out[0]!.url).toBe("http://redmine.corp.internal/issues/41");
+  expect(out[0]!.description).toBe("Stack trace attached");
   const off = fake([["/users/current.json", { error: "x" }, 403]]);
   await expect(createRedmine(off.fn).verify("r.example.com", { token: "key12345" })).rejects.toThrow(/REST API looks disabled/);
 });
@@ -65,11 +66,11 @@ test("redmine: closed statuses come from /issue_statuses, pages by total_count, 
 test("trello: searches @me with key+token, never leaks the token in an error, needs the key", async () => {
   const { fn, calls } = fake([
     ["/members/me", { username: "dana" }],
-    ["/search", { cards: [{ id: "c1xyz", idShort: 12, name: "Ship", list: { name: "Doing" }, board: { name: "Web" }, dateLastActivity: "2025-03-01T10:00:00.000Z", shortUrl: "https://trello.com/c/x" }, { id: "c2", name: "Old", list: { name: "Done" } }, { id: "c3", name: "Gone", closed: true }] }],
+    ["/search", { cards: [{ id: "c1xyz", idShort: 12, name: "Ship", desc: "", list: { name: "Doing" }, board: { name: "Web" }, dateLastActivity: "2025-03-01T10:00:00.000Z", shortUrl: "https://trello.com/c/x" }, { id: "c2", name: "Old", list: { name: "Done" } }, { id: "c3", name: "Gone", closed: true }] }],
   ]);
   const out = await createTrello(fn).mine("trello.com", { token: "tok12345", username: "key1" }, null);
   expect(out).toHaveLength(1);
-  expect(out[0]).toMatchObject({ key: "#12", category: "doing", project: "Web", assignee: "dana" });
+  expect(out[0]).toMatchObject({ key: "#12", description: null, category: "doing", project: "Web", assignee: "dana" });
   expect(decodeURIComponent(calls.at(-1)!.url)).toContain("query=@me+is:open");
   const bad = fake([["/members/me", { message: "invalid token" }, 400]]);
   await expect(createTrello(bad.fn).verify("trello.com", { token: "SECRETTOKEN", username: "key1" })).rejects.not.toThrow(/SECRETTOKEN/);
@@ -78,20 +79,22 @@ test("trello: searches @me with key+token, never leaks the token in an error, ne
 
 test("jira cloud: basic auth, nextPageToken loop, status category, no-email error", async () => {
   let n = 0;
-  const issue = (key: string, cat: string) => ({ key, fields: { summary: key, status: { name: "Working", statusCategory: { key: cat } }, priority: { name: "High" }, project: { name: "Proj" }, duedate: "2025-03-01", updated: "2025-03-01T10:00:00.000+0000" } });
+  const issue = (key: string, cat: string) => ({ key, fields: { summary: key, description: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Fix " }, { type: "text", text: "it" }] }, { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "step" }] }] }] }] }, status: { name: "Working", statusCategory: { key: cat } }, priority: { name: "High" }, project: { name: "Proj" }, duedate: "2025-03-01", updated: "2025-03-01T10:00:00.000+0000" } });
   const { fn, calls } = fake([["/search/jql", () => n++ === 0 ? { issues: [issue("A-1", "indeterminate")], isLast: false, nextPageToken: "p2" } : { issues: [issue("A-2", "new")], isLast: true }]]);
   const out = await createJira(fn).mine("acme.atlassian.net", { token: "tok", username: "me@acme.com" }, null);
   expect(out.map((t) => [t.key, t.category])).toEqual([["A-1", "doing"], ["A-2", "todo"]]);
   expect(out[0]!.url).toBe("https://acme.atlassian.net/browse/A-1");
+  expect(out[0]!.description).toBe("Fix it\n- step");
   expect(calls[0]!.init.headers).toMatchObject({ Authorization: `Basic ${Buffer.from("me@acme.com:tok").toString("base64")}` });
   expect(calls[1]!.url).toContain("nextPageToken=p2");
   expect(() => createJira(fn).verify("acme.atlassian.net", { token: "tok" })).toThrow(/email/);
 });
 
 test("jira data center: bearer PAT, v2 search by offset", async () => {
-  const { fn, calls } = fake([["/rest/api/2/search", { total: 1, issues: [{ key: "D-1", fields: { summary: "x", status: { name: "Open", statusCategory: { key: "new" } } } }] }]]);
+  const { fn, calls } = fake([["/rest/api/2/search", { total: 1, issues: [{ key: "D-1", fields: { summary: "x", description: "h1. Wiki text", status: { name: "Open", statusCategory: { key: "new" } } } }] }]]);
   const out = await createJira(fn).mine("jira.corp.com", { token: "pat" }, null);
   expect(out).toHaveLength(1);
+  expect(out[0]!.description).toBe("h1. Wiki text");
   expect(calls[0]!.init.headers).toMatchObject({ Authorization: "Bearer pat" });
 });
 

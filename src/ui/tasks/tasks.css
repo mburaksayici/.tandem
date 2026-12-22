@@ -42,6 +42,7 @@
 .tk-detail-key { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s3); font-size: var(--t-sm); color: var(--text-dim); }
 .tk-detail h2 { margin: 0 0 var(--s5); font-size: var(--t-title); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .tk-detail dl { margin: 0 0 var(--s5); }
+.tk-desc { margin: 0 0 var(--s5); max-height: 40vh; overflow-y: auto; font-size: var(--t-body); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tk-detail dl div { display: flex; gap: var(--s4); padding: var(--s2) 0; border-bottom: 1px solid var(--border); font-size: var(--t-ui); }
 .tk-detail dt { width: 88px; flex: none; color: var(--text-dim); }
 .tk-detail dd { margin: 0; overflow-wrap: anywhere; }

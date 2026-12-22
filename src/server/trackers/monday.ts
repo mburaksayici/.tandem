@@ -15,6 +15,7 @@ export function mapItem(host: string, board: string, i: Item, login: string | nu
   const due = i.column_values?.find((c) => c.type === "date")?.text;
   return {
     id: `monday:${host}:${i.id}`, kind: "monday", host, key: `#${i.id}`, title: i.name ?? "(untitled)",
+    description: null, // shortcut: an item has no body, only updates; fetching them per item costs monday API complexity. Upgrade: `updates(limit: 1)`.
     status: status ?? "No status", category: categoryOf(status), project: board, assignee: login, priority: null,
     due: dayMs(due), updatedAt: timeMs(i.updated_at), url: safeUrl(i.url),
   };

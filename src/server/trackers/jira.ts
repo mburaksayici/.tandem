@@ -1,11 +1,11 @@
 import type { Task, TaskCategory } from "@shared/types";
-import { basic, dayMs, httpJson, name, timeMs } from "./http";
+import { adfText, basic, body, dayMs, httpJson, name, timeMs } from "./http";
 import { MAX_TASKS, type Tracker } from "./types";
 
-const FIELDS = "summary,status,priority,assignee,project,duedate,updated";
+const FIELDS = "summary,description,status,priority,assignee,project,duedate,updated";
 const JQL = "assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC";
 
-type Raw = { key: string; fields?: { summary?: string; status?: { name?: string; statusCategory?: { key?: string } }; priority?: { name?: string };
+type Raw = { key: string; fields?: { summary?: string; description?: unknown; status?: { name?: string; statusCategory?: { key?: string } }; priority?: { name?: string };
   assignee?: { displayName?: string } | null; project?: { name?: string }; duedate?: string | null; updated?: string } };
 
 const category = (key: string | undefined): TaskCategory => (key === "done" ? "done" : key === "indeterminate" ? "doing" : "todo");
@@ -14,6 +14,7 @@ export function mapIssue(host: string, i: Raw): Task {
   const f = i.fields ?? {};
   return {
     id: `jira:${host}:${i.key}`, kind: "jira", host, key: i.key, title: f.summary ?? "(untitled)",
+    description: body(typeof f.description === "string" ? f.description : adfText(f.description)), // Data Center: wiki text; Cloud: a document
     status: name(f.status) ?? "Open", category: category(f.status?.statusCategory?.key), project: name(f.project),
     assignee: name(f.assignee, "displayName"), priority: name(f.priority), due: dayMs(f.duedate), updatedAt: timeMs(f.updated),
     url: `https://${host}/browse/${i.key}`,

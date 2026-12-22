@@ -8,7 +8,7 @@ import { createTrackerPoller } from "./poller";
 import type { Tracker } from "./types";
 
 const schema = readFileSync(join(import.meta.dir, "../store/schema.sql"), "utf8");
-const task = (id: string): Task => ({ id, kind: "asana", host: "h", key: id, title: id, status: "Open", category: "todo", project: null, assignee: null, priority: null, due: null, updatedAt: 1, url: "" });
+const task = (id: string): Task => ({ id, kind: "asana", host: "h", key: id, title: id, description: null, status: "Open", category: "todo", project: null, assignee: null, priority: null, due: null, updatedAt: 1, url: "" });
 
 function setup(answers: Partial<Record<TrackerKind, (string[] | string)[]>>) {
   const db = new Database(":memory:");

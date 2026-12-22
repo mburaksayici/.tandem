@@ -1,18 +1,18 @@
 import type { Task } from "@shared/types";
 import { categoryOf } from "./categorize";
-import { dayMs, httpJson, name, safeUrl, timeMs } from "./http";
+import { body, dayMs, httpJson, name, safeUrl, timeMs } from "./http";
 import { MAX_TASKS, type Tracker } from "./types";
 
 const API = "https://app.asana.com/api/1.0";
-const FIELDS = "name,completed,due_on,permalink_url,modified_at,projects.name,memberships.section.name,assignee.name";
+const FIELDS = "name,notes,completed,due_on,permalink_url,modified_at,projects.name,memberships.section.name,assignee.name";
 
-type Raw = { gid: string; name?: string; completed?: boolean; due_on?: string | null; permalink_url?: string; modified_at?: string;
+type Raw = { gid: string; name?: string; notes?: string; completed?: boolean; due_on?: string | null; permalink_url?: string; modified_at?: string;
   projects?: { name?: string }[]; memberships?: { section?: { name?: string } }[]; assignee?: { name?: string } | null };
 
 export function mapTask(host: string, t: Raw): Task {
   const section = name(t.memberships?.[0]?.section);
   return {
-    id: `asana:${host}:${t.gid}`, kind: "asana", host, key: `#${t.gid.slice(-6)}`, title: t.name ?? "(untitled)",
+    id: `asana:${host}:${t.gid}`, kind: "asana", host, key: `#${t.gid.slice(-6)}`, title: t.name ?? "(untitled)", description: body(t.notes),
     status: section ?? "Open", category: t.completed ? "done" : categoryOf(section),
     project: name(t.projects?.[0]), assignee: name(t.assignee), priority: null,
     due: dayMs(t.due_on), updatedAt: timeMs(t.modified_at), url: safeUrl(t.permalink_url),

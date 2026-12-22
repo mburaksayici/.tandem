@@ -1,17 +1,17 @@
 import type { Task } from "@shared/types";
 import { categoryOf } from "./categorize";
-import { httpJson, name, safeUrl, timeMs } from "./http";
+import { body, httpJson, name, safeUrl, timeMs } from "./http";
 import { MAX_TASKS, type Tracker } from "./types";
 
 const API = "https://api.trello.com/1";
-const FIELDS = "name,due,dateLastActivity,shortUrl,idShort,closed";
+const FIELDS = "name,desc,due,dateLastActivity,shortUrl,idShort,closed";
 
-type Raw = { id: string; idShort?: number; name?: string; due?: string | null; dateLastActivity?: string; shortUrl?: string; board?: { name?: string }; list?: { name?: string } };
+type Raw = { id: string; idShort?: number; name?: string; desc?: string; due?: string | null; dateLastActivity?: string; shortUrl?: string; board?: { name?: string }; list?: { name?: string } };
 
 export function mapCard(host: string, c: Raw, login: string | null): Task {
   const list = name(c.list);
   return {
-    id: `trello:${host}:${c.id}`, kind: "trello", host, key: `#${c.idShort ?? c.id.slice(-4)}`, title: c.name ?? "(untitled)",
+    id: `trello:${host}:${c.id}`, kind: "trello", host, key: `#${c.idShort ?? c.id.slice(-4)}`, title: c.name ?? "(untitled)", description: body(c.desc),
     status: list ?? "Card", category: categoryOf(list), project: name(c.board), assignee: login, priority: null,
     due: c.due ? timeMs(c.due) || null : null, updatedAt: timeMs(c.dateLastActivity), url: safeUrl(c.shortUrl),
   };

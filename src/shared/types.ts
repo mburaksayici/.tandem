@@ -54,6 +54,7 @@ export interface Task {
   host: string;
   key: string; // what a person says: "PROJ-123", "#4521", "Sheet #7"
   title: string;
+  description: string | null; // the task's body as plain text, clipped; null when the tracker gives none
   status: string; // the tracker's own label, shown as is
   category: TaskCategory; // normalized for grouping
   project: string | null; // board / project / list / sheet

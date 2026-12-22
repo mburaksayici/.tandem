@@ -1,10 +1,10 @@
 import type { Task, TaskCategory } from "@shared/types";
-import { httpJson, name, safeUrl } from "./http";
+import { body, httpJson, name, safeUrl } from "./http";
 import { MAX_TASKS, type Tracker } from "./types";
 
 const API = "https://api.clickup.com/api/v2";
 
-type Raw = { id: string; custom_id?: string | null; name?: string; status?: { status?: string; type?: string }; priority?: { priority?: string } | null;
+type Raw = { id: string; custom_id?: string | null; name?: string; text_content?: string; description?: string; status?: { status?: string; type?: string }; priority?: { priority?: string } | null;
   due_date?: string | null; date_updated?: string; url?: string; list?: { name?: string }; assignees?: { username?: string }[] };
 
 const category = (type: string | undefined): TaskCategory => (type === "done" || type === "closed" ? "done" : type === "open" ? "todo" : "doing");
@@ -13,6 +13,7 @@ const ms = (v: unknown) => (v ? Number(v) || null : null); // ClickUp sends epoc
 export function mapTask(host: string, t: Raw): Task {
   return {
     id: `clickup:${host}:${t.id}`, kind: "clickup", host, key: t.custom_id ?? `#${t.id}`, title: t.name ?? "(untitled)",
+    description: body(t.text_content || t.description), // text_content is the markdown-free copy
     status: t.status?.status ?? "open", category: category(t.status?.type), project: name(t.list), assignee: name(t.assignees?.[0], "username"),
     priority: name(t.priority, "priority"), due: ms(t.due_date), updatedAt: ms(t.date_updated) ?? 0, url: safeUrl(t.url),
   };

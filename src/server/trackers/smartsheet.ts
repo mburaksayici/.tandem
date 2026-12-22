@@ -33,7 +33,7 @@ export function mapRows(host: string, doc: Doc, email: string | null, id: string
     if (cell(r, done)?.value === true || categoryOf(label) === "done") return [];
     return [{
       id: `smartsheet:${host}:${id}:${r.id}`, kind: "smartsheet", host, key: `${doc.name ?? "Sheet"} #${r.rowNumber ?? r.id}`,
-      title: String(cell(r, primary)?.displayValue ?? cell(r, primary)?.value ?? "(untitled)"), status: label ?? "Open", category: categoryOf(label),
+      title: String(cell(r, primary)?.displayValue ?? cell(r, primary)?.value ?? "(untitled)"), description: null, status: label ?? "Open", category: categoryOf(label), // a row has no body: its cells are the task
       project: doc.name ?? null, assignee: null, priority: null, due: dayMs(cell(r, due)?.value), updatedAt: timeMs(r.modifiedAt), url: safeUrl(doc.permalink),
     }];
   });
