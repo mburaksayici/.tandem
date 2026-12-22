@@ -364,3 +364,12 @@
 .import-cwd { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sm); color: var(--text-dim); }
 .import-age { width: 4.5em; flex: none; text-align: right; font-size: var(--t-sm); color: var(--text-dim); }
 .import-find input { flex: 1; width: auto; }
+
+/* subpanels: the panel's groups as tabs in the canvas head */
+.subpanels { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.subpanels .head-btn { flex: none; }
+.subpanel-n { margin-left: var(--s1); font-size: var(--t-meta); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+
+/* arrow keys travel the cards: show where you are */
+.canvas .react-flow__node:focus { outline: none; }
+.canvas .react-flow__node:focus-visible .card { outline: 2px solid var(--accent); outline-offset: 2px; }

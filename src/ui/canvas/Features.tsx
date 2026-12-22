@@ -1,7 +1,7 @@
 import type { GroupProposal } from "@shared/api";
 import type { AgentKind, Feature } from "@shared/types";
 import { useReactFlow, ViewportPortal } from "@xyflow/react";
-import { Plus, Ungroup } from "lucide-react";
+import { Maximize2, Plus, Ungroup } from "lucide-react";
 import { useRef, useState } from "react";
 import { AGENTS, agentOf } from "../chat/agents";
 import type { Pt } from "./lasso";
@@ -90,7 +90,7 @@ export function SuggestPanel(props: {
 }
 
 /** One rectangle per feature, drawn in canvas space under its members. Drag it to move the whole group; a click starts a new conversation in it. */
-export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => void; onMove: (f: Feature, dx: number, dy: number) => void; onDrop: (f: Feature) => void; onNew: (f: Feature) => void }) {
+export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => void; onMove: (f: Feature, dx: number, dy: number) => void; onDrop: (f: Feature) => void; onNew: (f: Feature) => void; onEnter?: (f: Feature) => void }) {
   const { getZoom } = useReactFlow();
   const last = useRef<Pt | null>(null);
   const travel = useRef(0); // screen pixels moved since the press: a few = a click
@@ -115,6 +115,7 @@ export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => v
           <header className="feature-label">
             <span>{feature.name}</span>
             <button className="feature-ungroup" title={`New conversation in ${feature.name}`} aria-label={`New conversation in ${feature.name}`} onClick={() => props.onNew(feature)}><Plus size={16} aria-hidden /></button>
+            {props.onEnter && <button className="feature-ungroup" title="Open as a subpanel: only this group on the canvas" aria-label={`Open ${feature.name} as a subpanel`} onClick={() => props.onEnter!(feature)}><Maximize2 size={16} aria-hidden /></button>}
             <button className="feature-ungroup" title="Ungroup" aria-label={`Ungroup ${feature.name}`} onClick={() => props.onUngroup(feature)}><Ungroup size={16} aria-hidden /></button>
           </header>
         </div>

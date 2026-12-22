@@ -2,7 +2,7 @@ import type { GroupProposal } from "@shared/api";
 import type { AgentKind, Conversation, Feature, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { Clock, Download, FolderGit2, Group, LayoutGrid, Plus, Search, Sparkles, SquarePlus } from "lucide-react";
+import { Check, Clock, Download, FolderGit2, Group, LayoutGrid, Plus, Search, Sparkles, SquarePlus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
@@ -31,6 +31,7 @@ const FIT_PAD = { top: "96px", bottom: "128px", left: "48px", right: "48px" } as
 /** As many columns as fit at full size (readable type beats more cards), at least two. */
 const recentCols = (width: number, margin: number) => Math.max(2, Math.floor((width - 2 * margin + RECENT_GAP) / (CARD_W + RECENT_GAP)));
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SUB_KEY = "tandem.subpanel."; // + panel id: the group the canvas is opened on
 
 /** The near-full-screen chat window: fades and scales in, and back out when `closing`. */
 function Expanded(props: { closing: boolean; onClosed: () => void; fill?: boolean; children: React.ReactNode }) {
@@ -48,8 +49,13 @@ function Expanded(props: { closing: boolean; onClosed: () => void; fill?: boolea
 }
 
 function Canvas() {
-  const { active, folders, loadError } = usePanelsContext();
+  const { panels, active, select, folders, loadError } = usePanelsContext();
   const { convs, setConvs, loaded, error, setError } = useConversations(active?.id);
+  // a subpanel: one group opened on its own; the canvas draws only its cards and new conversations join it
+  const [sub, setSub] = useState(() => localStorage.getItem(SUB_KEY + active?.id));
+  useEffect(() => { if (sub) localStorage.setItem(SUB_KEY + active?.id, sub); else localStorage.removeItem(SUB_KEY + active?.id); }, [sub]);
+  useEffect(() => { if (sub && loaded && !convs.some((c) => c.featureId === sub)) setSub(null); }, [sub, loaded, convs]); // ungrouped or all closed
+  const visible = sub ? convs.filter((c) => c.featureId === sub) : convs;
   const flow = useReactFlow();
   const initialized = useNodesInitialized();
   const wrap = useRef<HTMLDivElement>(null);
@@ -74,8 +80,8 @@ function Canvas() {
   const needle = find?.trim().toLowerCase() ?? "";
   const { hits: textHits } = useHistorySearch(needle || null, { panelId: active?.id }); // body text; the headline is matched locally
   const matches = needle ? new Set([
-    ...convs.filter((c) => `${c.title} ${c.summary}`.toLowerCase().includes(needle)).map((c) => c.id),
-    ...(textHits ?? []).map((h) => h.conversation.id),
+    ...visible.filter((c) => `${c.title} ${c.summary}`.toLowerCase().includes(needle)).map((c) => c.id),
+    ...(textHits ?? []).map((h) => h.conversation.id).filter((id) => visible.some((c) => c.id === id)),
   ]) : null;
   const matchKey = matches ? [...matches].join() : "";
   const [picked, setPicked] = useState<{ ids: string[]; at: Pt } | null>(null); // the conversations inside the loop, and where to ask
@@ -105,14 +111,14 @@ function Canvas() {
   // conversations -> nodes, keeping xyflow's own bookkeeping (measured size, dragging) on existing nodes
   useEffect(() => {
     setNodes((prev) => {
-      const rank = new Map([...convs].sort((a, b) => b.updatedAt - a.updatedAt).map((c, i) => [c.id, i]));
+      const rank = new Map([...visible].sort((a, b) => b.updatedAt - a.updatedAt).map((c, i) => [c.id, i]));
       const tallest = Math.min(260, Math.max(160, ...prev.filter((n) => !n.data.open).map((n) => n.measured?.height ?? 0)));
-      const hits = recent || !matches ? [] : convs.filter((c) => matches.has(c.id)).sort((a, b) => b.updatedAt - a.updatedAt);
+      const hits = recent || !matches ? [] : visible.filter((c) => matches.has(c.id)).sort((a, b) => b.updatedAt - a.updatedAt);
       const cols = Math.min(3, Math.max(1, hits.length)), gridW = cols * (CARD_W + RECENT_GAP) - RECENT_GAP;
-      const hitSlots = gridSlots(hits.length, { x: Math.min(...convs.map((c) => c.x)) - gridW - 160, y: Math.min(...convs.map((c) => c.y)) }, CARD_W, tallest, RECENT_GAP, cols);
+      const hitSlots = gridSlots(hits.length, { x: Math.min(...visible.map((c) => c.x)) - gridW - 160, y: Math.min(...visible.map((c) => c.y)) }, CARD_W, tallest, RECENT_GAP, cols);
       const gathered = new Map(hits.map((c, i) => [c.id, hitSlots[i]!]));
-      const slots = recent ? gridSlots(convs.length, { x: 0, y: 0 }, CARD_W, tallest, RECENT_GAP, recentColumns) : [];
-      return convs.map((conv) => {
+      const slots = recent ? gridSlots(visible.length, { x: 0, y: 0 }, CARD_W, tallest, RECENT_GAP, recentColumns) : [];
+      return visible.map((conv) => {
       const old = prev.find((n) => n.id === conv.id);
       const convFolders = conv.folderIds.flatMap((id) => folders.filter((f) => f.id === id));
       const isOpen = conv.id === inCard;
@@ -124,7 +130,14 @@ function Canvas() {
         : { id: conv.id, type: "conv" as const, position: home, data, ...extra };
       });
     });
-  }, [convs, folders, close, inCard, recent, recentColumns, matchKey]);
+  }, [convs, sub, folders, close, inCard, recent, recentColumns, matchKey]);
+
+  // entering or leaving a subpanel fits what is now on the canvas
+  const subMounted = useRef(false);
+  useEffect(() => {
+    if (!subMounted.current) { subMounted.current = true; return; }
+    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : 500 }), 60);
+  }, [sub]);
 
   // gather on a find, fly back when it clears
   const findView = useRef<{ x: number; y: number; zoom: number } | null>(null);
@@ -278,7 +291,7 @@ function Canvas() {
   const newAt = (clientX?: number, clientY?: number) => {
     const r = wrap.current!.getBoundingClientRect();
     const p = flow.screenToFlowPosition({ x: clientX ?? r.left + r.width / 2, y: clientY ?? r.top + r.height / 2 });
-    setComposerAt({ x: Math.round(p.x - CARD_W / 2), y: Math.round(p.y - 60) });
+    setComposerAt({ x: Math.round(p.x - CARD_W / 2), y: Math.round(p.y - 60), ...(sub && { featureId: sub }) });
   };
 
   /** "+": a new conversation, and the least recently used card on screen steps out past the right edge to make room. */
@@ -313,6 +326,7 @@ function Canvas() {
       if (lassoing && e.key === "Escape") { setLassoing(false); setPicked(null); }
       if (open && e.metaKey && e.key.toLowerCase() === "w") { e.preventDefault(); close(open.id); }
       if (open && !open.closing && e.key === "Escape" && !composerAt) { e.preventDefault(); collapse(); }
+      if (sub && e.key === "Escape" && !open && !composerAt && find === null && !recent && !lassoing && !picked && !suggest && !drawer && !importing) setSub(null); // back to the whole panel
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -326,6 +340,7 @@ function Canvas() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   useEffect(() => {
+    if (target === NEW) { history.replaceState(null, "", "#/canvas"); setTarget(undefined); newAt(); return; } // `#/canvas/new`: Tasks' "Work on this"
     if (!target || !convs.some((c) => c.id === target)) return;
     history.replaceState(null, "", "#/canvas");
     setTarget(undefined);
@@ -333,7 +348,8 @@ function Canvas() {
   }, [target, convs]);
 
   const openConv = open && convs.find((c) => c.id === open.id);
-  const nothingYet = loaded && convs.length === 0;
+  const nothingYet = loaded && visible.length === 0;
+  const groups = features.filter((f) => convs.some((c) => c.featureId === f.id)); // a group with open conversations can be a subpanel
 
   return (
     <div className="canvas" ref={wrap} data-tween={recent || tween || undefined}
@@ -356,7 +372,8 @@ function Canvas() {
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.25} />
         <Controls showInteractive={false} position="bottom-right" orientation="horizontal" />
-        <FeatureBoxes boxes={boxes} onUngroup={ungroup} onMove={moveGroup} onDrop={dropGroup} onNew={(f) => setComposerAt({ x: 0, y: 0, featureId: f.id })} />
+        <FeatureBoxes boxes={boxes} onUngroup={ungroup} onMove={moveGroup} onDrop={dropGroup} onNew={(f) => setComposerAt({ x: 0, y: 0, featureId: f.id })}
+          onEnter={sub ? undefined : (f) => setSub(f.id)} />
       </ReactFlow>
 
       {lassoing && !picked && <Lasso onDone={onLoop} />}
@@ -373,6 +390,16 @@ function Canvas() {
           {folders.length ? `${folders.length} folder${folders.length === 1 ? "" : "s"}` : "Connect folders"}
           {folders.length > 0 && <span className="bar-names">{folders.slice(0, 3).map((f) => f.name).join(" · ")}{folders.length > 3 ? " …" : ""}</span>}
         </button>
+        {groups.length > 0 && (
+          <nav className="subpanels" aria-label="Subpanels">
+            <button className="head-btn" data-nav aria-pressed={!sub} title="The whole panel" onClick={() => setSub(null)}>All</button>
+            {groups.map((f) => (
+              <button key={f.id} className="head-btn" data-nav aria-pressed={sub === f.id} title={`Only ${f.name}; new conversations join it. Esc goes back to All`} onClick={() => setSub(f.id)}>
+                {f.name}<span className="subpanel-n">{convs.filter((c) => c.featureId === f.id).length}</span>
+              </button>
+            ))}
+          </nav>
+        )}
         <div className="page-head-fill" />
         {find !== null && (
           <label className="canvas-find">
@@ -388,11 +415,11 @@ function Canvas() {
           <Clock size={16} aria-hidden /> Recent
         </button>
         <button className="head-btn" aria-pressed={lassoing} title="Draw a loop round conversations to group them as a feature"
-          disabled={recent} onClick={() => { setLassoing(!lassoing); setPicked(null); }}>
+          disabled={recent || !!sub} onClick={() => { setLassoing(!lassoing); setPicked(null); }}>
           <Group size={16} aria-hidden /> Group
         </button>
         <button className="head-btn" aria-pressed={!!suggest} title="Let an agent propose groups for the conversations that have none; you approve before anything moves"
-          disabled={recent} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, busy: false, proposals: null })}>
+          disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, busy: false, proposals: null })}>
           <Sparkles size={16} aria-hidden /> Suggest
         </button>
         <button className="head-btn" title="Bring Claude Code sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>
@@ -444,10 +471,37 @@ function Canvas() {
       {composerAt && (
         <Expanded closing={false} onClosed={() => undefined} fill>
           <NewConversation initialPrompt={spoken} folders={folders} onCreate={create} onCancel={() => setComposerAt(null)}
-            onConnectFolders={() => { setComposerAt(null); setDrawer(true); }} />
+            onConnectFolders={() => { setComposerAt(null); setDrawer(true); }}>
+            {panels.length > 1 && (
+              <Choice legend="Panel" items={panels} chosen={active?.id}
+                // the canvas remounts on the other panel and reopens this composer from the draft; groups belong to their panel
+                onChoose={(id) => { lastComposerAt = { x: composerAt.x, y: composerAt.y }; select(id); }} />
+            )}
+            {features.length > 0 && (
+              <Choice legend="Group" items={[{ id: "", name: "None" }, ...features]} chosen={composerAt.featureId ?? ""}
+                onChoose={(id) => setComposerAt({ x: composerAt.x, y: composerAt.y, ...(id && { featureId: id }) })} />
+            )}
+          </NewConversation>
         </Expanded>
       )}
     </div>
+  );
+}
+
+/** One-of-many picker in the composer, drawn like its folder picker. */
+function Choice(props: { legend: string; items: { id: string; name: string }[]; chosen: string | undefined; onChoose: (id: string) => void }) {
+  return (
+    <fieldset className="pick">
+      <legend>{props.legend}</legend>
+      <div className="pick-grid">
+        {props.items.map((it) => (
+          <button type="button" key={it.id} className="pick-folder" aria-pressed={it.id === props.chosen} onClick={() => props.onChoose(it.id)}>
+            <span className="pick-mark">{it.id === props.chosen && <Check size={14} aria-hidden />}</span>
+            <span className="pick-name">{it.name}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

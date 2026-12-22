@@ -17,6 +17,7 @@ export function NewConversation(props: {
   onCreate: (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => Promise<void>;
   onCancel: () => void;
   onConnectFolders: () => void;
+  children?: React.ReactNode; // more pickers above the folders (the canvas's panel and group)
 }) {
   const [picked, setPicked] = useState<string[]>(() => props.folders.map((f) => f.id));
   const [prompt, setPrompt] = useState(() => props.initialPrompt || getDraft(NEW));
@@ -74,6 +75,7 @@ export function NewConversation(props: {
 
       <div className="chat-scroll">
         <div className="chat-col">
+          {props.children}
           {props.folders.length ? (
             <fieldset className="pick">
               <legend>
