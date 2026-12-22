@@ -20,6 +20,12 @@ export function NewConversation(props: {
   children?: React.ReactNode; // more pickers above the folders (the canvas's panel and group)
 }) {
   const [picked, setPicked] = useState<string[]>(() => props.folders.map((f) => f.id));
+  // the composer mounts with the previous panel's folders when you switch panel in it, and before they load: keep only real ones, else all
+  useEffect(() => setPicked((p) => {
+    const ids = props.folders.map((f) => f.id);
+    const kept = p.filter((id) => ids.includes(id));
+    return kept.length ? kept : ids;
+  }), [props.folders]);
   const [prompt, setPrompt] = useState(() => props.initialPrompt || getDraft(NEW));
   useEffect(() => setDraft(NEW, prompt), [prompt]);
   const cancel = () => { setDraft(NEW, ""); props.onCancel(); };
