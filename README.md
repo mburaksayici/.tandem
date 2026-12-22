@@ -65,41 +65,53 @@ tandem drives the agents you already have. Install at least one first, for examp
 
 tandem updates itself: when a new version is out, it asks to install it and restart.
 
-## Canvas: a panel is a project
+## What's inside
 
-Each conversation is a card with a title and a summary. Hover a card to grow it, and click it to open the chat. A panel connects many repos and folders, git or not, to the conversations that need them.
-
-![Canvas](assets/gifs/canvas.gif)
-
-## Focus: every agent at once
-
-All running conversations sit side by side. A pane comes back when its agent needs you or finishes, and you get a beep for each.
-
-![Focus](assets/gifs/focus.gif)
-
-## Diff: read the code, not the chat
-
-Each turn lists the files it changed. Open one to see its diff in a VS Code editor, with the conversation docked on the right. One click opens it in a full VS Code window.
-
-![Diff](assets/gifs/diff.gif)
-
-## History: closed is not gone
-
-Search every conversation, open or closed. Read an old one, or bring it back and continue.
-
-![History](assets/gifs/history.gif)
-
-## Repos: CI and PRs are part of the work
-
-Each repo shows its failing checks, open PRs, review state and deployments.
-
-![Repos](assets/gifs/repos.gif)
-
-## Apps: internal tools are first-class
-
-Apps your conversations built or ran are kept here, each with how to start it and a screenshot of how it looks.
-
-![Apps](assets/gifs/apps.gif)
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>Focus: an IDE you drive with arrows</h3>
+<p>All running conversations sit side by side. Move between panes, groups and panels with the arrow keys, no mouse needed. <b>New: Needs you.</b> A pane comes back when its agent asks you something or finishes, with a beep, and the top bar keeps one queue of everything waiting on you.</p>
+<img src="assets/gifs/focus.gif" alt="Focus: an IDE you drive with arrows">
+</td>
+<td width="50%" valign="top">
+<h3>Canvas: a panel is a project</h3>
+<p>Each conversation is a card with a title and a summary. Hover a card to grow it, click it to open the chat. A panel connects many repos and folders, git or not, to the conversations that need them.</p>
+<img src="assets/gifs/canvas.gif" alt="Canvas: a panel is a project">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Tasks: your task manager inside the IDE</h3>
+<p>Connect Jira, monday.com, Trello, Smartsheet, Asana, ClickUp or Redmine. Your assigned tasks show up here, and one click starts a conversation with the task as its first prompt.</p>
+</td>
+<td width="50%" valign="top">
+<h3>Diff: read the code, not the chat</h3>
+<p>Each turn lists the files it changed. Open one to see its diff in a VS Code editor, with the conversation docked on the right. One click opens it in a full VS Code window.</p>
+<img src="assets/gifs/diff.gif" alt="Diff: read the code, not the chat">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Apps: internal tools are first-class</h3>
+<p>Apps your conversations built or ran are kept here, each with how to start it and a screenshot of how it looks.</p>
+<img src="assets/gifs/apps.gif" alt="Apps: internal tools are first-class">
+</td>
+<td width="50%" valign="top">
+<h3>Repos: CI/CD and PRs are part of the work</h3>
+<p>Each repo shows its failing checks, open PRs, review state and deployments.</p>
+<img src="assets/gifs/repos.gif" alt="Repos: CI/CD and PRs are part of the work">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>History: closed is not gone</h3>
+<p>Search every conversation, open or closed. Read an old one, or bring it back and continue.</p>
+<img src="assets/gifs/history.gif" alt="History: closed is not gone">
+</td>
+<td width="50%"></td>
+</tr>
+</table>
 
 ## Agents
 
