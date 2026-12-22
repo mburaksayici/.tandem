@@ -126,6 +126,22 @@ jobs:
           includeUpdaterJson: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
           retryAttempts: 2
 
+      # The server must boot as on a user's machine: no node_modules, empty home. A failure keeps the release a draft.
+      # macOS x64 is cross-built on an arm64 runner, so it cannot run here.
+      - name: Smoke test the server sidecar
+        if: matrix.target != 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          mv node_modules "$RUNNER_TEMP/node_modules.off"
+          export HOME="$RUNNER_TEMP/home" USERPROFILE="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"
+          log="$RUNNER_TEMP/server.log"
+          TANDEM_PORT=0 TANDEM_PACKAGED=1 src-tauri/binaries/tandem-server-${{ matrix.target }}* > "$log" 2>&1 &
+          for _ in $(seq 30); do grep -q TANDEM_READY "$log" && break; sleep 1; done
+          cat "$log"
+          kill $! 2>/dev/null || true
+          grep -q TANDEM_READY "$log"
+
       - name: Keep installers (rehearsal)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
