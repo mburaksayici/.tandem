@@ -146,19 +146,21 @@ export default function FocusPage() {
   // Capture phase so it works from inside an empty composer.
   useEffect(() => {
     const current = () => { const i = panes().findIndex((el) => el.contains(document.activeElement)); return i >= 0 ? i : at.current; };
+    /** false = nothing that way: the app's arrows take it (left of the first pane is the sidebar). */
     const travel = (key: string) => {
       const { cols, count, pg, pages } = nav.current;
       const m = move(current(), key, cols, count);
-      if (!m.turn) return focusPane(m.i);
-      if (pg + m.turn < 0 || pg + m.turn >= pages) return;
+      if (!m.turn) { focusPane(m.i); return true; }
+      if (pg + m.turn < 0 || pg + m.turn >= pages) return false;
       land.current = m.i;
       setPage(pg + m.turn);
+      return true;
     };
     // plain arrows only where they would do nothing else: no field focused, or an empty composer
     const free = (el: Element | null) => !el || el === document.body || (!!panesRef.current?.contains(el) && el.tagName !== "SELECT"
       && !(el as HTMLElement).isContentEditable && !((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value));
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && free(document.activeElement)) { e.preventDefault(); travel(e.key); }
+      if (e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && free(document.activeElement) && travel(e.key)) e.preventDefault();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -231,7 +233,7 @@ export default function FocusPage() {
               <div className="focus-grid-pop focus-keys" role="dialog" aria-label="Keyboard in Focus" onKeyDown={(e) => e.key === "Escape" && closeKeys()}>
                 <p>Move between panes without the mouse:</p>
                 <ul>
-                  <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span> move to the next pane. Past the left or right edge, turn the page.</li>
+                  <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span> move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar.</li>
                   <li><span><kbd>Esc</kbd></span> step out of the reply box. Then the arrows move, even with a draft.</li>
                   <li><span><kbd>Enter</kbd></span> step back into the reply box.</li>
                 </ul>

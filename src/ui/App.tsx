@@ -7,6 +7,7 @@ import { beep, notify } from "./lib/beep";
 import { getSettings } from "./settings/store";
 import { Palette } from "./palette/Palette";
 import { PanelsContext, usePanels } from "./panels/usePanels";
+import { useArrowNav } from "./shell/arrows";
 import { Sidebar, useSidebar } from "./shell/Sidebar";
 import { sections, type SectionId } from "./shell/sections";
 import { TopBar } from "./shell/TopBar";
@@ -21,6 +22,7 @@ export function App() {
   const needsYou = useNeedsYou();
   const focus = useFocusData(panels.panels.map((p) => p.id));
   const sidebar = useSidebar(section);
+  useArrowNav();
   const panelsRef = useRef(panels.panels); // read by the long-lived notify subscription
   panelsRef.current = panels.panels;
 

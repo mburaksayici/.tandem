@@ -93,7 +93,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
     return (
       <button key={id} className="side-item" aria-current={props.active === id ? "page" : undefined}
         aria-label={props.open ? undefined : s.label} aria-keyshortcuts={n < 10 ? `Control+${n}` : undefined}
-        onClick={(e) => { e.currentTarget.blur(); props.onSelect(id); }}>
+        onClick={(e) => { if (e.detail) e.currentTarget.blur(); props.onSelect(id); }}>
         <s.icon size={18} strokeWidth={1.75} aria-hidden />
         <span className="side-label">{s.label}</span>
         {badge > 0 && <span className="side-badge" aria-label={`${badge} need you`}>{badge}</span>}
@@ -133,7 +133,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
       <div className="side-foot">
         <button className="side-item" aria-current={props.active === "settings" ? "page" : undefined} aria-keyshortcuts="Meta+Comma"
           aria-label={props.open ? undefined : "Settings"}
-          onClick={(e) => { e.currentTarget.blur(); location.hash = "#/settings"; props.onSelect("settings"); }}>
+          onClick={(e) => { if (e.detail) e.currentTarget.blur(); location.hash = "#/settings"; props.onSelect("settings"); }}>
           <SettingsIcon size={18} strokeWidth={1.75} aria-hidden />
           <span className="side-label">Settings</span>
           <kbd className="side-kbd">⌘,</kbd>
