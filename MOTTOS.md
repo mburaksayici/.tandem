@@ -247,6 +247,36 @@ i mean of course after redeploy you should release btw
 also you should have ggifs on light mode of app
 ```
 
+### 20
+```
+So I want few features. First of all, when I talk to this agent on my pane, and I travel to somewhere else, maybe I'm checking CI/CD or something. I want the voice speech dictation as a logo in somewhere to be visible, and it shouldn't disappear, because maybe I'm checking something on either repo or in the VS Code, so that I shouldn't be blocking myself, and this text shouldn't be disappear that I'm writing to this model in focus mode. And I want to also be sure that arrows, when I from focus pane to left hand side, when I go there, it starts with the focus mode pane, but right now it requires me clicking arrow 2 times. I just want it 1 time, and I realize that when I go down on the left pane from focus, I'm on the focus pane, I click 2 times to the left arrow, it should be 1, but when I go down afterwards, it doesn't go to the timeline or history, or if I just upwards, it doesn't go to the canvas. And in the canvas, let's say I click to the canvas and I click right arrow, I should be traveling on groups. If I go arrow up sufficiently, I need to be on the canvas groups as well, the tab that shows the canvas groups. And then if I go up, it should be panels. It should make sense to do these arrow movements. Fix all. Also, when I talk, this voice thing is there, but when I click send, when it's there, I shouldn't click to voice. I can click to a microphone button. That stops text. Then, but if I just click to the arrow that enters, that sends, it should just send it. So right now I see that it's not possible. And also in the page of repo, if it's empty, why can't I edit? Why can't I add a repo? And these repositories should also be gathered and acquired, if it's possible, from the folders of a pane. So if I'm on a mburaksayıcı.com project that I have right now, the Git should be automatically gathered, but maybe the connection shouldn't be gathered yet, so maybe user just register for it. Or if I want to add another repo to the folder, I should be able to do it.
+```
+
+### 21
+```
+Hi, I am testing my feature right now. I am testing if everything is fine, and yeah. Oh, you should not grow this listening on the right top, on the focus mode. Okay, it's just should have a fixed area. Just to see like I'm talking and it's there to see that I'm interactive. That's enough. We'll fix this.
+```
+
+### 22
+```
+If I am on canvas and if I'm just traveling with arrows, it means that it first goes to groups. I mean, wherever I am closest, like groups to windows that are non-group windows, chat windows I am traveling. If I click enter on group, it means that I get into group, so group gets enlarged so that I see only the content of group. Or if I click to, let's say, modal or window, conversation window, it just makes it big. Yeah, so implement this.
+```
+
+### 23
+```
+When I am on paints and I click, let's say, I'm going with arrow mode. When I would like to click 2 spaces, I would like to make it speech active, okay? I go with arrow, let's say I'm on the 4th pane, I click space quickly, it starts listening to me. And when I say space again, it just sends it, okay? Or no. If I click space, it starts recording. I talk, and when I hit enter, it sends it. But when I click space again, it stops my voice record.
+```
+
+### 24
+```
+I would like to on my focus panes. I would like to enlarge and put it back to that again focus mode with like 4 or 5 panes with some button. Okay, so the experience is arrow mode. I'm traveling between the panes. I'm right now a building feature that you don't care about actually. You shouldn't care about, like when I do space, it records my voice and starts dictating. Let's say then I hit enter. Again, you shouldn't have to care about it, and enter, then it runs it. So then AI return me something I want to inspect. So that I would like to enlarge this pane and work on this to see the output of LLM. And then let's say I'm done. I would like to go back to the smaller pane that was on the focus mode. I just would like to go back to focus mode. What should be the button or buttons that allow me to do that? So since I'm trying to create a Tmax-like experience, but not with so much confusement. So I mean, it should be easier. So for now, instead of Control B and arrows, I'm just using arrows to travel the panes. But like for enlarging and putting it back to the focus mode again, what button I should use? And button should be there, but what key I should use? And also to put it back, like maybe if it's big, when I click ESC, when I click escape, it goes back, it makes sense. But what to make it enlarged? I don't know. Just implement this with the correcting and implement also the guide. Update the guide that you teach how to use it.
+```
+
+### 25
+```
+check that I am not able to travel with arrows from focus mode to left hand side. I go to the left pane, but I mean when I go arrow up, it doesn't go up, it just disappears. Check for every part of the app. I can scroll, I can with arrow I can travel, and with just one click, so that it's not like 2-3 clicks. Okay, from left pane to right hand side means that I open it. It's kind of like a click or enter from whatever I'm in to the arrow left. When I'm on the leftist pane on no left pane area, it goes to the relevant section. If I'm repo, if I just click left, for example, when I'm on somehow leftist, it should go to the repo. Okay, be sure that it works fine and perfect, and fix this for everyone. I just detailedly implement this. That's a very important feature. It's just like a Tmux, like a very important feature.
+```
+
 ---
 
 ## B. Product mottos (extended)

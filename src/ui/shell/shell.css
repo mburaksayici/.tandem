@@ -344,6 +344,9 @@
 .ci-chip[data-kind="ok"] { color: var(--ok); }
 .ci-chip[data-kind="warn"] { color: var(--warn); }
 .ci-chip[data-kind="err"] { color: var(--err); background: var(--err-soft); }
+.dictation-chip { flex: none; width: 152px; justify-content: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.dictation-chip[data-state="listening"] svg { animation: dictation-pulse 1.2s ease-in-out infinite; }
+@keyframes dictation-pulse { 50% { opacity: 0.35; } }
 .ci-item {
   display: flex;
   align-items: flex-start;

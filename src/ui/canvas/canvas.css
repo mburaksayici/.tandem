@@ -298,6 +298,7 @@
 /* the frames sit under the cards, so a click on a card still reaches the card */
 .react-flow__viewport-portal { position: absolute; top: 0; left: 0; z-index: -1; }
 .feature-box:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.feature-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: calc(var(--r3) * 1.5); background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .feature-box:hover .feature-ungroup, .feature-ungroup:focus-visible { display: grid; }
 .feature-ungroup:hover { background: var(--surface-2); color: var(--text); }
 
@@ -368,6 +369,7 @@
 /* subpanels: the panel's groups as tabs in the canvas head */
 .subpanels { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .subpanels .head-btn { flex: none; }
+.canvas-head > button { flex: none; } /* the group tabs scroll; the actions never squash */
 .subpanel-n { margin-left: var(--s1); font-size: var(--t-meta); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 
 /* arrow keys travel the cards: show where you are */

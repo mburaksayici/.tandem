@@ -1,4 +1,4 @@
-import { append, MicButton } from "./Dictation";
+import { append, isDictating, MicButton, takeDictation, useLive } from "./Dictation";
 import type { CodeRef, Conversation, Folder, PermissionMode, TurnDiff } from "@shared/types";
 import { AppWindow, ArrowUp, AtSign, ChevronDown, Code, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -98,7 +98,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
   const convId = props.conv.id;
   const [text, setText] = useState(() => getDraft(convId));
   useEffect(() => setDraft(convId, text), [convId, text]);
-  const [live, setLive] = useState(""); // words being typed out by the mic, shown after the draft until they are committed
+  const live = useLive(convId); // words being typed out by the mic, shown after the draft until they are committed
   const shown = live ? append(live)(text) : text;
   const [images, setImages] = useState<(Image & { url: string })[]>([]);
   const [refs, setRefs] = useState<CodeRef[]>([]);
@@ -123,11 +123,13 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
     setImages((prev) => [...prev, ...added].slice(0, 8));
   };
   props.attachRef.current = (files) => void attach(files); // the whole chat is the drop zone, see ChatView
-  const canSend = !!text.trim() || images.length > 0 || refs.length > 0;
+  const canSend = !!text.trim() || !!live || isDictating(convId) || images.length > 0 || refs.length > 0;
   const withRefs = (draft: string) => [...refs.map(refPrompt), draft].filter(Boolean).join("\n\n");
   const send = async () => {
     if (!canSend) return;
-    const [draft, pics, sent] = [text.trim(), images, refs];
+    const said = await takeDictation(convId); // sending while dictating sends what was said so far
+    const [draft, pics, sent] = [(said ? append(said)(text) : text).trim(), images, refs];
+    if (!draft && !pics.length && !sent.length) return;
     setText("");
     setImages([]);
     setRefs([]);
@@ -280,7 +282,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
         </div>
         {props.settings}
         <span className="chat-head-fill" />
-        <MicButton agent={props.conv.agent} onLive={setLive} onText={(said) => setText(append(said))} onError={onError} />
+        <MicButton to={convId} agent={props.conv.agent} onText={(said) => setText(append(said))} onError={onError} />
         {running && (
           <button className="composer-stop" onClick={onStop} aria-label="Stop" title="Stop (interrupt the turn)">
             <Square size={12} fill="currentColor" aria-hidden />

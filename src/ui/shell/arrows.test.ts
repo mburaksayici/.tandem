@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { nearest } from "./arrows";
+import { beyond, nearest } from "./arrows";
 
 const r = (left: number, top: number) => ({ left, top, width: 100, height: 100 });
 
@@ -23,4 +23,17 @@ test("a wide row below counts as straight down, however far its centre lies side
 
 test("a small button under a full-width item is not to its left", () => {
   expect(nearest({ left: 0, top: 0, width: 200, height: 40 }, [{ left: 10, top: 300, width: 30, height: 30 }], "ArrowLeft")).toBe(-1);
+});
+
+test("regions meet only at their seams: up and down never cross between the sidebar and the page", () => {
+  expect(beyond("page", "ArrowLeft")).toBe("sidebar");
+  expect(beyond("topbar", "ArrowLeft")).toBe("sidebar");
+  expect(beyond("sidebar", "ArrowRight")).toBe("page");
+  expect(beyond("page", "ArrowUp")).toBe("topbar");
+  expect(beyond("sidebar", "ArrowUp")).toBe("topbar");
+  expect(beyond("topbar", "ArrowDown")).toBe("below");
+  expect(beyond("page", "ArrowDown")).toBeNull();
+  expect(beyond("sidebar", "ArrowDown")).toBeNull();
+  expect(beyond("page", "ArrowRight")).toBeNull();
+  expect(beyond("sidebar", "ArrowLeft")).toBeNull();
 });

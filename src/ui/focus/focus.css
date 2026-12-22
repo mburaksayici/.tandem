@@ -16,7 +16,9 @@
 .focus-page { font-size: var(--t-sm); color: var(--text-faint); white-space: nowrap; }
 
 /* panes touch: one hairline between them, no gaps */
-.focus-panes { flex: 1; min-height: 0; display: grid; gap: 1px; background: var(--border); }
+.focus-panes { position: relative; flex: 1; min-height: 0; display: grid; gap: 1px; background: var(--border); }
+/* enlarged: covers the whole grid; the others stay laid out beneath, so their scroll and drafts are where you left them */
+.fp[data-zoomed] { position: absolute; inset: 0; z-index: 3; }
 .fp { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
 /* the pane you are in, by arrows or by typing: an accent frame that flashes in then settles */
 .fp:focus { outline: none; }

@@ -6,7 +6,7 @@ import { AGENTS, agentOf, MODES } from "../chat/agents";
 import { getSettings, updateSettings } from "../settings/store";
 import { getDraft, NEW, setDraft } from "../lib/drafts";
 import { IMAGE_TYPES, toImages } from "../chat/ChatView";
-import { append, MicButton } from "../chat/Dictation";
+import { append, isDictating, MicButton, takeDictation, useLive } from "../chat/Dictation";
 import type { Image } from "../chat/useChat";
 import "../chat/chat.css";
 
@@ -23,7 +23,7 @@ export function NewConversation(props: {
   const [prompt, setPrompt] = useState(() => props.initialPrompt || getDraft(NEW));
   useEffect(() => setDraft(NEW, prompt), [prompt]);
   const cancel = () => { setDraft(NEW, ""); props.onCancel(); };
-  const [live, setLive] = useState("");
+  const live = useLive(NEW);
   const [agent, setAgent] = useState<AgentKind>(() => getSettings().defaultAgent);
   const [model, setModel] = useState<string | null>(() => getSettings().defaultModel);
   const [mode, setMode] = useState<PermissionMode>(() => getSettings().defaultMode);
@@ -41,7 +41,7 @@ export function NewConversation(props: {
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const all = picked.length === props.folders.length;
-  const ready = picked.length > 0 && (prompt.trim().length > 0 || images.length > 0) && !busy;
+  const ready = picked.length > 0 && (prompt.trim().length > 0 || !!live || isDictating(NEW) || images.length > 0) && !busy;
 
   const attach = async (files: Iterable<File>) => {
     const added = await toImages([...files], setError); // copy now: input, paste and drop lists empty after the event
@@ -53,8 +53,11 @@ export function NewConversation(props: {
     setBusy(true);
     setError(null);
     try {
+      const said = await takeDictation(NEW); // creating while dictating takes what was said so far
+      const first = (said ? append(said)(prompt) : prompt).trim();
+      if (!first && !images.length) { setBusy(false); return; }
       updateSettings({ defaultAgent: agent, defaultModel: model, defaultMode: mode }); // the last choice is the next default
-      await props.onCreate(picked, prompt.trim(), agent, model, mode, images.map(({ mediaType, data }) => ({ mediaType, data })));
+      await props.onCreate(picked, first, agent, model, mode, images.map(({ mediaType, data }) => ({ mediaType, data })));
       setDraft(NEW, "");
     } catch (err) {
       setError((err as Error).message);
@@ -139,7 +142,7 @@ export function NewConversation(props: {
               </select>
             </div>
             <span className="chat-head-fill" />
-            <MicButton agent={agent} onLive={setLive} onText={(said) => setPrompt(append(said))} onError={setError} />
+            <MicButton to={NEW} agent={agent} onText={(said) => setPrompt(append(said))} onError={setError} />
             <button className="composer-send" aria-label="Start conversation" title="Start (Enter)" disabled={!ready} onClick={() => void submit()}><ArrowUp size={18} aria-hidden /></button>
           </div>
         </div>

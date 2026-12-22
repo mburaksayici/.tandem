@@ -1,6 +1,7 @@
-import { Bell, CircleAlert, CircleCheck, CircleDot, Search } from "lucide-react";
+import { Bell, CircleAlert, CircleCheck, CircleDot, Mic, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { stopDictation, useDictation } from "../chat/Dictation";
 import { PermissionCard } from "../chat/PermissionCard";
 import { ciOverview } from "../repos/model";
 import { useRepos } from "../repos/useRepos";
@@ -45,6 +46,7 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
           <Search size={15} strokeWidth={1.75} aria-hidden /><span>Search conversations or go to…</span><kbd>⌘K</kbd>
         </button>
       </div>
+      <DictationChip />
       <CiChip />
       <div className="needs-you-wrap" ref={box}>
         <button className="needs-you" data-waiting={count > 0 || undefined} disabled={!count} aria-expanded={open} aria-haspopup="dialog"
@@ -71,6 +73,19 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
         )}
       </div>
     </header>
+  );
+}
+
+/** A dictation keeps going while you look elsewhere (CI, a repo, VS Code): a fixed-size sign that it listens; a click stops it. */
+function DictationChip() {
+  const d = useDictation();
+  if (!d) return null;
+  const label = d.state === "failed" ? "Dictation failed" : d.state === "finishing" ? "Finishing…" : "Listening";
+  return (
+    <button className="ci-chip dictation-chip" data-kind={d.state === "failed" ? "err" : undefined} data-state={d.state} disabled={d.state === "finishing"}
+      title={d.state === "failed" ? `${d.live}. Click to dismiss` : "Stop dictation: the words stay in their text box"} onClick={stopDictation}>
+      <Mic size={16} aria-hidden /><span>{label}</span>
+    </button>
   );
 }
 

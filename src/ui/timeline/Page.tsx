@@ -28,6 +28,9 @@ export default function TimelinePage() {
   // origin: a fixed time for x = 0, so scrolling and zooming only move the view
   const origin = useMemo(() => (entries?.[0]?.ts ?? Date.now()) - 30 * DAY, [entries?.[0]?.ts]);
   const layout = useMemo(() => layoutTimeline(entries ?? [], laneIds, view.ppd, origin), [entries, laneIds, view.ppd, origin]);
+  // arrows pan only while cards lie beyond the view that way; past the last one, left leaves for the sidebar
+  const cardW = cardSize(view.ppd).w;
+  const more = { left: layout.placed.some((p) => p.cardX < view.x), right: layout.placed.some((p) => p.cardX + cardW > view.x + size.w) };
   const from = origin + ((view.x - 80) / view.ppd) * DAY;
   const ticks = useMemo(() => axisTicks(from, from + ((size.w + 160) / view.ppd) * DAY, view.ppd), [Math.round(from / DAY), size.w, view.ppd]);
   const tsX = (ts: number) => ((ts - origin) / DAY) * view.ppd - view.x;
@@ -114,8 +117,8 @@ export default function TimelinePage() {
       if (e.key === "+" || e.key === "=") zoomTo(view.ppd * 1.5);
       if (e.key === "-") zoomTo(view.ppd / 1.5);
       if (e.key === "0") fit();
-      if (e.key === "ArrowLeft") setView((v) => ({ ...v, x: v.x - 160 }));
-      if (e.key === "ArrowRight") setView((v) => ({ ...v, x: v.x + 160 }));
+      if (e.key === "ArrowLeft" && more.left) setView((v) => ({ ...v, x: v.x - 160 }));
+      if (e.key === "ArrowRight" && more.right) setView((v) => ({ ...v, x: v.x + 160 }));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -191,7 +194,7 @@ export default function TimelinePage() {
             );
           })}
         </div>
-        <div className="tl-view" data-pan ref={box} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+        <div className="tl-view" data-pan={[more.left && "left", more.right && "right"].filter(Boolean).join(" ")} ref={box} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
           onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
           {entries && size.w > 0 && (
             <Graph layout={layout} view={view} width={size.w} height={size.h} ticks={ticks} laneIds={laneIds} folders={folders}

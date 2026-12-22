@@ -1,9 +1,10 @@
 import type { AgentKind, Conversation, Feature, PermissionMode, Folder, SessionState } from "@shared/types";
-import { Focus, Keyboard, LayoutGrid, Plus, X } from "lucide-react";
+import { Focus, Keyboard, LayoutGrid, Maximize2, Minimize2, Plus, X } from "lucide-react";
 import { createContext, memo, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { NewConversation } from "../canvas/NewConversation";
 import { StateBadge } from "../canvas/StateBadge";
 import { ChatView } from "../chat/ChatView";
+import { isDictating } from "../chat/Dictation";
 import type { Image } from "../chat/useChat";
 import { api, subscribe } from "../lib/api";
 import { draftAt, getDraft, NEW } from "../lib/drafts";
@@ -87,20 +88,31 @@ export const FocusContext = createContext<ReturnType<typeof useFocusData> | null
 
 /** One conversation in the grid. Memoized: an event elsewhere must not re-render every pane's transcript. */
 const Pane = memo(function Pane(props: { conv: Conversation; index: number; alert?: SessionState; panel?: string; folders: Folder[];
-  at: React.RefObject<number>; onClear: (id: string) => void; onHide: (id: string) => void }) {
+  at: React.RefObject<number>; onClear: (id: string) => void; onHide: (id: string) => void;
+  zoomed: boolean; covered: boolean; onZoom: (id: string | null) => void }) {
   const { conv: c, index: i } = props;
+  const zoom = () => props.onZoom(props.zoomed ? null : c.id);
   const touch = () => { props.at.current = i; props.onClear(c.id); };
   return (
-    <section className="fp" tabIndex={-1} data-alert={props.alert} aria-label={c.title || "New conversation"} onPointerDownCapture={touch} onFocusCapture={touch}
+    <section className="fp" tabIndex={-1} data-alert={props.alert} data-zoomed={props.zoomed || undefined} inert={props.covered} aria-label={c.title || "New conversation"} onPointerDownCapture={touch} onFocusCapture={touch}
       onKeyDown={(e) => {
         // Esc steps out of the text so arrows travel; Enter steps back in. Open pickers stop Esc before it gets here.
-        if (e.key === "Escape" && e.target instanceof HTMLTextAreaElement) e.currentTarget.focus();
-        else if (e.key === "Enter" && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.querySelector("textarea")?.focus(); }
+        // On the pane itself, Space starts or stops dictating, and Enter while dictating sends what was said, as the pane's own buttons do.
+        // F enlarges the pane to the whole grid and back, as a video player's full screen; Esc on an enlarged pane also puts it back.
+        const pane = e.currentTarget, on = e.target === pane;
+        if (e.key === "Escape" && e.target instanceof HTMLTextAreaElement) pane.focus();
+        else if (on && e.key === "Escape" && props.zoomed) props.onZoom(null);
+        else if (on && e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); zoom(); }
+        else if (on && e.key === " ") { e.preventDefault(); if (!e.repeat) pane.querySelector<HTMLElement>(".composer-mic")?.click(); }
+        else if (on && e.key === "Enter") { e.preventDefault(); if (isDictating(c.id)) pane.querySelector<HTMLElement>(".composer-send")?.click(); else pane.querySelector("textarea")?.focus(); }
       }}>
       <header className="fp-head">
         <StateBadge state={c.state} />
         <h2 title={c.title}>{c.title || "New conversation"}</h2>
         {props.panel && <span className="fp-panel">{props.panel}</span>}
+        <button className="icon-btn" aria-label={props.zoomed ? "Back to the grid" : "Enlarge pane"} title={props.zoomed ? "Back to the grid (Esc)" : "Enlarge pane (F)"} onClick={zoom}>
+          {props.zoomed ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}
+        </button>
         <button className="icon-btn" aria-label="Hide pane" title="Hide pane: it comes back when it needs you or finishes" onClick={() => props.onHide(c.id)}><X size={14} aria-hidden /></button>
       </header>
       <ChatView conv={c} folders={props.folders} compact latestOnly />
@@ -119,6 +131,7 @@ export default function FocusPage() {
   const [hover, setHover] = useState(grid);
   const [keys, setKeys] = useState(() => localStorage.getItem(KEYS_SEEN_KEY) !== "1"); // the key guide opens by itself on the first visit
   const [page, setPage] = useState(0);
+  const [zoom, setZoom] = useState<string | null>(null); // the enlarged pane; the others stay drawn under it, so they keep their place
   const [composing, setComposing] = useState(() => !!getDraft(NEW)); // a half-written new conversation reopens
   const panesRef = useRef<HTMLDivElement>(null);
   const at = useRef(0); // the pane last clicked or focused: a click in a transcript leaves focus on the body
@@ -130,8 +143,9 @@ export default function FocusPage() {
   const { panes: shown, page: pg, pages } = pickPanes(data.convs, { scope: known ? scope : "all", rank: data.rank, hidden: data.hidden, max: grid.cols * grid.rows, page });
   const cols = Math.min(grid.cols, shown.length || 1);
   const rows = Math.ceil(shown.length / cols) || 1;
-  const nav = useRef({ cols, count: shown.length, pg, pages });
-  nav.current = { cols, count: shown.length, pg, pages };
+  const zoomed = shown.some((c) => c.id === zoom) ? zoom : null; // a pane closed, hidden or paged away is not enlarged
+  const nav = useRef({ cols, count: shown.length, pg, pages, zoomed });
+  nav.current = { cols, count: shown.length, pg, pages, zoomed };
   useEffect(() => setPage(0), [scope, grid.cols, grid.rows]);
 
   const panes = () => Array.from(panesRef.current?.children ?? []) as HTMLElement[];
@@ -148,7 +162,8 @@ export default function FocusPage() {
     const current = () => { const i = panes().findIndex((el) => el.contains(document.activeElement)); return i >= 0 ? i : at.current; };
     /** false = nothing that way: the app's arrows take it (left of the first pane is the sidebar). */
     const travel = (key: string) => {
-      const { cols, count, pg, pages } = nav.current;
+      const { cols, count, pg, pages, zoomed } = nav.current;
+      if (zoomed) return false; // an enlarged pane is alone: the arrows leave for the bar and sidebar
       const i = current(), m = move(i, key, cols, count);
       if (!m.turn && m.i === i && panes()[i]?.contains(document.activeElement)) return false; // off the top or bottom row: the page's controls
       if (!m.turn) { focusPane(m.i); return true; }
@@ -159,7 +174,7 @@ export default function FocusPage() {
     };
     // plain arrows only where they would do nothing else: no field focused, or an empty composer
     const free = (el: Element | null) => !el || el === document.body || (!!panesRef.current?.contains(el) && el.tagName !== "SELECT"
-      && !(el as HTMLElement).isContentEditable && !((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value));
+      && !(el as HTMLElement).isContentEditable && !((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value && !el.readOnly));
     const onKey = (e: KeyboardEvent) => {
       if (e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && free(document.activeElement) && travel(e.key)) e.preventDefault();
     };
@@ -235,8 +250,10 @@ export default function FocusPage() {
                 <p>Move between panes without the mouse:</p>
                 <ul>
                   <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span> move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar; above the top row, the bar.</li>
-                  <li><span><kbd>Esc</kbd></span> step out of the reply box. Then the arrows move, even with a draft.</li>
+                  <li><span><kbd>Esc</kbd></span> step out of the reply box. Then the arrows move, even with a draft. On an enlarged pane, back to the grid.</li>
                   <li><span><kbd>Enter</kbd></span> step back into the reply box.</li>
+                  <li><span><kbd>F</kbd></span> on a pane, enlarge it to read the whole reply; <kbd>F</kbd> again or <kbd>Esc</kbd> puts it back in the grid. The button at the pane's top right does the same.</li>
+                  <li><span><kbd>Space</kbd></span> on a pane, start dictating; again to stop. <kbd>Enter</kbd> while dictating sends.</li>
                 </ul>
                 <div className="focus-keys-actions">
                   <button className="btn-ghost" autoFocus onClick={closeKeys}>Got it</button>
@@ -255,7 +272,8 @@ export default function FocusPage() {
         <div ref={panesRef} className="focus-panes" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
           {shown.map((c, i) => (
             <Pane key={c.id} conv={c} index={i} alert={data.alerts[c.id]} panel={(!known || scope === "all") && panels.length > 1 ? panelName(c.panelId) : undefined}
-              folders={data.folders[c.panelId] ?? NO_FOLDERS} at={at} onClear={data.clear} onHide={data.hide} />
+              folders={data.folders[c.panelId] ?? NO_FOLDERS} at={at} onClear={data.clear} onHide={data.hide}
+              zoomed={zoomed === c.id} covered={!!zoomed && zoomed !== c.id} onZoom={setZoom} />
           ))}
         </div>
       ) : (

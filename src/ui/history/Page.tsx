@@ -113,8 +113,9 @@ export default function HistoryPage() {
 
   const onKey = (e: React.KeyboardEvent) => {
     const n = hits?.length ?? 0;
-    if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(s + 1, n - 1)); }
-    if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
+    // with no results, or above the first, the app's arrows take it: the filters, the top bar
+    if (e.key === "ArrowDown" && n) { e.preventDefault(); setSel((s) => Math.min(s + 1, n - 1)); }
+    if (e.key === "ArrowUp" && sel > 0) { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
     if (e.key === "Enter" && hits?.[sel]) { e.preventDefault(); e.metaKey ? void restore(hits[sel]) : setReading(hits[sel]); }
     if (e.key === "Escape" && q) { e.preventDefault(); setQ(""); }
   };

@@ -18,8 +18,9 @@ import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, Lasso, SuggestPanel, typ
 import { arrange, gridSlots, inside, type Pt } from "./lasso";
 import { ImportSessions } from "./ImportSessions";
 import { NewConversation } from "./NewConversation";
-import { MicButton } from "../chat/Dictation";
+import { MicButton, useLive } from "../chat/Dictation";
 import { getSettings } from "../settings/store";
+import { intoPage } from "../shell/arrows";
 import { useConversations } from "./useConversations";
 
 const nodeTypes = { conv: Card };
@@ -63,7 +64,7 @@ function Canvas() {
   const [open, setOpen] = useState<{ id: string; full: boolean; closing: boolean } | null>(null);
   const [composerAt, setComposerAt] = useState(() => (getDraft(NEW) ? lastComposerAt : null)); // a half-written new conversation reopens
   useEffect(() => { lastComposerAt = composerAt; }, [composerAt]);
-  const [heard, setHeard] = useState(""); // the canvas mic, as it is typed out
+  const heard = useLive(NEW); // the canvas mic, as it is typed out
   const [spoken, setSpoken] = useState(""); // what the canvas mic heard: the first prompt of the next conversation
   const [drawer, setDrawer] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -123,7 +124,7 @@ function Canvas() {
       const convFolders = conv.folderIds.flatMap((id) => folders.filter((f) => f.id === id));
       const isOpen = conv.id === inCard;
       const data = { conv, folders: convFolders, panelFolders: folders, open: isOpen, onClose: close, onExpand: expand, onCollapse: collapse };
-      const extra = { draggable: !isOpen && !recent, zIndex: isOpen ? 1000 : 0, className: matches && !matches.has(conv.id) ? "card-dim" : undefined, style: { transitionDelay: `${Math.min(rank.get(conv.id)!, 20) * 30}ms` } };
+      const extra = { draggable: !isOpen && !recent, zIndex: isOpen ? 1000 : 0, className: [matches && !matches.has(conv.id) && "card-dim", !sub && !recent && conv.featureId && "card-grouped"].filter(Boolean).join(" ") || undefined, style: { transitionDelay: `${Math.min(rank.get(conv.id)!, 20) * 30}ms` } };
       const found = gathered.get(conv.id); // find hits fly out to a grid beside the canvas; the rest stay put, dimmed
       const home = recent ? slots[rank.get(conv.id)!]! : found ?? { x: conv.x, y: conv.y };
       return old ? { ...old, ...extra, draggable: extra.draggable && !found, position: old.dragging && !recent && !found ? old.position : home, data }
@@ -132,11 +133,19 @@ function Canvas() {
     });
   }, [convs, sub, folders, close, inCard, recent, recentColumns, matchKey]);
 
-  // entering or leaving a subpanel fits what is now on the canvas
+  // entering or leaving a subpanel fits what is now on the canvas; arrows carry on from its first card, or from the group just left
   const subMounted = useRef(false);
+  const lastSub = useRef(sub);
   useEffect(() => {
+    const left = lastSub.current;
+    lastSub.current = sub;
     if (!subMounted.current) { subMounted.current = true; return; }
-    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : 500 }), 60);
+    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : 500 }).then(() => {
+      const at = document.activeElement;
+      if (at !== document.body && !at?.matches(".card-grouped")) return; // a tab or control the user is on keeps the focus
+      const box = !sub && left && wrap.current?.querySelector<HTMLElement>(`.feature-box[data-id="${left}"]`);
+      if (box) box.focus({ preventScroll: true }); else intoPage();
+    }), 60);
   }, [sub]);
 
   // gather on a find, fly back when it clears
@@ -178,7 +187,12 @@ function Canvas() {
   };
 
   // the grown card must fit and be readable: centre on it, at 100% zoom unless the window is too small
+  const wasInCard = useRef<string | null>(null);
   useEffect(() => {
+    const was = wasInCard.current;
+    wasInCard.current = inCard;
+    // shrunk back: arrows carry on from that card
+    if (!inCard && was && document.activeElement === document.body) wrap.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${was}"]`)?.focus({ preventScroll: true });
     const conv = inCard && convs.find((c) => c.id === inCard);
     if (!conv) return;
     const r = wrap.current!.getBoundingClientRect();
@@ -286,6 +300,15 @@ function Canvas() {
     return [{ feature, x: x0 - BOX_PAD, y: y0 - BOX_TOP, w: x1 - x0 + 2 * BOX_PAD, h: y1 - y0 + BOX_TOP + BOX_PAD }];
   });
 
+  /** Arrows travel the whole canvas: a card or group they land on outside the clear middle slides into view. */
+  const follow = (el: Element) => {
+    if (!el.matches(".react-flow__node:focus-visible, .feature-box:focus-visible") || inCard) return; // a press to drag is no travel
+    const r = el.getBoundingClientRect(), w = wrap.current!.getBoundingClientRect();
+    if (r.left >= w.left + 48 && r.right <= w.right - 48 && r.top >= w.top + 96 && r.bottom <= w.bottom - 128) return; // FIT_PAD
+    const c = flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    void flow.setCenter(c.x, c.y, { zoom: flow.getZoom(), duration: reducedMotion() ? 0 : 300 });
+  };
+
   const openChat = (id: string) => setOpen((o) => (o?.id === id ? o : { id, full: o?.full ?? false, closing: false }));
 
   const newAt = (clientX?: number, clientY?: number) => {
@@ -352,7 +375,7 @@ function Canvas() {
   const groups = features.filter((f) => convs.some((c) => c.featureId === f.id)); // a group with open conversations can be a subpanel
 
   return (
-    <div className="canvas" ref={wrap} data-tween={recent || tween || undefined}
+    <div className="canvas" ref={wrap} data-tween={recent || tween || undefined} onFocus={(e) => follow(e.target)}
       onDoubleClick={(e) => (e.target as Element).classList.contains("react-flow__pane") && newAt(e.clientX, e.clientY)}>
       <ReactFlow<CardNode>
         nodes={nodes}
@@ -434,7 +457,7 @@ function Canvas() {
       </header>
       {!composerAt && !open && (
         <div className="canvas-voice">
-          <MicButton agent={getSettings().defaultAgent} onError={setError} onLive={setHeard} onText={(said) => { setSpoken(said); newAt(); }} />
+          <MicButton to={NEW} agent={getSettings().defaultAgent} onError={setError} onText={(said) => { setSpoken(said); newAt(); }} />
           <span className="canvas-voice-hint" role="status">{heard || "Hold to talk: starts a new conversation"}</span>
         </div>
       )}

@@ -4,8 +4,10 @@ import { useEffect } from "react";
 type Rect = Pick<DOMRect, "left" | "top" | "width" | "height">;
 type Dir = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 
-/** Focus panes and canvas cards: arrows land on them whole; Enter goes inside. */
-const PANES = ".fp, .react-flow__node";
+/** Focus panes, canvas cards and groups, editors: arrows land on them whole; Enter goes inside, Esc back out. A grouped card is reached by entering its group. */
+const PANES = ".fp, .react-flow__node:not(.card-grouped), .feature-box[tabindex], .diff-view, .vscode-frame";
+/** Tab rows (the panels, the canvas's groups): up and down stop at them on the way out of the panes, landing on the chosen tab. */
+const ROWS = '[role="tablist"], .subpanels';
 const CONTROLS = 'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 const REGIONS = ".topbar, .sidebar, main.content";
 
@@ -30,14 +32,28 @@ export function nearest(from: Rect, rects: Rect[], dir: Dir): number {
 const shown = (el: HTMLElement) => el.getClientRects().length > 0 && !el.closest("[hidden], [inert]");
 /** Where arrows can land inside `root`: whole panes and cards, and every control outside them. */
 const stops = (root: Element) => Array.from(root.querySelectorAll<HTMLElement>(`${PANES}, ${CONTROLS}`))
-  .filter((el) => shown(el) && (el.matches(PANES) || !el.parentElement?.closest(PANES)));
+  .filter((el) => shown(el) && !el.matches(".card-grouped") && (el.matches(PANES) || !el.parentElement?.closest(PANES)));
 
 /** Focus the closest of `pool` from `from` that way; false when nothing lies that way. */
 function step(from: HTMLElement, pool: HTMLElement[], dir: Dir) {
   const os = pool.filter((o) => o !== from && !o.contains(from) && !from.contains(o));
   const next = os[nearest(from.getBoundingClientRect(), os.map((o) => o.getBoundingClientRect()), dir)];
-  next?.focus();
+  next?.focus({ preventScroll: !!next.closest(".react-flow") }); // the canvas pans to it itself; a scrolled flow pane breaks its layout
   return !!next;
+}
+
+/** A tab row's chosen tab, else its first. */
+const chosen = (row: Element) => { const tabs = stops(row); return tabs.find((t) => t.matches('[aria-selected="true"], [aria-pressed="true"], [aria-current]')) ?? tabs[0]; };
+
+/** Up or down to the closest tab row whose middle lies that way (a tall group half under the head still has its tabs above), on its chosen tab. */
+function toRow(from: HTMLElement, rows: Element[], dir: Dir) {
+  const mid = (r: DOMRect) => r.top + r.height / 2;
+  const at = mid(from.getBoundingClientRect()), sign = dir === "ArrowDown" ? 1 : -1;
+  const row = rows.filter((r) => !r.contains(from)).map((r) => ({ r, d: sign * (mid(r.getBoundingClientRect()) - at) }))
+    .filter((x) => x.d > 0 && chosen(x.r)).sort((a, b) => a.d - b.d)[0]?.r;
+  const tab = row && chosen(row);
+  tab?.focus();
+  return !!tab;
 }
 
 const toSidebar = () => {
@@ -46,7 +62,7 @@ const toSidebar = () => {
 };
 
 /** Into the page: its top-left pane or card (on screen if any), else its top-left control. */
-function intoPage() {
+export function intoPage() {
   const main = document.querySelector("main.content");
   if (!main) return;
   const view = main.getBoundingClientRect();
@@ -55,7 +71,49 @@ function intoPage() {
   const pool = panes.length ? panes : all;
   const seen = pool.filter((el) => { const r = el.getBoundingClientRect(); return r.right > view.left && r.left < view.right && r.bottom > view.top && r.top < view.bottom; });
   const corner = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.left + r.top; };
-  (seen.length ? seen : pool).sort((a, b) => corner(a) - corner(b))[0]?.focus();
+  (seen.length ? seen : pool).sort((a, b) => corner(a) - corner(b))[0]?.focus({ preventScroll: true });
+}
+
+let last: HTMLElement | null = null; // the page's last focused stop, so coming back from the sidebar lands where you left
+/** Back into the page where you left it, else its top-left. */
+const back = () => (last?.isConnected && shown(last) && last.closest("main.content") ? last.focus({ preventScroll: !!last.closest(".react-flow") }) : intoPage());
+
+/** A sidebar item, as a click would: the current section goes back into its page; another opens and is stepped into once drawn (its data may still load). */
+function open(item: HTMLElement) {
+  if (item.matches('[aria-current="page"]')) return back();
+  item.click();
+  const until = performance.now() + 1500;
+  let ours: Element | null = null;
+  // keep landing while the page draws: a card that shows up late beats a header button, a button that turns disabled drops focus
+  const land = () => {
+    const at = document.activeElement;
+    if (at !== item && at !== document.body && !(at && at === ours && !at.matches(PANES))) return; // the page focused something itself, or you moved on
+    intoPage();
+    ours = document.activeElement;
+    if (performance.now() < until) requestAnimationFrame(land);
+  };
+  requestAnimationFrame(land);
+}
+
+/** Where an arrow leaves its region once nothing in it lies that way. Regions meet only at their seams:
+ *  left of the top bar or page is the sidebar, right of the sidebar the page, above anything the top bar, below the top bar what lies under it. */
+export function beyond(region: "topbar" | "sidebar" | "page", dir: Dir): "sidebar" | "page" | "topbar" | "below" | null {
+  if (dir === "ArrowLeft") return region === "sidebar" ? null : "sidebar";
+  if (dir === "ArrowRight") return region === "sidebar" ? "page" : null;
+  if (dir === "ArrowUp") return region === "topbar" ? null : "topbar";
+  return region === "topbar" ? "below" : null;
+}
+
+/** Scroll the nearest box holding `el` that can still scroll that way; false when none can. */
+function scrollOn(el: HTMLElement, dir: Dir) {
+  const down = dir === "ArrowDown";
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (p.scrollHeight <= p.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+    if (down ? p.scrollTop + p.clientHeight >= p.scrollHeight - 1 : p.scrollTop <= 0) continue;
+    p.scrollBy({ top: (down ? 1 : -1) * p.clientHeight * 0.4, behavior: "smooth" });
+    return true;
+  }
+  return false;
 }
 
 const CARET_TYPES = /^(text|search|email|url|password|tel)$/;
@@ -64,12 +122,13 @@ const CARET_TYPES = /^(text|search|email|url|password|tel)$/;
 export function free(el: Element | null, dir: Dir) {
   if (!el || el === document.body) return true;
   if ((el as HTMLElement).isContentEditable) return false;
+  if (el.closest(".monaco-editor")) return false; // an editor's arrows move its caret; Esc steps out
   if (el instanceof HTMLSelectElement) return dir === "ArrowLeft" || dir === "ArrowRight"; // up and down pick an option
   const field = el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && CARET_TYPES.test(el.type));
   if (el instanceof HTMLInputElement && !field) return !/^(radio|range|number|date|datetime-local|month|week|time)$/.test(el.type);
   if (!field) return true;
   const f = el as HTMLInputElement | HTMLTextAreaElement;
-  if (!f.value) return true;
+  if (!f.value || f.readOnly) return true; // read-only while dictating: the words keep coming wherever you go
   if (f.closest(".fp, .composer")) return false;
   if (f instanceof HTMLInputElement && (dir === "ArrowUp" || dir === "ArrowDown")) return true;
   const at = dir === "ArrowLeft" || dir === "ArrowUp" ? 0 : f.value.length;
@@ -80,34 +139,60 @@ export function free(el: Element | null, dir: Dir) {
 export function useArrowNav() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Enter on a canvas card opens it, as a click does
-      if (e.key === "Enter" && document.activeElement?.classList.contains("react-flow__node")) { e.preventDefault(); (document.activeElement as HTMLElement).click(); return; }
-      if (e.defaultPrevented || !e.key.startsWith("Arrow") || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.defaultPrevented) return;
+      const at = document.activeElement as HTMLElement | null;
+      // Enter on a pane goes inside it (a canvas card opens, as a click does); Esc inside one steps back out to it
+      if (e.key === "Enter" && at?.matches(PANES)) {
+        e.preventDefault();
+        if (at.matches(".react-flow__node")) at.click(); else Array.from(at.querySelectorAll<HTMLElement>("iframe, textarea:not(.ime-text-area), .native-edit-context")).at(-1)?.focus(); // the last: a diff's changed side
+        return;
+      }
+      if (e.key === "Escape" && at && at !== document.body && !at.matches(PANES)) { at.parentElement?.closest<HTMLElement>(PANES)?.focus(); return; }
+      if (!e.key.startsWith("Arrow") || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const dir = e.key as Dir;
-      const el = document.activeElement as HTMLElement | null;
+      const el = at;
       if (!free(el, dir)) return;
       const region = el?.closest(REGIONS);
       if (!el || !region) { // nothing focused yet
-        if (dir === "ArrowLeft") toSidebar(); else intoPage();
+        if (dir === "ArrowLeft") toSidebar(); else back();
         e.preventDefault();
         return;
       }
+      // right of a sidebar item opens it, as a click does
+      if (dir === "ArrowRight" && el.matches(".sidebar .side-item")) { open(el); e.preventDefault(); return; }
       // an open dialog or popover keeps the arrows inside it
       const dialog = el.closest('[role="dialog"], dialog');
       if (dialog) { if (step(el, stops(dialog), dir)) e.preventDefault(); return; }
       const from = el.closest<HTMLElement>(PANES) ?? el;
       const own = stops(region);
-      // from a pane or card, its neighbours come first; a control above or beside them comes next
-      const moved = (from.matches(PANES) && step(from, own.filter((o) => o.matches(PANES)), dir)) || step(from, own, dir);
+      // from a pane or card, its neighbours come first, and sideways only they; up or down, a tab row (from a row, the next row); then the nearest control
+      const vertical = dir === "ArrowUp" || dir === "ArrowDown";
+      const pane = from.matches(PANES);
+      const rows = pane ? Array.from(region.querySelectorAll(ROWS)) : el.closest(ROWS) ? Array.from(document.querySelectorAll(ROWS)) : [];
+      const moved = (pane && step(from, own.filter((o) => o.matches(PANES)), dir)) || (vertical && (toRow(from, rows, dir) || step(from, own, dir))) || (!pane && step(from, own, dir));
       if (!moved) {
-        if ((dir === "ArrowLeft" || dir === "ArrowRight") && el.closest("[data-pan]")) return; // the page pans sideways to show more (Timeline)
-        if (region.matches("main.content") && dir === "ArrowLeft") toSidebar();
-        else if (region.matches(".sidebar") && dir === "ArrowRight") intoPage();
-        else if (!step(from, Array.from(document.querySelectorAll(REGIONS)).filter((r) => r !== region).flatMap(stops), dir)) return;
+        if (!vertical && el.closest(`[data-pan~="${dir === "ArrowLeft" ? "left" : "right"}"]`)) return; // the page pans sideways to show more (Timeline)
+        if (vertical && scrollOn(el, dir)) { e.preventDefault(); return; } // nothing further that way: the page scrolls, so a long one still reads by arrows
+        const to = beyond(region.matches(".topbar") ? "topbar" : region.matches(".sidebar") ? "sidebar" : "page", dir);
+        if (to === "sidebar") toSidebar();
+        else if (to === "page") back();
+        else if (!to || !step(from, Array.from(document.querySelectorAll(to === "topbar" ? ".topbar" : ".sidebar, main.content")).flatMap(stops), dir)) return;
       }
+      const row = vertical && document.activeElement?.closest(ROWS);
+      if (row && !row.contains(from)) chosen(row)?.focus(); // up or down into a tab row lands on its chosen tab
       e.preventDefault();
     };
+    const onFocus = (e: FocusEvent) => { const t = e.target as HTMLElement; if (t.closest?.("main.content") && !t.closest('[role="dialog"], dialog')) last = t.closest<HTMLElement>(PANES) ?? t; };
+    // an editor keeps Esc to itself, so it is caught on the way in; its find box still closes first
+    const onEsc = (e: KeyboardEvent) => {
+      const ed = e.key === "Escape" && (e.target as Element).closest?.(".monaco-editor");
+      if (!ed || ed.querySelector(".find-widget.visible")) return;
+      const pane = ed.closest<HTMLElement>(PANES);
+      if (pane) { e.preventDefault(); e.stopPropagation(); pane.focus(); }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onEsc, true);
+    window.addEventListener("focusin", onFocus);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keydown", onEsc, true); window.removeEventListener("focusin", onFocus); };
   }, []);
 }

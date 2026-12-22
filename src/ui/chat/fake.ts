@@ -10,6 +10,7 @@ const RealSocket = window.WebSocket;
 window.WebSocket = class extends RealSocket {
   constructor(url: string | URL, protocols?: string | string[]) {
     super(url, protocols);
+    if (!String(url).includes("/api/events")) return; // the event stream only, not dictation's socket
     sockets.add(this);
     this.addEventListener("close", () => sockets.delete(this));
   }

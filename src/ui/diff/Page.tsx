@@ -81,7 +81,7 @@ function Frame({ panelId, look, hidden }: { panelId: string; look: string; hidde
     return () => { stale = true; };
   }, [panelId, foldersChanged, look]);
   return (
-    <div className="vscode-frame" hidden={hidden}>
+    <div className="vscode-frame" tabIndex={-1} aria-label="VS Code" hidden={hidden}>
       {url && <iframe src={url} title="VS Code" allow="clipboard-read; clipboard-write" />}
       {(error || !url) && (
         <div className="diff-status-bar" data-overlay role={error ? "alert" : "status"} aria-live="polite" data-error={!!error || undefined}>
@@ -242,7 +242,7 @@ function DiffPage({ visible }: { visible: boolean }) {
             ))}
           </ul>
         </nav>
-        <div className="diff-view">
+        <div className="diff-view" tabIndex={-1} aria-label="Diff">
           {sides.before !== undefined && sides.after !== undefined && !file.binary && (
             <Suspense>
               <DiffEditor before={sides.before} after={sides.after} path={file.path} panelId={conv?.panelId ?? active!.id}

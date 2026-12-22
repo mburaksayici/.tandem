@@ -97,8 +97,11 @@ export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => v
   return (
     <ViewportPortal>
       {props.boxes.map(({ feature, x, y, w, h }) => (
-        <div key={feature.id} className="feature-box nopan nodrag" style={{ transform: `translate(${x}px, ${y}px)`, width: w, height: h }}
+        <div key={feature.id} data-id={feature.id} className="feature-box nopan nodrag" style={{ transform: `translate(${x}px, ${y}px)`, width: w, height: h }}
           title={`Click for a new conversation in ${feature.name}; drag to move the group`}
+          // arrows travel the groups; Enter opens one as a subpanel, where they travel its cards
+          tabIndex={props.onEnter ? -1 : undefined} aria-label={props.onEnter ? `${feature.name}: Enter opens it` : undefined}
+          onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget && props.onEnter) { e.preventDefault(); e.currentTarget.blur(); props.onEnter(feature); } }}
           onPointerDown={(e) => { if ((e.target as Element).closest("button")) return; e.currentTarget.setPointerCapture(e.pointerId); last.current = { x: e.clientX, y: e.clientY }; travel.current = 0; }}
           onPointerMove={(e) => {
             if (!last.current) return;
