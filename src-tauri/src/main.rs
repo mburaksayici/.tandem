@@ -19,8 +19,12 @@ fn start_server(resources: &Path) -> Result<(serde_json::Value, Option<Child>), 
     if cfg!(debug_assertions) {
         return Ok((serde_json::json!({ "port": 7420, "token": "dev" }), None));
     }
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("tandem-server");
-    let mut child = Command::new(&exe)
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(format!("tandem-server{}", std::env::consts::EXE_SUFFIX));
+    let mut cmd = Command::new(&exe);
+    // the GUI has no console, so Windows would open one just for the server
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000); // CREATE_NO_WINDOW
+    let mut child = cmd
         .env("TANDEM_PORT", "0")
         .env("TANDEM_PACKAGED", "1")
         .env("TANDEM_RESOURCES", resources)
@@ -45,7 +49,9 @@ fn start_server(resources: &Path) -> Result<(serde_json::Value, Option<Child>), 
 }
 
 /// SIGTERM first so the server runs its cleanup (VS Code, running apps, agent CLIs); SIGKILL only if it hangs.
+/// shortcut: Windows has no SIGTERM, so there the server is killed after the wait and skips its cleanup
 fn stop_server(mut child: Child) {
+    #[cfg(unix)]
     let _ = Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
     for _ in 0..30 {
         if matches!(child.try_wait(), Ok(Some(_))) {
