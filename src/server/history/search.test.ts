@@ -19,7 +19,7 @@ const ids = (q: string, f: object = {}) => searchHistory(db, { q, ...f }, NOW).m
 
 beforeEach(() => {
   db = openDb(":memory:");
-  db.run("INSERT INTO panels VALUES ('p1', 'Payments', 0, 0), ('p2', 'Infra', 1, 0)");
+  db.run("INSERT INTO panels (id, name, \"order\", created_at) VALUES ('p1', 'Payments', 0, 0), ('p2', 'Infra', 1, 0)");
   db.run("INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES ('fa', 'p1', '/a', 'billing-api', 1, NULL), ('fb', 'p1', '/b', 'web', 1, NULL), ('fc', 'p2', '/c', 'terraform', 0, NULL)");
 });
 

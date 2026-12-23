@@ -17,7 +17,7 @@ let convId: string;
 beforeEach(() => {
   events = [];
   ctx = { db: openDb(":memory:"), dataDir: dir, emit: (e) => events.push(e) };
-  ctx.db.run("INSERT INTO panels VALUES ('p1', 'one', 0, 0)");
+  ctx.db.run("INSERT INTO panels (id, name, \"order\", created_at) VALUES ('p1', 'one', 0, 0)");
   ctx.db.run("INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES ('f1', 'p1', ?, 'tmp', 0, NULL)", [dir]);
   convId = insertConversation(ctx.db, { panelId: "p1", agent: "claude", agentSessionId: null, title: "t", summary: "", state: "done", status: "open", folderIds: ["f1"], x: 0, y: 0, isApp: false, closedAt: null }).id;
 });

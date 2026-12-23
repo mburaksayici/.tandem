@@ -45,11 +45,21 @@ test("the last panel can't be removed; another can", async () => {
   expect(await call("DELETE /api/panels/:id", { id: q.id })).toEqual({ ok: true });
 });
 
-test("a panel with conversations in history is not removed", async () => {
+test("removing is soft: history keeps the panel's conversations and it can be restored, within the limit", async () => {
   await call("GET /api/panels");
   const q = await call("POST /api/panels", {}, { name: "B" });
-  db.query(`INSERT INTO conversations (id, panel_id, created_at, updated_at, status) VALUES ('c', ?, 0, 0, 'closed')`).run(q.id);
-  expect(await status(call("DELETE /api/panels/:id", { id: q.id }))).toBe(400);
+  db.query(`INSERT INTO conversations (id, panel_id, created_at, updated_at, status) VALUES ('c', ?, 0, 0, 'open')`).run(q.id);
+  expect(await status(call("DELETE /api/panels/:id", { id: q.id }))).toBe(400); // an open one would run unseen
+  db.query(`UPDATE conversations SET status = 'closed'`).run();
+  await call("DELETE /api/panels/:id", { id: q.id });
+  expect((await call("GET /api/panels")).map((p) => p.name)).toEqual(["Panel 1"]);
+  expect((await call("GET /api/panels/removed")).map((p) => p.name)).toEqual(["B"]);
+  expect(db.query(`SELECT COUNT(*) AS n FROM conversations WHERE panel_id = ?`).get(q.id)).toEqual({ n: 1 });
+  for (const name of ["C", "D", "E"]) await call("POST /api/panels", {}, { name });
+  expect(await status(call("POST /api/panels/:id/restore", { id: q.id }))).toBe(400);
+  await call("DELETE /api/panels/:id", { id: (await call("GET /api/panels")).at(-1)!.id });
+  expect((await call("POST /api/panels/:id/restore", { id: q.id })).name).toBe("B");
+  expect((await call("GET /api/panels")).map((p) => p.name)).toEqual(["Panel 1", "B", "C", "D"]);
 });
 
 test("adding folders detects git and the GitHub repo, and ignores duplicates", async () => {

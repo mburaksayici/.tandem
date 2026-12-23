@@ -57,7 +57,7 @@ const conv0 = { panelId: "p1", folderIds: ["fa", "fb"], prompt: "add a README", 
 
 beforeEach(() => {
   db = openDb(":memory:");
-  db.run("INSERT INTO panels VALUES ('p1', 'one', 0, 0)");
+  db.run("INSERT INTO panels (id, name, \"order\", created_at) VALUES ('p1', 'one', 0, 0)");
   db.run("INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES ('fa', 'p1', '/a', 'a', 0, NULL), ('fb', 'p1', '/b', 'b', 0, NULL)");
   events = [];
   mainCalls = [];

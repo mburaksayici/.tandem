@@ -21,7 +21,7 @@ const folders: Record<string, [panel: keyof typeof panels, isGit: boolean]> = {
 };
 
 db.transaction(() => {
-  Object.entries(panels).forEach(([id, name], i) => db.run("INSERT INTO panels VALUES (?, ?, ?, ?)", [id, name, i, now - 300 * DAY]));
+  Object.entries(panels).forEach(([id, name], i) => db.run("INSERT INTO panels (id, name, \"order\", created_at) VALUES (?, ?, ?, ?)", [id, name, i, now - 300 * DAY]));
   for (const [name, [panel, isGit]] of Object.entries(folders)) {
     const path = join(dir, "repos", name);
     mkdirSync(path, { recursive: true });

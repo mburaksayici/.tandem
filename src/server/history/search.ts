@@ -29,7 +29,7 @@ export function searchHistory(db: Database, query: z.infer<typeof zHistoryQuery>
   const match = toFtsQuery(query.q);
   const rows = match === null
     ? db.query<{ id: string; panel_name: string; snip: string }, (string | number)[]>(
-      `SELECT c.id, p.name AS panel_name, '' AS snip FROM conversations c JOIN panels p ON p.id = c.panel_id
+      `SELECT c.id, p.name || IIF(p.deleted_at IS NULL, '', ' (removed)') AS panel_name, '' AS snip FROM conversations c JOIN panels p ON p.id = c.panel_id
        WHERE 1${filters} ORDER BY c.updated_at DESC LIMIT ${LIMIT}`).all(...params)
     : db.query<{ id: string; panel_name: string; snip: string }, (string | number)[]>(
       `WITH hits AS (
@@ -40,7 +40,7 @@ export function searchHistory(db: Database, query: z.infer<typeof zHistoryQuery>
          SELECT conv_id, snip, MIN(rank) OVER (PARTITION BY conv_id) AS top,
                 ROW_NUMBER() OVER (PARTITION BY conv_id ORDER BY kind = 'conv', rank) AS rn FROM hits
        )
-       SELECT c.id, p.name AS panel_name, b.snip FROM best b
+       SELECT c.id, p.name || IIF(p.deleted_at IS NULL, '', ' (removed)') AS panel_name, b.snip FROM best b
        JOIN conversations c ON c.id = b.conv_id JOIN panels p ON p.id = c.panel_id
        WHERE b.rn = 1${filters}
        ORDER BY b.top / (1.0 + MAX(0, ? - c.updated_at) / ${HALF_LIFE_MS}.0) LIMIT ${LIMIT}`).all(match, ...params, now);
