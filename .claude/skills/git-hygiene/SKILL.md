@@ -9,3 +9,4 @@ description: Commit rules for tandem. Use when committing or finishing a task in
 - **Before the final commit:** `bun test` and `bunx tsc --noEmit` pass.
 - Never commit secrets, `node_modules`, build outputs or `refs/`.
 - Don't rewrite shared history. No force pushes.
+- **After every push to `main`:** follow `why-log` and write the why note.

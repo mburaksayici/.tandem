@@ -277,6 +277,11 @@ I would like to on my focus panes. I would like to enlarge and put it back to th
 check that I am not able to travel with arrows from focus mode to left hand side. I go to the left pane, but I mean when I go arrow up, it doesn't go up, it just disappears. Check for every part of the app. I can scroll, I can with arrow I can travel, and with just one click, so that it's not like 2-3 clicks. Okay, from left pane to right hand side means that I open it. It's kind of like a click or enter from whatever I'm in to the arrow left. When I'm on the leftist pane on no left pane area, it goes to the relevant section. If I'm repo, if I just click left, for example, when I'm on somehow leftist, it should go to the repo. Okay, be sure that it works fine and perfect, and fix this for everyone. I just detailedly implement this. That's a very important feature. It's just like a Tmux, like a very important feature.
 ```
 
+### 26
+```
+app should be useable via only arrow keys. i dotn say enforcing, i say should be useable. check whats missing, fix and redeploy
+```
+
 ---
 
 ## B. Product mottos (extended)
