@@ -66,26 +66,30 @@ function useLook() {
 function Frame({ panelId, look, hidden }: { panelId: string; look: string; hidden: boolean }) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [foldersChanged, setFoldersChanged] = useState(0);
-  useEffect(() => subscribe((e) => { if (e.type === "folders.updated" && e.panelId === panelId) setFoldersChanged((n) => n + 1); }), [panelId]);
+  const [status, setStatus] = useState<string | null>(null);
+  const [asks, setAsks] = useState(0); // bumped by folder changes, Retry, and the "not ready yet" poll
+  useEffect(() => subscribe((e) => { if (e.type === "folders.updated" && e.panelId === panelId) setAsks((n) => n + 1); }), [panelId]);
   useEffect(() => {
-    let stale = false;
+    let stale = false, poll: ReturnType<typeof setTimeout> | undefined;
     // re-asked when folders or the look change: the server rewrites the workspace file and the open window follows it
     fetch(serverUrl(`/api/panels/${encodeURIComponent(panelId)}/vscode?${look}`))
       .then(async (res) => {
         const body = (await res.json()) as { url?: string; error?: string };
+        if (stale) return;
+        if (res.status === 503) { setStatus(body.error ?? null); poll = setTimeout(() => setAsks((n) => n + 1), 2000); return; } // still setting up
         if (!body.url) throw new Error(body.error ?? `VS Code: ${res.status}`);
-        if (!stale) { setUrl(body.url); setError(null); }
+        setUrl(body.url); setError(null); setStatus(null);
       })
       .catch((err: Error) => stale || setError(err.message));
-    return () => { stale = true; };
-  }, [panelId, foldersChanged, look]);
+    return () => { stale = true; clearTimeout(poll); };
+  }, [panelId, asks, look]);
   return (
     <div className="vscode-frame" tabIndex={-1} aria-label="VS Code" hidden={hidden}>
       {url && <iframe src={url} title="VS Code" allow="clipboard-read; clipboard-write" />}
       {(error || !url) && (
         <div className="diff-status-bar" data-overlay role={error ? "alert" : "status"} aria-live="polite" data-error={!!error || undefined}>
-          {error ?? "Starting VS Code…"}
+          {error ?? status ?? "Starting VS Code…"}
+          {error && <button className="expand-btn" onClick={() => { setError(null); setAsks((n) => n + 1); }}>Retry</button>}
         </div>
       )}
     </div>

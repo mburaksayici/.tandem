@@ -10,6 +10,7 @@ import { EVENTS_TOPIC, startServer, type Mount } from "./server";
 import { createStt } from "./stt";
 import { openDb } from "./store/db";
 import { createVscode } from "./vscode";
+import { ensureInstalled } from "./vscode/process";
 import { migrateLegacyDataDir } from "./store/legacy";
 
 if (!process.env.TANDEM_DATA_DIR) migrateLegacyDataDir(homedir());
@@ -24,6 +25,7 @@ const ctx: ServerCtx = {
   emit: (event) => server?.publish(EVENTS_TOPIC, JSON.stringify(event)),
 };
 const vscode = createVscode(ctx);
+try { ensureInstalled(); } catch { /* unsupported platform: the VS Code tab says so */ } // download now so the tab is ready when first opened
 /** Two mounts side by side: the first that answers a request owns it, and a socket goes back to the mount that upgraded it (`data.kind`). */
 const combine = (a: Mount, b: Mount): Mount => {
   const of = (ws: ServerWebSocket<any>) => (ws.data.kind === "stt" ? b : a);

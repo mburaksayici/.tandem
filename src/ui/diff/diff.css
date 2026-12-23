@@ -81,7 +81,9 @@
   max-width: none;
   height: 100%;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s3);
   border: 0;
   border-radius: 0;
   background: var(--bg);

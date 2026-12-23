@@ -9,7 +9,7 @@ import type { ServerCtx } from "../ctx";
 import { HttpError, route, type RouteDef } from "../route";
 import type { Mount } from "../server";
 import { snapshotDir } from "../snapshot";
-import { startVscode, type VscodeProcess } from "./process";
+import { ensureInstalled, startVscode, withToken, type VscodeProcess } from "./process";
 import { diffTarget, gitWhere, inFolder, panelOfWorkspace, parseTokens, workspaceJson, workspacePath } from "./uris";
 
 type WsData =
@@ -22,6 +22,20 @@ const REPLY_TIMEOUT_MS = 10_000;
 const MAX_REF_TEXT = 200_000; // a selection bigger than this is a file, not a reference
 
 type Selection = { op: "selection"; add?: boolean; path?: unknown; start?: unknown; end?: unknown; text?: unknown };
+
+/** The workbench sends the connection token in its WebSocket handshake, reading it from the page's settings or else a
+ *  cookie. The cookie can't work here (the iframe is cross-site to tandem's window), so it goes into the settings. */
+function withPageToken(res: Response, token: string) {
+  const out = new HTMLRewriter().on("meta#vscode-workbench-web-configuration", {
+    element(el) {
+      const raw = el.getAttribute("data-settings"); // still HTML-escaped: `{&quot;...`; the token is base64url, nothing to escape
+      if (raw?.startsWith("{&quot;")) el.setAttribute("data-settings", `{&quot;connectionToken&quot;:&quot;${token}&quot;,${raw.slice(1)}`);
+    },
+  }).transform(res);
+  const headers = new Headers(out.headers);
+  headers.delete("content-length"); // the page grew
+  return new Response(out.body, { status: out.status, headers });
+}
 
 export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: Mount } {
   // Own secrets, not the tandem token: the workbench URL is visible to every VS Code extension.
@@ -79,6 +93,8 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
       const file = workspacePath(workspaces, panelId);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(workspaceJson(folders, theme, parseTokens(url.searchParams.get("tokens"))), null, 2)); // an open window picks up the edit live
+      // 503 = not ready yet, ask again: the first-run download outlasts one request
+      if (!ensureInstalled()) throw new HttpError(503, "Setting up VS Code, first run only (about 90 MB)…");
       await ensureStarted(url.host);
       return { url: `${url.origin}${basePath}/?workspace=${encodeURIComponent(file)}` };
     }),
@@ -126,9 +142,10 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
       if (req.headers.get("upgrade")?.toLowerCase() === "websocket") {
         return server.upgrade(req, { data: { kind: "proxy", path, queue: [] } }) ? "upgraded" : new Response("upgrade failed", { status: 400 });
       }
-      const headers = new Headers(req.headers);
+      const headers = withToken(req.headers, running.token);
       headers.set("x-forwarded-host", url.host); // VS Code derives the WebSocket host from this
-      return fetch(`http://localhost${path}`, { unix: running.socket, method: req.method, headers, body: req.body, redirect: "manual" } as RequestInit);
+      const res = await fetch(`${running.origin}${path}`, { method: req.method, headers, body: req.body, redirect: "manual" });
+      return res.headers.get("content-type")?.startsWith("text/html") ? withPageToken(res, running.token) : res;
     },
     websocket: {
       async open(ws: ServerWebSocket<WsData>) {
@@ -136,7 +153,7 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
         if (d.kind === "bridge") return void windows.push(ws);
         const running = await vscode?.catch(() => null);
         if (!running) return ws.close(1011, "VS Code is not running");
-        const up = new WebSocket(`ws+unix://${running.socket}:${d.path}`);
+        const up = new WebSocket(`${running.origin.replace("http", "ws")}${d.path}`, { headers: withToken(undefined, running.token) } as never); // Bun takes headers here; the DOM type does not know
         up.binaryType = "nodebuffer" as BinaryType;
         up.onopen = () => { for (const m of d.queue.splice(0)) up.send(m); };
         up.onmessage = (e) => ws.send(e.data as Buffer);

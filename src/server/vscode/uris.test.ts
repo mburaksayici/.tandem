@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ChangedFile, TurnDiff } from "@shared/types";
+import { win32 } from "node:path";
 import { colorCustomizations, diffTarget, gitWhere, inFolder, isSafeRelPath, panelOfWorkspace, parseTokens, workspaceJson, workspacePath } from "./uris";
 
 const folder = { id: "f1", path: "/work/my api", name: "api" };
@@ -65,4 +66,12 @@ test("a selection is referenced relative to the panel folder it is in, never out
   expect(inFolder([{ path: "/work/web" }, folder], "/work/my api/app/models.py")?.rel).toBe("app/models.py");
   expect(inFolder([folder], "/work/my api/../secrets.txt")).toBeNull();
   expect(inFolder([folder], "/etc/passwd")).toBeNull();
+});
+
+test("Windows: a selection's path and a window's workspace match despite backslashes and drive-letter case", () => {
+  expect(inFolder([{ path: "C:\\work\\api" }], "c:\\work\\api\\app\\models.py", win32)?.rel).toBe("app/models.py");
+  expect(inFolder([{ path: "C:\\work\\api" }], "D:\\work\\api\\x.py", win32)).toBeNull();
+  expect(inFolder([{ path: "C:\\work\\api" }], "C:\\work\\secrets.txt", win32)).toBeNull();
+  expect(panelOfWorkspace("C:\\Users\\me\\.tandem\\workspaces", "c:\\Users\\me\\.tandem\\workspaces\\p-1\\tandem.code-workspace", win32)).toBe("p-1");
+  expect(panelOfWorkspace("C:\\Users\\me\\.tandem\\workspaces", "c:\\elsewhere\\p-1\\tandem.code-workspace", win32)).toBeNull();
 });

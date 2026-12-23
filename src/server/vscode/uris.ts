@@ -1,5 +1,5 @@
 // Pure helpers for the VS Code bridge: diff URIs, the panel's workspace file, and which window gets a command.
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import path, { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ChangedFile, Folder, Id, TurnDiff } from "@shared/types";
 
@@ -85,11 +85,12 @@ export function workspaceJson(folders: Pick<Folder, "path" | "name">[], theme: "
 // One folder per panel: VS Code titles the file tree with the file's name, so it reads "tandem", not a panel id.
 export const workspacePath = (dir: string, panelId: Id) => join(dir, panelId, "tandem.code-workspace");
 
-/** The panel a window belongs to, from the workspace file it reports in its hello; null if it isn't one of ours. */
-export function panelOfWorkspace(dir: string, workspace: unknown): Id | null {
+/** The panel a window belongs to, from the workspace file it reports in its hello; null if it isn't one of ours.
+ *  `p`: the host's path rules (tests pass path.win32). On Windows VS Code reports `c:\`, so compare like the OS does. */
+export function panelOfWorkspace(dir: string, workspace: unknown, p = path): Id | null {
   if (typeof workspace !== "string") return null;
-  const id = basename(dirname(workspace));
-  return /^[\w-]+$/.test(id) && workspacePath(dir, id) === workspace ? id : null;
+  const id = p.basename(p.dirname(workspace));
+  return /^[\w-]+$/.test(id) && p.relative(workspacePath(dir, id), workspace) === "" ? id : null;
 }
 
 /** `git rev-parse --abbrev-ref HEAD --git-dir --git-common-dir --show-toplevel` run in `dir` -> how a reference names its checkout:
@@ -102,10 +103,10 @@ export function gitWhere(out: string, dir: string): string | null {
 }
 
 /** The panel folder a file sits in and its path there; null if it is in none of them. */
-export function inFolder(folders: Pick<Folder, "path">[], file: string) {
+export function inFolder(folders: Pick<Folder, "path">[], file: string, p = path) {
   for (const f of folders) {
-    const rel = relative(f.path, file);
-    if (isSafeRelPath(rel)) return { folder: f, rel };
+    const rel = p.relative(f.path, file).replaceAll(p.sep, "/"); // a Windows `app\x.py` is `app/x.py`
+    if (!p.isAbsolute(rel) && isSafeRelPath(rel)) return { folder: f, rel }; // absolute: another drive
   }
   return null;
 }
