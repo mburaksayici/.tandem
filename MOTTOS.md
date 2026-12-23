@@ -327,6 +327,11 @@ somehow research Codex, Gemini, Open Code, and all of the agents that we support
 Just as I said, for every stuff you should do it. For every stuff you should do it. For every stuff you should do it. For every CLI you should do it. For every agent you should do it. I don't know how many times I should say this. Just I allow you everything for every fucking stuff that you should do it. Just do it. Fucking do it. Never fucking stop.
 ```
 
+### 35
+```
+can you commit all changes and redeploy the app as if its first time installment? i also observe that during choosing folders when first login to import, im able to choose only one folder and not more. it sohuldnt be the case
+```
+
 ---
 
 ## B. Product mottos (extended)

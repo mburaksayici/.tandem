@@ -11,7 +11,7 @@ import { tildePath } from "../lib/paths";
 import { MAX_PANELS, usePanelsContext } from "../panels/usePanels";
 import { getSettings, updateSettings } from "../settings/store";
 import "./onboarding.css";
-import { projectsOf, type Project } from "./projects";
+import { panelName, planPanels, projectsOf, type Project } from "./projects";
 
 const DONE_KEY = "tandem.onboarded";
 export const onboarded = () => localStorage.getItem(DONE_KEY) === "1";
@@ -90,7 +90,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     for (let i = 0; i < all.length; i += 200) await api("POST /api/panels/:id/import", { params: { id: panelId }, body: { sessions: all.slice(i, i + 200) } }); // the route takes 200 at a time
   };
 
-  /** `each`: a panel per picked folder; else every folder into the active panel. Already-imported sessions are skipped, so a retry is safe. */
+  /** `each`: a panel per picked folder while there is room (the last takes the rest); else every folder into the active panel. Already-imported sessions are skipped, so a retry is safe. */
   const runImport = async (each: boolean) => {
     setStep("working");
     setError(null);
@@ -102,13 +102,15 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         out.push({ id: panels.active!.id, name: panels.active!.name });
       } else {
         const spare = await freePanels(panels.panels.map((p) => p.id));
-        for (const p of projects.filter((p) => picked.has(p.cwd))) {
-          setProgress(`Making a panel for ${p.name}: ${plural(p.sessions.length, "conversation")}…`);
-          const reuse = spare.shift();
-          const id = reuse ?? (await api("POST /api/panels", { body: { name: p.name } })).id;
-          if (reuse) await api("PATCH /api/panels/:id", { params: { id }, body: { name: p.name } });
-          await importInto(id, [p]);
-          out.push({ id, name: p.name });
+        const room = MAX_PANELS - panels.panels.length + spare.length; // fresh: the import may have filled panels since
+        for (const group of planPanels(projects.filter((p) => picked.has(p.cwd)), room)) {
+          const name = room ? panelName(group) : panels.active!.name;
+          setProgress(`Filling ${name}: ${plural(group.reduce((n, p) => n + p.sessions.length, 0), "conversation")}…`);
+          const reuse = room ? spare.shift() : panels.active!.id; // no room: everything goes into the panel on screen
+          const id = reuse ?? (await api("POST /api/panels", { body: { name } })).id;
+          if (reuse && room) await api("PATCH /api/panels/:id", { params: { id }, body: { name } });
+          await importInto(id, group);
+          out.push({ id, name });
         }
       }
       setMade(out);
@@ -203,12 +205,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
         {step === "panels" && <>
           <h2>A panel for each project?</h2>
-          <p className="onboard-lead">Your conversations ran in {plural(projects.length, "folder")}. Each one you tick becomes a panel with its folder and conversations, up to {MAX_PANELS} panels.</p>
+          <p className="onboard-lead">Your conversations ran in {plural(projects.length, "folder")}. Tick as many as you like: each becomes a panel with its folder and conversations, up to {MAX_PANELS} panels; past that, the last panel holds the rest.</p>
           <div className="import-list" role="group" aria-label="Folders">
             {projects.map((p) => {
               const on = picked.has(p.cwd);
               return (
-                <button key={p.cwd} type="button" className="pick-folder import-row" aria-pressed={on} disabled={!on && picked.size >= slots}
+                <button key={p.cwd} type="button" className="pick-folder import-row" aria-pressed={on}
                   onClick={() => setPicked((s) => { const n = new Set(s); if (!n.delete(p.cwd)) n.add(p.cwd); return n; })}>
                   <span className="pick-mark" aria-hidden>{on ? "✓" : ""}</span>
                   <span className="pick-name">{p.name}</span>
@@ -220,10 +222,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <footer className="modal-foot">
-            <span className="dim">{picked.size < projects.length ? "The rest stay with their agents: Import on the canvas brings them in later." : ""}</span>
+            <span className="dim">{picked.size > Math.max(slots, 1) ? (slots ? `Room for ${plural(slots, "more panel")}: the last one holds the other ${picked.size - slots + 1} folders.` : `No room for another panel: all go into ${panels.active?.name}.`)
+              : picked.size < projects.length ? "The rest stay with their agents: Import on the canvas brings them in later." : ""}</span>
             <button className="btn-ghost" onClick={() => setStep("agents")}>Back</button>
             <button className="btn-ghost" onClick={() => void runImport(false)} title={`Every folder and conversation on ${panels.active?.name}`}>All in one panel</button>
-            <button className="btn-primary" autoFocus disabled={!picked.size} onClick={() => void runImport(true)}>Make {plural(picked.size, "panel")}</button>
+            <button className="btn-primary" autoFocus disabled={!picked.size} onClick={() => void runImport(true)}>{slots ? `Make ${plural(planPanels(projects.filter((p) => picked.has(p.cwd)), slots).length, "panel")}` : `Import into ${panels.active?.name}`}</button>
           </footer>
         </>}
 
