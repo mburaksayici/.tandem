@@ -10,8 +10,11 @@ const PANES = ".fp, .react-flow__node:not(.card-grouped), .feature-box[tabindex]
 const ROWS = '[role="tablist"], .subpanels';
 const CONTROLS = 'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 const REGIONS = ".topbar, .sidebar, main.content";
+/** Panes opened up to work in: an enlarged Focus pane, an open canvas card. Inside one, arrows walk its own controls before leaving it. */
+const OPEN = ".fp[data-zoomed], .react-flow__node:has(.card-open)";
 
-/** The rect closest to `from` in direction `dir`; straying sideways costs double, rects that overlap sideways stray nothing. -1 when nothing lies that way. */
+/** The rect closest to `from` in direction `dir`; straying sideways costs double, rects that overlap sideways stray nothing and beat any that do not
+ *  (a composer's next button, not the wide text box a pixel above it). -1 when nothing lies that way. */
 export function nearest(from: Rect, rects: Rect[], dir: Dir): number {
   const across = dir === "ArrowLeft" || dir === "ArrowRight";
   const span = (r: Rect) => (across ? [r.left, r.left + r.width, r.top, r.top + r.height] : [r.top, r.top + r.height, r.left, r.left + r.width]) as [number, number, number, number];
@@ -22,7 +25,7 @@ export function nearest(from: Rect, rects: Rect[], dir: Dir): number {
     const [b0, b1, t0, t1] = span(r);
     const ahead = sign * ((b0 + b1) - (a0 + a1)) / 2;
     const aside = Math.max(0, t0 - s1, s0 - t1);
-    const score = ahead + 2 * aside;
+    const score = ahead + 2 * aside + (Math.min(s1, t1) > Math.max(s0, t0) ? 0 : 1e5);
     const past = sign > 0 ? b1 > a1 : b0 < a0; // reaches beyond our leading edge: a sidebar's corner button is not left of a full-width item
     if (ahead > 1 && past && score < bestScore) { best = i; bestScore = score; }
   });
@@ -30,9 +33,11 @@ export function nearest(from: Rect, rects: Rect[], dir: Dir): number {
 }
 
 const shown = (el: HTMLElement) => el.getClientRects().length > 0 && !el.closest("[hidden], [inert]");
+/** Under a full-page overlay (a new conversation, a full-screen chat) it does not hold. */
+const covered = (el: HTMLElement) => { const o = el.closest("main.content")?.querySelector(".expanded"); return !!o && !o.contains(el); };
 /** Where arrows can land inside `root`: whole panes and cards, and every control outside them. */
 const stops = (root: Element) => Array.from(root.querySelectorAll<HTMLElement>(`${PANES}, ${CONTROLS}`))
-  .filter((el) => shown(el) && !el.matches(".card-grouped") && (el.matches(PANES) || !el.parentElement?.closest(PANES)));
+  .filter((el) => shown(el) && !covered(el) && !el.matches(".card-grouped") && (el.matches(PANES) || !el.parentElement?.closest(PANES)));
 
 /** Focus the closest of `pool` from `from` that way; false when nothing lies that way. */
 function step(from: HTMLElement, pool: HTMLElement[], dir: Dir) {
@@ -104,17 +109,35 @@ export function beyond(region: "topbar" | "sidebar" | "page", dir: Dir): "sideba
   return region === "topbar" ? "below" : null;
 }
 
+/** Scroll `p` a step that way; false when it cannot scroll or is already at that end. */
+function scrollBox(p: HTMLElement, dir: Dir) {
+  const down = dir === "ArrowDown";
+  if (p.scrollHeight <= p.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(p).overflowY)) return false;
+  if (down ? p.scrollTop + p.clientHeight >= p.scrollHeight - 1 : p.scrollTop <= 0) return false;
+  p.scrollBy({ top: (down ? 1 : -1) * p.clientHeight * 0.4, behavior: "smooth" });
+  return true;
+}
+
 /** Scroll the nearest box holding `el` that can still scroll that way; false when none can. */
 function scrollOn(el: HTMLElement, dir: Dir) {
-  const down = dir === "ArrowDown";
-  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-    if (p.scrollHeight <= p.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
-    if (down ? p.scrollTop + p.clientHeight >= p.scrollHeight - 1 : p.scrollTop <= 0) continue;
-    p.scrollBy({ top: (down ? 1 : -1) * p.clientHeight * 0.4, behavior: "smooth" });
-    return true;
-  }
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (scrollBox(p, dir)) return true;
   return false;
 }
+
+/** Inside an open pane: the nearest of its own controls that way. One out of sight in the transcript is scrolled toward first, so a long answer reads on the way. */
+function inside(el: HTMLElement, open: HTMLElement, dir: Dir) {
+  const pool = Array.from(open.querySelectorAll<HTMLElement>(CONTROLS)).filter((o) => shown(o) && o !== el && !o.contains(el) && !el.contains(o));
+  const next = pool[nearest(el.getBoundingClientRect(), pool.map((o) => o.getBoundingClientRect()), dir)];
+  const log = open.querySelector<HTMLElement>(".chat-scroll");
+  if (log && (dir === "ArrowUp" || dir === "ArrowDown") && (!next || (log.contains(next) && !within(next, log))) && scrollBox(log, dir)) return true;
+  next?.focus({ preventScroll: true });
+  return !!next;
+}
+
+const within = (el: HTMLElement, box: HTMLElement) => {
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+};
 
 const CARET_TYPES = /^(text|search|email|url|password|tel)$/;
 /** Arrows are ours only where they would do nothing else. A text field lets go at the caret's end, a single-line one up and down too;
@@ -144,7 +167,7 @@ export function useArrowNav() {
       // Enter on a pane goes inside it (a canvas card opens, as a click does); Esc inside one steps back out to it
       if (e.key === "Enter" && at?.matches(PANES)) {
         e.preventDefault();
-        if (at.matches(".react-flow__node")) at.click(); else Array.from(at.querySelectorAll<HTMLElement>("iframe, textarea:not(.ime-text-area), .native-edit-context")).at(-1)?.focus(); // the last: a diff's changed side
+        if (at.matches(".react-flow__node") && !at.matches(OPEN)) at.click(); else Array.from(at.querySelectorAll<HTMLElement>("iframe, textarea:not(.ime-text-area), .native-edit-context")).at(-1)?.focus(); // the last: a diff's changed side
         return;
       }
       if (e.key === "Escape" && at && at !== document.body && !at.matches(PANES)) { at.parentElement?.closest<HTMLElement>(PANES)?.focus(); return; }
@@ -152,6 +175,9 @@ export function useArrowNav() {
       const dir = e.key as Dir;
       const el = at;
       if (!free(el, dir)) return;
+      // a chat outside panes (Diff's, full screen) reads the same way; a closed pane's arrows travel the panes
+      const opened = el?.closest<HTMLElement>(OPEN) ?? (el?.closest(PANES) ? null : el?.closest<HTMLElement>(".chat"));
+      if (opened && el !== opened && inside(el!, opened, dir)) { e.preventDefault(); return; }
       const region = el?.closest(REGIONS);
       if (!el || !region) { // nothing focused yet
         if (dir === "ArrowLeft") toSidebar(); else back();
@@ -165,11 +191,14 @@ export function useArrowNav() {
       if (dialog) { if (step(el, stops(dialog), dir)) e.preventDefault(); return; }
       const from = el.closest<HTMLElement>(PANES) ?? el;
       const own = stops(region);
-      // from a pane or card, its neighbours come first, and sideways only they; up or down, a tab row (from a row, the next row); then the nearest control
+      // from a pane or card, its neighbours come first, and sideways only they or controls level with it (a diff's chat); up or down, a tab row (from a row, the next row); then the nearest control
       const vertical = dir === "ArrowUp" || dir === "ArrowDown";
       const pane = from.matches(PANES);
       const rows = pane ? Array.from(region.querySelectorAll(ROWS)) : el.closest(ROWS) ? Array.from(document.querySelectorAll(ROWS)) : [];
-      const moved = (pane && step(from, own.filter((o) => o.matches(PANES)), dir)) || (vertical && (toRow(from, rows, dir) || step(from, own, dir))) || (!pane && step(from, own, dir));
+      const f = from.getBoundingClientRect();
+      const level = (o: HTMLElement) => { const r = o.getBoundingClientRect(); return r.top < f.bottom && r.bottom > f.top; };
+      const moved = (pane && step(from, own.filter((o) => o.matches(PANES)), dir)) || (vertical && (toRow(from, rows, dir) || step(from, own, dir)))
+        || (!vertical && step(from, pane ? own.filter(level) : own, dir));
       if (!moved) {
         if (!vertical && el.closest(`[data-pan~="${dir === "ArrowLeft" ? "left" : "right"}"]`)) return; // the page pans sideways to show more (Timeline)
         if (vertical && scrollOn(el, dir)) { e.preventDefault(); return; } // nothing further that way: the page scrolls, so a long one still reads by arrows

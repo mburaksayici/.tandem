@@ -232,6 +232,8 @@ function Agents() {
 
 const SHORTCUTS: [string, [string, string][]][] = [
   ["Anywhere", [["⌘ K", "Search everything, jump anywhere"], ["⌘ ,", "Settings"], ["⌃ 1 … ⌃ 8", "Switch section"], ["⌘ 1 … ⌘ 4", "Switch panel"]]],
+  ["Arrows", [["← → ↑ ↓", "Move to the nearest thing that way: sidebar, bar, page, panes, cards"], ["→", "On a sidebar item, open that section"],
+    ["Enter", "Go into a pane, card or group; in an open one, arrows walk its buttons and scroll its chat"], ["Esc", "Step back out"]]],
   ["Canvas", [["⌘ N", "New conversation"], ["Double-click", "New conversation at that spot"], ["Esc", "Shrink the open conversation"], ["⌘ W", "Close the open conversation"]]],
   ["Chat", [["Enter", "Send"], ["⇧ Enter", "New line"], ["⌘ Enter", "Start a new conversation"], ["@", "Mention a file"], ["⌘ V or drop", "Attach images"]]],
   ["Diff", [["⌘ ⇧ L", "Show or hide the chat"]]],

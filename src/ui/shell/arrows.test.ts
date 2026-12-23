@@ -21,6 +21,11 @@ test("a wide row below counts as straight down, however far its centre lies side
   expect(nearest(button, [row, beside], "ArrowDown")).toBe(0);
 });
 
+test("a control in the same row beats a wide box a pixel above it", () => {
+  const pick = { left: 1174, top: 852, width: 115, height: 30 }, box = { left: 1077, top: 815, width: 346, height: 36 }, mic = { left: 1297, top: 851, width: 32, height: 32 };
+  expect(nearest(pick, [box, mic], "ArrowRight")).toBe(1);
+});
+
 test("a small button under a full-width item is not to its left", () => {
   expect(nearest({ left: 0, top: 0, width: 200, height: 40 }, [{ left: 10, top: 300, width: 30, height: 30 }], "ArrowLeft")).toBe(-1);
 });

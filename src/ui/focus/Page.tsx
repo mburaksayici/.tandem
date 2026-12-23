@@ -1,7 +1,7 @@
 import type { AgentKind, Conversation, Feature, PermissionMode, Folder, SessionState } from "@shared/types";
 import { Focus, Keyboard, LayoutGrid, Maximize2, Minimize2, Plus, X } from "lucide-react";
 import { createContext, memo, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { NewConversation } from "../canvas/NewConversation";
+import { Choice, NewConversation } from "../canvas/NewConversation";
 import { StateBadge } from "../canvas/StateBadge";
 import { ChatView } from "../chat/ChatView";
 import { isDictating } from "../chat/Dictation";
@@ -133,6 +133,7 @@ export default function FocusPage() {
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState<string | null>(null); // the enlarged pane; the others stay drawn under it, so they keep their place
   const [composing, setComposing] = useState(() => !!getDraft(NEW)); // a half-written new conversation reopens
+  const [group, setGroup] = useState(""); // the new conversation's group, "" = none
   const panesRef = useRef<HTMLDivElement>(null);
   const at = useRef(0); // the pane last clicked or focused: a click in a transcript leaves focus on the body
   const land = useRef<number | null>(null); // the pane to focus once a page turn has drawn
@@ -183,9 +184,14 @@ export default function FocusPage() {
   }, []);
   const closeKeys = () => { localStorage.setItem(KEYS_SEEN_KEY, "1"); setKeys(false); };
 
+  // the new conversation joins a group of the active panel, at first the one Focus shows
+  const groups = data.features.filter((f) => f.panelId === active?.id);
+  const compose = () => { setGroup(groups.find((f) => scope === `feature:${f.id}`)?.id ?? ""); setComposing(true); };
+
   // the new conversation is the freshest, so it takes the first pane (the only one in 1x1)
   const create = async (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => {
-    await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, agent, model, permissionMode, ...(images.length && { images }), x: 0, y: 0 } });
+    const conv = await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, agent, model, permissionMode, ...(images.length && { images }), x: 0, y: 0 } });
+    if (group) await api("PATCH /api/conversations/:id", { params: { id: conv.id }, body: { featureId: group } });
     setPage(0);
     setComposing(false);
   };
@@ -203,7 +209,7 @@ export default function FocusPage() {
     <div className="focus">
       <header className="page-head focus-bar">
         <h1>Focus</h1>
-        <button className="btn-ghost" disabled={!active} title="New conversation" onClick={() => setComposing(true)}><Plus size={18} aria-hidden /> New</button>
+        <button className="btn-ghost" disabled={!active} title="New conversation" onClick={compose}><Plus size={18} aria-hidden /> New</button>
         <select className="focus-scope" aria-label="Show conversations from" value={known ? scope : "all"} onChange={(e) => pick(e.target.value as Scope)}>
           <option value="all">All projects</option>
           {panels.map((p) => {
@@ -252,7 +258,7 @@ export default function FocusPage() {
                   <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span> move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar; above the top row, the bar.</li>
                   <li><span><kbd>Esc</kbd></span> step out of the reply box. Then the arrows move, even with a draft. On an enlarged pane, back to the grid.</li>
                   <li><span><kbd>Enter</kbd></span> step back into the reply box.</li>
-                  <li><span><kbd>F</kbd></span> on a pane, enlarge it to read the whole reply; <kbd>F</kbd> again or <kbd>Esc</kbd> puts it back in the grid. The button at the pane's top right does the same.</li>
+                  <li><span><kbd>F</kbd></span> on a pane, enlarge it to read the whole reply; <kbd>F</kbd> again or <kbd>Esc</kbd> puts it back in the grid. The button at the pane's top right does the same. Inside an enlarged pane, <kbd>↑</kbd> <kbd>↓</kbd> scroll the reply and reach its buttons (tool calls, Allow, Deny).</li>
                   <li><span><kbd>Space</kbd></span> on a pane, start dictating; again to stop. <kbd>Enter</kbd> while dictating sends.</li>
                 </ul>
                 <div className="focus-keys-actions">
@@ -283,7 +289,9 @@ export default function FocusPage() {
       {composing && (
         <div className="expanded" data-fill>
           <div className="expanded-box">
-            <NewConversation folders={folders} onCreate={create} onCancel={() => setComposing(false)} onConnectFolders={() => { location.hash = "#/canvas"; }} />
+            <NewConversation folders={folders} onCreate={create} onCancel={() => setComposing(false)} onConnectFolders={() => { location.hash = "#/canvas"; }}>
+              {groups.length > 0 && <Choice legend="Group" items={[{ id: "", name: "None" }, ...groups]} chosen={group} onChoose={setGroup} />}
+            </NewConversation>
           </div>
         </div>
       )}
