@@ -49,8 +49,14 @@ export default function TimelinePage() {
     const ppd = clampPpd((size.w - 320) / ((end - start) / DAY + 2));
     setView({ ppd, x: ((start - origin) / DAY) * ppd - 48, y: 0 });
   };
+  /** The default view: the last 7 days, today at the right edge. */
+  const lastWeek = () => {
+    if (!size.w) return;
+    const ppd = clampPpd((size.w - 120) / 7);
+    setView({ ppd, x: ((Date.now() - 7 * DAY - origin) / DAY) * ppd - 24, y: 0 });
+  };
   useEffect(() => {
-    if (!fitted.current && entries?.length && size.w) { fitted.current = true; fit(); }
+    if (!fitted.current && entries?.length && size.w) { fitted.current = true; lastWeek(); }
   }, [entries, size.w]);
 
   /** Zoom keeping the time under screen x `at` in place. */
@@ -64,21 +70,39 @@ export default function TimelinePage() {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    const zoomBy = (k: number, clientX: number) => {
+      const at = clientX - el.getBoundingClientRect().left;
+      setView((v) => {
+        const next = clampPpd(v.ppd * k);
+        return { ...v, ppd: next, x: ((v.x + at) / v.ppd) * next - at };
+      });
+    };
+    // WebKit (the app's webview) reports a trackpad pinch as gesture events with a running scale, not as ctrl-wheel
+    let scale = 0;
+    const onGesture = (e: Event) => {
+      e.preventDefault();
+      const g = e as Event & { scale: number; clientX: number };
+      if (e.type === "gesturestart") scale = 1;
+      else if (scale) { zoomBy(g.scale / scale, g.clientX); scale = g.scale; }
+      if (e.type === "gestureend") scale = 0;
+    };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (scale) return; // mid-pinch: the gesture events zoom
       if (e.ctrlKey || e.metaKey) {
-        const at = e.clientX - el.getBoundingClientRect().left;
-        setView((v) => {
-          const next = clampPpd(v.ppd * Math.exp(-e.deltaY * 0.01));
-          return { ...v, ppd: next, x: ((v.x + at) / v.ppd) * next - at };
-        });
+        zoomBy(Math.exp(-e.deltaY * 0.01), e.clientX);
       } else {
         const [dx, dy] = e.shiftKey ? [e.deltaY, 0] : [e.deltaX, e.deltaY];
         setView((v) => ({ ...v, x: v.x + dx, y: Math.max(0, Math.min(v.y + dy, layout.height - el.clientHeight + 48)) }));
       }
     };
+    const gestures = ["gesturestart", "gesturechange", "gestureend"];
     el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
+    for (const t of gestures) el.addEventListener(t, onGesture);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      for (const t of gestures) el.removeEventListener(t, onGesture);
+    };
   }, [layout.height, entries !== null && entries.length > 0]);
 
   /** Select (or unselect) an entry and scroll its card into the part of the view the detail panel leaves free. */
@@ -117,6 +141,7 @@ export default function TimelinePage() {
       if (e.key === "+" || e.key === "=") zoomTo(view.ppd * 1.5);
       if (e.key === "-") zoomTo(view.ppd / 1.5);
       if (e.key === "0") fit();
+      if (e.key === "7") lastWeek();
       if (e.key === "ArrowLeft" && more.left) setView((v) => ({ ...v, x: v.x - 160 }));
       if (e.key === "ArrowRight" && more.right) setView((v) => ({ ...v, x: v.x + 160 }));
     };
@@ -151,7 +176,7 @@ export default function TimelinePage() {
             </span>
           )}
         </div>
-        <span className="tl-hint">Drag to pan · ⌘-scroll or pinch to zoom</span>
+        <span className="tl-hint">Drag to pan · pinch or ⌘-scroll to zoom</span>
         <div className="tl-seg" role="group" aria-label="Zoom level">
           {(Object.keys(PRESETS) as Scale[]).map((s) => (
             <button key={s} aria-pressed={scale === s} onClick={() => zoomTo(PRESETS[s])}>{s[0]!.toUpperCase() + s.slice(1)}</button>
@@ -160,6 +185,7 @@ export default function TimelinePage() {
         <div className="tl-zoom">
           <button className="icon-btn" aria-label="Zoom out (-)" title="Zoom out (-)" onClick={() => zoomTo(view.ppd / 1.5)}><Minus size={18} aria-hidden /></button>
           <button className="icon-btn" aria-label="Zoom in (+)" title="Zoom in (+)" onClick={() => zoomTo(view.ppd * 1.5)}><Plus size={18} aria-hidden /></button>
+          <button className="bar-btn" onClick={lastWeek} title="Last 7 days (7)">7 days</button>
           <button className="bar-btn" onClick={fit} title="Fit all work (0)"><Maximize2 size={16} aria-hidden /> Fit</button>
         </div>
       </header>
