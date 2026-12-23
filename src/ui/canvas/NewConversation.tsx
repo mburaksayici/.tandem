@@ -3,6 +3,7 @@ import { ArrowUp, Check, FolderGit2, Folder as FolderIcon, ImagePlus, X } from "
 import { useEffect, useRef, useState } from "react";
 import { AgentIcon } from "../chat/AgentIcon";
 import { AGENTS, agentOf, MODES } from "../chat/agents";
+import { Select } from "../chat/Select";
 import { getSettings, updateSettings } from "../settings/store";
 import { getDraft, NEW, setDraft } from "../lib/drafts";
 import { IMAGE_TYPES, toImages } from "../chat/ChatView";
@@ -137,15 +138,12 @@ export function NewConversation(props: {
             <button className="composer-icon" aria-label="Attach images" title="Attach images (or paste, drop)" onClick={() => fileInput.current?.click()}><ImagePlus size={18} aria-hidden /></button>
             <div className="conv-settings">
               <span className="conv-agent" title={agentOf(agent).label}><AgentIcon agent={agent} /></span>
-              <select aria-label="Agent" value={agent} onChange={(e) => { const next = e.target.value as AgentKind; setAgent(next); setModel(agentOf(next).models[0]!.id); }}>
-                {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-              </select>
-              <select aria-label="Model" value={model ?? ""} disabled={agentOf(agent).models.length < 2} onChange={(e) => setModel(e.target.value || null)}>
-                {agentOf(agent).models.map((m) => <option key={m.id ?? ""} value={m.id ?? ""}>{m.label}</option>)}
-              </select>
-              <select aria-label="Permission mode" title={MODES.find((m) => m.id === mode)?.hint} value={mode} onChange={(e) => setMode(e.target.value as PermissionMode)}>
-                {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-              </select>
+              <Select label="Agent" value={agent} options={AGENTS.map((a) => ({ value: a.id, label: a.label }))}
+                onChange={(v) => { const next = v as AgentKind; setAgent(next); setModel(agentOf(next).models[0]!.id); }} />
+              <Select label="Model" value={model ?? ""} disabled={agentOf(agent).models.length < 2}
+                options={agentOf(agent).models.map((m) => ({ value: m.id ?? "", label: m.label }))} onChange={(v) => setModel(v || null)} />
+              <Select label="Permission mode" value={mode} options={MODES.map((m) => ({ value: m.id, label: m.label, hint: m.hint }))}
+                onChange={(v) => setMode(v as PermissionMode)} />
             </div>
             <span className="chat-head-fill" />
             <MicButton to={NEW} agent={agent} onText={(said) => setPrompt(append(said))} onError={setError} />
@@ -154,5 +152,22 @@ export function NewConversation(props: {
         </div>
       </footer>
     </div>
+  );
+}
+
+/** One-of-many picker in the composer, drawn like its folder picker. */
+export function Choice(props: { legend: string; items: { id: string; name: string }[]; chosen: string | undefined; onChoose: (id: string) => void }) {
+  return (
+    <fieldset className="pick">
+      <legend>{props.legend}</legend>
+      <div className="pick-grid">
+        {props.items.map((it) => (
+          <button type="button" key={it.id} className="pick-folder" aria-pressed={it.id === props.chosen} onClick={() => props.onChoose(it.id)}>
+            <span className="pick-mark">{it.id === props.chosen && <Check size={14} aria-hidden />}</span>
+            <span className="pick-name">{it.name}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }

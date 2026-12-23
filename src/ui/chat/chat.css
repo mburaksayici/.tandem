@@ -367,13 +367,38 @@
 }
 .conv-settings { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
 .conv-agent { display: grid; place-items: center; flex: none; width: 24px; color: var(--text); }
-.conv-settings select {
-  height: 30px; flex: 0 1 auto; min-width: 0; padding: 0 var(--s2); /* shrinks before it clips: the chevron stays visible */
+.sel {
+  height: 30px; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--s2); /* shrinks before it clips: the chevron stays visible */
   border: 0; border-radius: var(--r1); background: none; color: var(--text-dim);
-  font: inherit; font-size: var(--t-sm); cursor: pointer;
+  font: inherit; font-size: var(--t-sm); cursor: pointer; transition: background 120ms ease-out, color 120ms ease-out;
 }
-.conv-settings select:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
-.conv-settings select:disabled { cursor: default; }
+.sel-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel svg { flex: none; opacity: 0.6; transition: transform 160ms var(--ease-out); }
+.sel:hover:not(:disabled), .sel:has(+ .sel-pop:popover-open) { background: var(--surface-2); color: var(--text); }
+.sel:has(+ .sel-pop:popover-open) svg { transform: rotate(180deg); opacity: 1; }
+.sel:disabled { cursor: default; }
+/* the list: in the top layer, placed by Select at the button */
+.sel-pop {
+  position: fixed; inset: auto; margin: 0; min-width: 200px; max-width: 360px; max-height: 60vh; overflow: auto;
+  padding: var(--s1); border: 1px solid var(--border); border-radius: var(--r2);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--shadow-pop); color: var(--text);
+  transform-origin: 0 0; animation: sel-in 140ms var(--ease-out);
+}
+.sel-pop[data-up] { transform-origin: 0 100%; }
+@keyframes sel-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+.sel-pop[data-up] { animation-name: sel-in-up; }
+@keyframes sel-in-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .sel-pop { animation: none; } }
+.sel-opt {
+  width: 100%; display: flex; align-items: flex-start; gap: var(--s2); padding: 7px var(--s3) 7px var(--s2);
+  border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); font: inherit; font-size: var(--t-sm); text-align: left; cursor: pointer;
+}
+.sel-opt:hover, .sel-opt:focus-visible { background: var(--surface-2); color: var(--text); outline: none; }
+.sel-opt[aria-selected="true"] { color: var(--text); font-weight: 600; }
+.sel-mark { width: 16px; height: 20px; flex: none; display: grid; place-items: center; color: var(--accent); }
+.sel-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 20px; }
+.sel-text small { font-size: var(--t-meta); font-weight: 400; line-height: 1.35; color: var(--text-faint); }
 .composer-stop {
   width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0;
   border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer;
@@ -411,7 +436,7 @@ button.conv-chip:hover, button.conv-chip[aria-expanded="true"] { background: var
 .chat[data-compact] .chat-foot { padding: var(--s2) var(--s3) var(--s3); }
 .chat[data-compact] .composer { padding: var(--s1); border-radius: var(--r2); box-shadow: none; }
 .chat[data-compact] .composer textarea { min-height: 36px; padding: 6px var(--s2); font-size: var(--t-ui); }
-.chat[data-compact] .conv-settings select { font-size: var(--t-meta); padding: 0 6px; }
+.chat[data-compact] .conv-settings .sel { font-size: var(--t-meta); padding: 0 6px; }
 .chat[data-compact] .conv-settings .conv-extra { display: none; } /* effort and thinking live in the full view */
 .composer-send-solo { border-radius: 50%; }
 .modal-composer { max-width: none; margin: 0; }

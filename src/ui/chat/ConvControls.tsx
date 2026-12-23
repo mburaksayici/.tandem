@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { AgentIcon } from "./AgentIcon";
 import { agentOf, EFFORTS, MODES } from "./agents";
+import { Select } from "./Select";
 
 type Patch = { model?: string | null; folderIds?: string[]; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean };
 const usePatch = (conv: Conversation, onError: (message: string) => void) => (body: Patch) =>
@@ -41,21 +42,15 @@ export function ConvSettings({ conv, onError }: { conv: Conversation; onError: (
   return (
     <div className="conv-settings">
       <span className="conv-agent" title={agent.label}><AgentIcon agent={conv.agent} /></span>
-      <select aria-label="Permission mode" title={MODES.find((m) => m.id === conv.permissionMode)?.hint} value={conv.permissionMode}
-        onChange={(e) => void patch({ permissionMode: e.target.value as PermissionMode })}>
-        {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-      </select>
-      <select className="conv-model" aria-label="Model" title={agent.label} value={conv.model ?? ""} disabled={agent.models.length < 2}
-        onChange={(e) => void patch({ model: e.target.value || null })}>
-        {agent.models.map((m) => <option key={m.id ?? ""} value={m.id ?? ""}>{m.label}</option>)}
-      </select>
+      <Select label="Permission mode" value={conv.permissionMode} options={MODES.map((m) => ({ value: m.id, label: m.label, hint: m.hint }))}
+        onChange={(v) => void patch({ permissionMode: v as PermissionMode })} />
+      <Select className="conv-model" label="Model" title={agent.label} value={conv.model ?? ""} disabled={agent.models.length < 2}
+        options={agent.models.map((m) => ({ value: m.id ?? "", label: m.label }))} onChange={(v) => void patch({ model: v || null })} />
       {conv.agent === "claude" && <>
-        <select className="conv-extra" aria-label="Effort" value={conv.effort ?? ""} onChange={(e) => void patch({ effort: (e.target.value || null) as Effort | null })}>
-          {EFFORTS.map((x) => <option key={x.id ?? ""} value={x.id ?? ""}>{x.label}</option>)}
-        </select>
-        <select className="conv-extra" aria-label="Thinking" value={conv.thinking ? "on" : "off"} onChange={(e) => void patch({ thinking: e.target.value === "on" })}>
-          <option value="on">Thinking: on</option><option value="off">Thinking: off</option>
-        </select>
+        <Select className="conv-extra" label="Effort" value={conv.effort ?? ""} options={EFFORTS.map((x) => ({ value: x.id ?? "", label: x.label }))}
+          onChange={(v) => void patch({ effort: (v || null) as Effort | null })} />
+        <Select className="conv-extra" label="Thinking" value={conv.thinking ? "on" : "off"} options={[{ value: "on", label: "Thinking: on" }, { value: "off", label: "Thinking: off" }]}
+          onChange={(v) => void patch({ thinking: v === "on" })} />
       </>}
     </div>
   );
