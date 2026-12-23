@@ -2,7 +2,7 @@ import type { GroupProposal } from "@shared/api";
 import type { AgentKind, Conversation, Feature, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { Check, Clock, Download, FolderGit2, Group, LayoutGrid, Plus, Search, Sparkles, SquarePlus } from "lucide-react";
+import { Clock, Download, FolderGit2, Group, LayoutGrid, Plus, Search, Sparkles, SquarePlus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
@@ -17,10 +17,11 @@ import { Card, CARD_W, OPEN_H, OPEN_W, type CardNode } from "./Card";
 import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, Lasso, SuggestPanel, type Box } from "./Features";
 import { arrange, gridSlots, inside, type Pt } from "./lasso";
 import { ImportSessions } from "./ImportSessions";
-import { NewConversation } from "./NewConversation";
+import { Choice, NewConversation } from "./NewConversation";
 import { MicButton, useLive } from "../chat/Dictation";
 import { getSettings } from "../settings/store";
 import { intoPage } from "../shell/arrows";
+import { latest } from "./time";
 import { useConversations } from "./useConversations";
 
 const nodeTypes = { conv: Card };
@@ -86,6 +87,8 @@ function Canvas() {
   ]) : null;
   const matchKey = matches ? [...matches].join() : "";
   const [picked, setPicked] = useState<{ ids: string[]; at: Pt } | null>(null); // the conversations inside the loop, and where to ask
+  const [now, setNow] = useState(Date.now); // a minute tick: lit cards go dark once they age out
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
 
   // features follow the conversations: a refetch whenever anyone joins, leaves or closes
   const memberKey = convs.map((c) => c.featureId).join();
@@ -119,19 +122,20 @@ function Canvas() {
       const hitSlots = gridSlots(hits.length, { x: Math.min(...visible.map((c) => c.x)) - gridW - 160, y: Math.min(...visible.map((c) => c.y)) }, CARD_W, tallest, RECENT_GAP, cols);
       const gathered = new Map(hits.map((c, i) => [c.id, hitSlots[i]!]));
       const slots = recent ? gridSlots(visible.length, { x: 0, y: 0 }, CARD_W, tallest, RECENT_GAP, recentColumns) : [];
+      const lit = latest(visible, now);
       return visible.map((conv) => {
       const old = prev.find((n) => n.id === conv.id);
       const convFolders = conv.folderIds.flatMap((id) => folders.filter((f) => f.id === id));
       const isOpen = conv.id === inCard;
       const data = { conv, folders: convFolders, panelFolders: folders, open: isOpen, onClose: close, onExpand: expand, onCollapse: collapse };
-      const extra = { draggable: !isOpen && !recent, zIndex: isOpen ? 1000 : 0, className: [matches && !matches.has(conv.id) && "card-dim", !sub && !recent && conv.featureId && "card-grouped"].filter(Boolean).join(" ") || undefined, style: { transitionDelay: `${Math.min(rank.get(conv.id)!, 20) * 30}ms` } };
+      const extra = { draggable: !isOpen && !recent, zIndex: isOpen ? 1000 : 0, className: [matches && !matches.has(conv.id) && "card-dim", !isOpen && lit.has(conv.id) && "card-latest", !sub && !recent && conv.featureId && "card-grouped"].filter(Boolean).join(" ") || undefined, style: { transitionDelay: `${Math.min(rank.get(conv.id)!, 20) * 30}ms` } };
       const found = gathered.get(conv.id); // find hits fly out to a grid beside the canvas; the rest stay put, dimmed
       const home = recent ? slots[rank.get(conv.id)!]! : found ?? { x: conv.x, y: conv.y };
       return old ? { ...old, ...extra, draggable: extra.draggable && !found, position: old.dragging && !recent && !found ? old.position : home, data }
         : { id: conv.id, type: "conv" as const, position: home, data, ...extra };
       });
     });
-  }, [convs, sub, folders, close, inCard, recent, recentColumns, matchKey]);
+  }, [convs, sub, folders, close, inCard, recent, recentColumns, matchKey, now]);
 
   // entering or leaving a subpanel fits what is now on the canvas; arrows carry on from its first card, or from the group just left
   const subMounted = useRef(false);
@@ -191,8 +195,9 @@ function Canvas() {
   useEffect(() => {
     const was = wasInCard.current;
     wasInCard.current = inCard;
-    // shrunk back: arrows carry on from that card
-    if (!inCard && was && document.activeElement === document.body) wrap.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${was}"]`)?.focus({ preventScroll: true });
+    // back from full screen, or shrunk back: arrows carry on from that card
+    const back = inCard ?? was;
+    if (back && document.activeElement === document.body) wrap.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${back}"]`)?.focus({ preventScroll: true });
     const conv = inCard && convs.find((c) => c.id === inCard);
     if (!conv) return;
     const r = wrap.current!.getBoundingClientRect();
@@ -302,11 +307,22 @@ function Canvas() {
 
   /** Arrows travel the whole canvas: a card or group they land on outside the clear middle slides into view. */
   const follow = (el: Element) => {
-    if (!el.matches(".react-flow__node:focus-visible, .feature-box:focus-visible") || inCard) return; // a press to drag is no travel
+    if (!el.matches(".react-flow__node:focus-visible, .feature-box:focus-visible")) return; // a press to drag is no travel
+    if (inCard) { if (el.getAttribute("data-id") === inCard) return; collapse(); } // travelling away puts the open card back
     const r = el.getBoundingClientRect(), w = wrap.current!.getBoundingClientRect();
     if (r.left >= w.left + 48 && r.right <= w.right - 48 && r.top >= w.top + 96 && r.bottom <= w.bottom - 128) return; // FIT_PAD
     const c = flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
     void flow.setCenter(c.x, c.y, { zoom: flow.getZoom(), duration: reducedMotion() ? 0 : 300 });
+  };
+
+  /** A click that just misses a lit card still opens it: the nearest within 48px. */
+  const nearLatest = (x: number, y: number) => {
+    let best: string | undefined, bestD = 48;
+    for (const el of wrap.current!.querySelectorAll<HTMLElement>(".react-flow__node.card-latest")) {
+      const r = el.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      if (d < bestD) { bestD = d; best = el.dataset.id; }
+    }
+    return best;
   };
 
   const openChat = (id: string) => setOpen((o) => (o?.id === id ? o : { id, full: o?.full ?? false, closing: false }));
@@ -382,7 +398,8 @@ function Canvas() {
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
         onNodeClick={(_, node) => openChat(node.id)}
-        onPaneClick={() => inCard && collapse()}
+        onPaneClick={(e) => { if (inCard) return collapse(); const id = nearLatest(e.clientX, e.clientY); if (id) openChat(id); }}
+        nodeDragThreshold={6} // a shaky click is still a click, not a 2px drag
         onNodeDragStop={onDragStop}
         zoomOnDoubleClick={false}
         panOnScroll={recent}
@@ -508,23 +525,6 @@ function Canvas() {
         </Expanded>
       )}
     </div>
-  );
-}
-
-/** One-of-many picker in the composer, drawn like its folder picker. */
-function Choice(props: { legend: string; items: { id: string; name: string }[]; chosen: string | undefined; onChoose: (id: string) => void }) {
-  return (
-    <fieldset className="pick">
-      <legend>{props.legend}</legend>
-      <div className="pick-grid">
-        {props.items.map((it) => (
-          <button type="button" key={it.id} className="pick-folder" aria-pressed={it.id === props.chosen} onClick={() => props.onChoose(it.id)}>
-            <span className="pick-mark">{it.id === props.chosen && <Check size={14} aria-hidden />}</span>
-            <span className="pick-name">{it.name}</span>
-          </button>
-        ))}
-      </div>
-    </fieldset>
   );
 }
 

@@ -38,9 +38,18 @@
 .bar-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-faint); font-weight: 400; }
 .canvas-voice { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--s2); pointer-events: none; }
 .canvas-voice > * { pointer-events: auto; }
-.canvas-voice .composer-mic { width: 56px; height: 56px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-pop), 0 0 0 1px var(--border); }
-.canvas-voice .composer-mic:hover { background: var(--surface-2); }
-.canvas-voice-hint { max-width: min(560px, 80vw); text-align: center; padding: 6px 12px; border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-pop); color: var(--text-dim); font-size: var(--t-sm); }
+.canvas-voice .composer-mic { /* the canvas's own way in: a filled accent button with a soft glow, not a grey icon */
+  width: 68px; height: 68px; background: var(--accent); color: var(--accent-fg);
+  box-shadow: var(--shadow-pop), 0 0 0 6px var(--accent-soft), 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform 140ms var(--ease-out), box-shadow 140ms ease-out;
+}
+.canvas-voice .composer-mic svg { width: 28px; height: 28px; }
+.canvas-voice .composer-mic:hover:not(:disabled) { background: var(--accent); color: var(--accent-fg); transform: scale(1.06); }
+.canvas-voice .composer-mic[aria-pressed="true"] { color: var(--accent-fg); animation: mic-halo 1.4s ease-out infinite; }
+.canvas-voice .composer-mic[aria-pressed="true"]::after { inset: -8px; } /* the listening arc runs outside the fill */
+@keyframes mic-halo { from { box-shadow: var(--shadow-pop), 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } to { box-shadow: var(--shadow-pop), 0 0 0 22px transparent; } }
+@media (prefers-reduced-motion: reduce) { .canvas-voice .composer-mic[aria-pressed="true"] { animation: none; } }
+.canvas-voice-hint { max-width: min(560px, 80vw); text-align: center; padding: 6px 14px; border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-pop), 0 0 0 1px var(--border); color: var(--text); font-size: var(--t-sm); font-weight: 500; }
 .bar-btn {
   display: inline-flex;
   align-items: center;
@@ -155,6 +164,30 @@
 .card-meta { grid-column: 2 / -1; display: flex; align-items: center; gap: var(--s2); min-width: 0; margin-top: var(--s1); font-size: var(--t-meta); color: var(--text-faint); }
 .card-meta:not(:has(.chip, .card-model)) { display: none; }
 .card-model { white-space: nowrap; }
+
+/* latest: active in the last 10 minutes (else the 5 newest) pop in with an accent border and a soft glow; needs-you keeps its amber edge */
+.react-flow__node.card-latest .card { box-shadow: var(--shadow-card), 0 0 0 3px var(--accent-soft), 0 0 28px color-mix(in srgb, var(--accent) 20%, transparent); animation: card-pop 560ms var(--ease-out); /* no fill: hover scale takes over once it lands */ }
+.react-flow__node.card-latest .card:not([data-state="needs-you"]) { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
+.react-flow__node.card-latest:hover .card { box-shadow: var(--shadow-pop), 0 0 0 3px var(--accent-soft), 0 0 36px color-mix(in srgb, var(--accent) 28%, transparent); }
+.react-flow__node.card-latest .card-time { color: var(--accent); }
+@keyframes card-pop { 0% { transform: scale(0.9); opacity: 0.4; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: none; } }
+
+/* running: a bright arc travels round the border, wherever the card is */
+@property --card-spin { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.card { position: relative; }
+.card[data-state="running"]::before {
+  content: ""; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
+  padding: 2px; border-radius: inherit; /* 2px ring over the 1px border */
+  background: conic-gradient(from var(--card-spin), transparent 0 55%, color-mix(in srgb, var(--accent) 40%, transparent) 75%, var(--accent) 95%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: card-spin 2.2s linear infinite;
+}
+@keyframes card-spin { to { --card-spin: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__node.card-latest .card { animation: none; }
+  .card[data-state="running"]::before { animation: none; background: var(--accent); } /* a still accent ring */
+}
 
 /* needs-you: an amber edge, no glow; error shows in its icon only */
 .card[data-state="needs-you"] { border-color: color-mix(in srgb, var(--warn) 70%, transparent); }

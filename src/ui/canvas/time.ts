@@ -7,3 +7,9 @@ export function ago(ts: number, now = Date.now()): string {
   if (min < 7 * 24 * 60) return `${Math.floor(min / 1440)}d`;
   return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
+
+/** The cards to light up: everything active in the last 10 minutes, else the 5 most recent. */
+export function latest(convs: { id: string; updatedAt: number }[], now = Date.now()): Set<string> {
+  const fresh = convs.filter((c) => now - c.updatedAt < 10 * 60_000);
+  return new Set((fresh.length ? fresh : [...convs].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5)).map((c) => c.id));
+}

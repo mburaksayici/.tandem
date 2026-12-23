@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ago } from "./time";
+import { ago, latest } from "./time";
 
 const now = Date.UTC(2026, 11, 16, 12);
 test("under a minute is now", () => expect(ago(now - 59_000, now)).toBe("now"));
@@ -9,3 +9,9 @@ test("minutes, hours and days", () => {
   expect(ago(now - 2 * 86_400_000, now)).toBe("2d");
 });
 test("a week or more is a date", () => expect(ago(now - 8 * 86_400_000, now)).toMatch(/Dec/));
+
+const at = (id: string, minAgo: number) => ({ id, updatedAt: now - minAgo * 60_000 });
+test("latest: everything active in the last 10 minutes", () =>
+  expect([...latest([at("a", 2), at("b", 9), at("c", 11), at("d", 60)], now)]).toEqual(["a", "b"]));
+test("latest: the 5 most recent when nothing is that fresh", () =>
+  expect([...latest(["f", "a", "b", "c", "d", "e"].map((id, i) => at(id, 20 + i)), now)].sort()).toEqual(["a", "b", "c", "d", "f"]));
