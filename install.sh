@@ -17,8 +17,8 @@ case "$ARCH" in
   *) die "unsupported CPU: $ARCH" ;;
 esac
 
-URLS=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | grep -o '"browser_download_url": *"[^"]*"' | cut -d'"' -f4) \
-  || die "could not reach GitHub releases"
+JSON=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest") || die "could not reach GitHub releases"
+URLS=$(grep -o '"browser_download_url": *"[^"]*"' <<<"$JSON" | cut -d'"' -f4) || die "the latest release has no installers"
 asset() { grep -E "$1" <<<"$URLS" | head -1 || true; }
 
 TMP=$(mktemp -d)

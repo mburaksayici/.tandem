@@ -50,7 +50,10 @@ jobs:
             gh release create "$TAG" --draft --verify-tag --title "tandem $TAG" --generate-notes $PRE
           fi
           [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" = "true" ] || { echo "::error::Release $TAG is already published"; exit 1; }
-          echo "release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -q ".[] | select(.tag_name == \"$TAG\") | .id")" >> "$GITHUB_OUTPUT"
+          # by tag, not the releases list: a fresh draft can be missing from the list, which left builds uploading nothing
+          ID=$(gh release view "$TAG" --json databaseId -q .databaseId)
+          [ -n "$ID" ] || { echo "::error::No release id for $TAG"; exit 1; }
+          echo "release_id=$ID" >> "$GITHUB_OUTPUT"
 
   build:
     needs: draft
