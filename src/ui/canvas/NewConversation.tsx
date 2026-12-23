@@ -6,7 +6,7 @@ import { AGENTS, agentOf, MODES } from "../chat/agents";
 import { Select } from "../chat/Select";
 import { getSettings, updateSettings } from "../settings/store";
 import { getDraft, NEW, setDraft } from "../lib/drafts";
-import { IMAGE_TYPES, toImages } from "../chat/ChatView";
+import { IMAGE_TYPES, toImages, useGrow } from "../chat/ChatView";
 import { append, isDictating, MicButton, takeDictation, useLive } from "../chat/Dictation";
 import type { Image } from "../chat/useChat";
 import "../chat/chat.css";
@@ -31,6 +31,9 @@ export function NewConversation(props: {
   useEffect(() => setDraft(NEW, prompt), [prompt]);
   const cancel = () => { setDraft(NEW, ""); props.onCancel(); };
   const live = useLive(NEW);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const shown = live ? append(live)(prompt) : prompt;
+  useGrow(box, shown, !!live);
   const [agent, setAgent] = useState<AgentKind>(() => getSettings().defaultAgent);
   const [model, setModel] = useState<string | null>(() => getSettings().defaultModel);
   const [mode, setMode] = useState<PermissionMode>(() => getSettings().defaultMode);
@@ -130,7 +133,7 @@ export function NewConversation(props: {
             </ul>
           )}
           <input ref={fileInput} type="file" accept={IMAGE_TYPES.join(",")} multiple hidden onChange={(e) => { void attach(e.target.files ?? []); e.target.value = ""; }} />
-          <textarea autoFocus rows={1} value={live ? append(live)(prompt) : prompt} readOnly={!!live} placeholder={`What should ${agentOf(agent).label} do?`} aria-label="First prompt"
+          <textarea ref={box} autoFocus rows={1} value={shown} readOnly={!!live} placeholder={`What should ${agentOf(agent).label} do?`} aria-label="First prompt"
             onChange={(e) => setPrompt(e.target.value)}
             onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files); } }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }} />

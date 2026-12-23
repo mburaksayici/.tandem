@@ -113,11 +113,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
   const fileInput = useRef<HTMLInputElement>(null);
   const addFolder = useAddFolder(props.conv, onError);
   useEffect(() => { if (!props.compact) ref.current?.focus(); }, [props.compact]);
-  useLayoutEffect(() => { // grow with the text, up to a third of the window
-    const el = ref.current!;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, window.innerHeight / 3)}px`;
-  }, [shown]);
+  useGrow(ref, shown, !!live);
   const attach = async (files: Iterable<File>) => {
     const added = await toImages([...files], onError); // copy now: input, paste and drop lists empty after the event
     setImages((prev) => [...prev, ...added].slice(0, 8));
@@ -397,4 +393,15 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       </div>
     </div>
   );
+}
+
+/** Grow a text box with its text, up to a third of the window; while words are dictated in, keep the newest in view. */
+export function useGrow(ref: React.RefObject<HTMLTextAreaElement | null>, text: string, following: boolean) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, window.innerHeight / 3)}px`;
+    if (following) el.scrollTop = el.scrollHeight;
+  }, [text, following]);
 }

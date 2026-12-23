@@ -331,6 +331,7 @@
   line-height: 1.5;
   resize: none;
 }
+.new-conv .composer textarea { min-height: 104px; } /* the first prompt is often long and dictated: twice the reply box */
 .composer textarea::placeholder { color: color-mix(in srgb, var(--text-dim) 80%, transparent); }
 .composer-images { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: var(--s1) var(--s2) var(--s2); list-style: none; }
 .composer-images li { position: relative; }
