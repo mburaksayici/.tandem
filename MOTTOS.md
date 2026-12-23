@@ -295,6 +295,13 @@ all panels on delete are soft delete. could be retrieveable by history.
 okey . read anything related to macos app design, frontend app design, take lots of notes on what should be good design for the app. create new branch designing this app. then redeploy this app. if we agree, we canuse your design. carefully read design notes, take your notes, and apply all . freet ou use subagents
 ```
 
+### 29
+```
+add remote skill to every chat, for calude its /remote-control i belive right, have a toggle on off on convo text area for all for claude. 
+
+and if user uses others, and if others have native remote skills, just add for all supporteds that have remote too. with that way we ll have remote acess without the app. then redeploy the app for me to test on my claude app on my phone
+```
+
 ---
 
 ## B. Product mottos (extended)
