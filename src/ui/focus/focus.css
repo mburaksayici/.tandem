@@ -39,8 +39,8 @@
 .fp[data-alert="done"] { --glow: var(--ok); }
 @keyframes fp-glow { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .fp[data-alert]::after { animation: none; } }
-.focus-keys { width: 360px; font-size: var(--t-sm); }
+.focus-keys { width: 440px; font-size: var(--t-sm); }
 .focus-keys p { margin: 0; }
 .focus-keys ul { margin: var(--s3) 0; padding: 0; list-style: none; display: grid; gap: var(--s2); }
-.focus-keys li { display: grid; grid-template-columns: 96px 1fr; gap: var(--s2); color: var(--text-dim); }
+.focus-keys li { display: grid; grid-template-columns: 136px 1fr; gap: var(--s3); align-items: baseline; color: var(--text-dim); }
 .focus-keys-actions { display: flex; justify-content: flex-end; gap: var(--s2); }

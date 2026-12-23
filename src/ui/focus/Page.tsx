@@ -255,11 +255,11 @@ export default function FocusPage() {
               <div className="focus-grid-pop focus-keys" role="dialog" aria-label="Keyboard in Focus" onKeyDown={(e) => e.key === "Escape" && closeKeys()}>
                 <p>Move between panes without the mouse:</p>
                 <ul>
-                  <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span> move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar; above the top row, the bar.</li>
-                  <li><span><kbd>Esc</kbd></span> step out of the reply box. Then the arrows move, even with a draft. On an enlarged pane, back to the grid.</li>
-                  <li><span><kbd>Enter</kbd></span> step back into the reply box.</li>
-                  <li><span><kbd>F</kbd></span> on a pane, enlarge it to read the whole reply; <kbd>F</kbd> again or <kbd>Esc</kbd> puts it back in the grid. The button at the pane's top right does the same. Inside an enlarged pane, <kbd>↑</kbd> <kbd>↓</kbd> scroll the reply and reach its buttons (tool calls, Allow, Deny).</li>
-                  <li><span><kbd>Space</kbd></span> on a pane, start dictating; again to stop. <kbd>Enter</kbd> while dictating sends.</li>
+                  <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span><span>move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar; above the top row, the bar.</span></li>
+                  <li><span><kbd>Esc</kbd></span><span>step out of the reply box. Then the arrows move, even with a draft. On an enlarged pane, back to the grid.</span></li>
+                  <li><span><kbd>Enter</kbd></span><span>step back into the reply box.</span></li>
+                  <li><span><kbd>F</kbd></span><span>on a pane, enlarge it to read the whole reply; <kbd>F</kbd> again or <kbd>Esc</kbd> puts it back in the grid. The button at the pane's top right does the same. Inside an enlarged pane, <kbd>↑</kbd> <kbd>↓</kbd> scroll the reply and reach its buttons (tool calls, Allow, Deny).</span></li>
+                  <li><span><kbd>Space</kbd></span><span>on a pane, start dictating; again to stop. <kbd>Enter</kbd> while dictating sends.</span></li>
                 </ul>
                 <div className="focus-keys-actions">
                   <button className="btn-ghost" autoFocus onClick={closeKeys}>Got it</button>
