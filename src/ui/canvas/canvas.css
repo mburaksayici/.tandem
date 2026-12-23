@@ -174,21 +174,25 @@
 @keyframes card-pop { 0% { transform: scale(0.9); opacity: 0.4; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: none; } }
 @keyframes card-hop { 0%, 60%, 100% { translate: 0; } 72% { translate: 0 -8px; } 84% { translate: 0 0; } 90% { translate: 0 -3px; } } /* translate, not transform: hover scale still applies */
 
-/* running and latest: a bright arc travels round the border, wherever the card is */
-@property --card-spin { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+/* running and latest: a bright arc travels round the border, wherever the card is.
+   A static gradient spun with transform, so the compositor animates it instead of a repaint per frame */
 .card { position: relative; }
-.card[data-state="running"]::before, .react-flow__node.card-latest .card::before {
-  content: ""; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
-  padding: 2px; border-radius: inherit; /* 2px ring over the 1px border */
-  background: conic-gradient(from var(--card-spin), transparent 0 55%, color-mix(in srgb, var(--accent) 40%, transparent) 75%, var(--accent) 95%, transparent);
+.card-ring {
+  display: none; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
+  padding: 2px; border-radius: inherit; overflow: hidden; /* 2px ring over the 1px border; overflow keeps the spinning square inside the radius */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.card[data-state="running"] > .card-ring, .react-flow__node.card-latest .card-ring { display: block; }
+.card-ring::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; translate: -50% -50%; /* covers the card's diagonal at any angle */
+  background: conic-gradient(transparent 0 55%, color-mix(in srgb, var(--accent) 40%, transparent) 75%, var(--accent) 95%, transparent);
   animation: card-spin 2.2s linear infinite;
 }
-@keyframes card-spin { to { --card-spin: 360deg; } }
+@keyframes card-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .react-flow__node.card-latest .card { animation: none; }
-  .card[data-state="running"]::before, .react-flow__node.card-latest .card::before { animation: none; background: var(--accent); } /* a still accent ring */
+  .card-ring::before { animation: none; background: var(--accent); } /* a still accent ring */
 }
 
 /* needs-you: an amber edge, no glow; error shows in its icon only */
@@ -198,7 +202,7 @@
 .state { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; color: var(--text-faint); }
 .state svg { display: block; }
 .state[data-state="running"] { color: var(--accent); }
-.state[data-state="running"] .state-arc { transform-origin: 8px 8px; animation: state-spin 1.2s linear infinite; }
+.state[data-state="running"] svg { animation: state-spin 1.2s linear infinite; } /* the whole svg, not the arc: composited, and the faint ring under it is round */
 .state[data-state="needs-you"] { color: var(--warn); }
 .state[data-state="done"] { color: var(--ok); }
 .state[data-state="error"] { color: var(--err); }

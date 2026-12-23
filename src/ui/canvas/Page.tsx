@@ -123,11 +123,13 @@ function Canvas() {
       const gathered = new Map(hits.map((c, i) => [c.id, hitSlots[i]!]));
       const slots = recent ? gridSlots(visible.length, { x: 0, y: 0 }, CARD_W, tallest, RECENT_GAP, recentColumns) : [];
       const lit = latest(visible, now);
+      const byId = new Map(prev.map((n) => [n.id, n]));
       return visible.map((conv) => {
-      const old = prev.find((n) => n.id === conv.id);
-      const convFolders = conv.folderIds.flatMap((id) => folders.filter((f) => f.id === id));
+      const old = byId.get(conv.id);
       const isOpen = conv.id === inCard;
-      const data = { conv, folders: convFolders, panelFolders: folders, open: isOpen, onClose: close, onExpand: expand, onCollapse: collapse };
+      // the same data object keeps the memoised Card from re-rendering when another conversation changed
+      const data = old && old.data.conv === conv && old.data.open === isOpen && old.data.panelFolders === folders ? old.data
+        : { conv, folders: conv.folderIds.flatMap((id) => folders.filter((f) => f.id === id)), panelFolders: folders, open: isOpen, onClose: close, onExpand: expand, onCollapse: collapse };
       const extra = { draggable: !isOpen && !recent, zIndex: isOpen ? 1000 : 0, className: [matches && !matches.has(conv.id) && "card-dim", !isOpen && lit.has(conv.id) && "card-latest", !sub && !recent && conv.featureId && "card-grouped"].filter(Boolean).join(" ") || undefined, style: { transitionDelay: `${Math.min(rank.get(conv.id)!, 20) * 30}ms` } };
       const found = gathered.get(conv.id); // find hits fly out to a grid beside the canvas; the rest stay put, dimmed
       const home = recent ? slots[rank.get(conv.id)!]! : found ?? { x: conv.x, y: conv.y };

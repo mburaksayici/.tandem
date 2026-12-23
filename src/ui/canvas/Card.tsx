@@ -30,6 +30,7 @@ export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
   );
   return (
     <article className="card" data-state={conv.state} style={{ width: CARD_W }} aria-label={`${conv.title}, ${conv.state}`}>
+      <span className="card-ring" aria-hidden />
       <StateBadge state={conv.state} />
       <h3 className="card-title">{conv.title || "New conversation"}</h3>
       <div className="card-aside">
