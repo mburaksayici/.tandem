@@ -166,16 +166,18 @@
 .card-model { white-space: nowrap; }
 
 /* latest: active in the last 10 minutes (else the 5 newest) pop in with an accent border and a soft glow; needs-you keeps its amber edge */
-.react-flow__node.card-latest .card { box-shadow: var(--shadow-card), 0 0 0 3px var(--accent-soft), 0 0 28px color-mix(in srgb, var(--accent) 20%, transparent); animation: card-pop 560ms var(--ease-out); /* no fill: hover scale takes over once it lands */ }
+.react-flow__node.card-latest .card { box-shadow: var(--shadow-card), 0 0 0 3px var(--accent-soft), 0 0 28px color-mix(in srgb, var(--accent) 20%, transparent); animation: card-pop 560ms var(--ease-out), card-hop 2.4s 600ms ease-in-out infinite; /* no fill: hover scale takes over once it lands */ }
+.react-flow__node.card-latest:hover .card { animation-play-state: paused; } /* hold still under the pointer so the click lands */
 .react-flow__node.card-latest .card:not([data-state="needs-you"]) { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
 .react-flow__node.card-latest:hover .card { box-shadow: var(--shadow-pop), 0 0 0 3px var(--accent-soft), 0 0 36px color-mix(in srgb, var(--accent) 28%, transparent); }
 .react-flow__node.card-latest .card-time { color: var(--accent); }
 @keyframes card-pop { 0% { transform: scale(0.9); opacity: 0.4; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: none; } }
+@keyframes card-hop { 0%, 60%, 100% { translate: 0; } 72% { translate: 0 -8px; } 84% { translate: 0 0; } 90% { translate: 0 -3px; } } /* translate, not transform: hover scale still applies */
 
-/* running: a bright arc travels round the border, wherever the card is */
+/* running and latest: a bright arc travels round the border, wherever the card is */
 @property --card-spin { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 .card { position: relative; }
-.card[data-state="running"]::before {
+.card[data-state="running"]::before, .react-flow__node.card-latest .card::before {
   content: ""; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
   padding: 2px; border-radius: inherit; /* 2px ring over the 1px border */
   background: conic-gradient(from var(--card-spin), transparent 0 55%, color-mix(in srgb, var(--accent) 40%, transparent) 75%, var(--accent) 95%, transparent);
@@ -186,7 +188,7 @@
 @keyframes card-spin { to { --card-spin: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
   .react-flow__node.card-latest .card { animation: none; }
-  .card[data-state="running"]::before { animation: none; background: var(--accent); } /* a still accent ring */
+  .card[data-state="running"]::before, .react-flow__node.card-latest .card::before { animation: none; background: var(--accent); } /* a still accent ring */
 }
 
 /* needs-you: an amber edge, no glow; error shows in its icon only */
