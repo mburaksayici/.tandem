@@ -35,8 +35,7 @@ export function Select(props: { label: string; value: string; options: SelectOpt
     <>
       <button ref={btn} type="button" className={["sel", props.className].filter(Boolean).join(" ")} aria-label={props.label} title={props.title ?? current?.hint}
         aria-haspopup="listbox" disabled={props.disabled}
-        onPointerDown={() => { wasOpen.current = list.current!.matches(":popover-open"); }} onClick={() => { if (!wasOpen.current) show(); wasOpen.current = false; }}
-        onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); show(); } }}>
+        onPointerDown={() => { wasOpen.current = list.current!.matches(":popover-open"); }} onClick={() => { if (!wasOpen.current) show(); wasOpen.current = false; }}>
         <span className="sel-label">{current?.label ?? props.value}</span>
         {!props.disabled && <ChevronDown size={14} aria-hidden />}
       </button>

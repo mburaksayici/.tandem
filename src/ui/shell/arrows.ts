@@ -141,13 +141,13 @@ const within = (el: HTMLElement, box: HTMLElement) => {
 };
 
 const CARET_TYPES = /^(text|search|email|url|password|tel)$/;
-/** Arrows are ours only where they would do nothing else. A text field lets go at the caret's end, a single-line one up and down too;
+/** Arrows are ours only where they would do nothing else. A select is passed by (Space opens its list), else up past one would stick on it;
+ *  a text field lets go at the caret's end, a single-line one up and down too;
  *  a chat composer only when empty (Esc steps out of a draft in Focus). */
 export function free(el: Element | null, dir: Dir) {
   if (!el || el === document.body) return true;
   if ((el as HTMLElement).isContentEditable) return false;
   if (el.closest(".monaco-editor")) return false; // an editor's arrows move its caret; Esc steps out
-  if (el instanceof HTMLSelectElement) return dir === "ArrowLeft" || dir === "ArrowRight"; // up and down pick an option
   const field = el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && CARET_TYPES.test(el.type));
   if (el instanceof HTMLInputElement && !field) return !/^(radio|range|number|date|datetime-local|month|week|time)$/.test(el.type);
   if (!field) return true;
@@ -192,14 +192,17 @@ export function useArrowNav() {
       if (dialog) { if (step(el, stops(dialog), dir)) e.preventDefault(); return; }
       const from = el.closest<HTMLElement>(PANES) ?? el;
       const own = stops(region);
-      // from a pane or card, its neighbours come first, and sideways only they or controls level with it (a diff's chat); up or down, a tab row (from a row, the next row); then the nearest control
+      // from a pane or card, its neighbours come first; up or down, a tab row (from a row, the next row); then the nearest control.
+      // Sideways only what is level with it (a diff's chat), else from a control what lies wholly that way (a settings list's column):
+      // the first thing in a row steps out to the sidebar, not to a control a row below.
       const vertical = dir === "ArrowUp" || dir === "ArrowDown";
       const pane = from.matches(PANES);
       const rows = pane ? Array.from(region.querySelectorAll(ROWS)) : el.closest(ROWS) ? Array.from(document.querySelectorAll(ROWS)) : [];
       const f = from.getBoundingClientRect();
       const level = (o: HTMLElement) => { const r = o.getBoundingClientRect(); return r.top < f.bottom && r.bottom > f.top; };
+      const clear = (o: HTMLElement) => { const r = o.getBoundingClientRect(); return dir === "ArrowLeft" ? r.right <= f.left : r.left >= f.right; };
       const moved = (pane && step(from, own.filter((o) => o.matches(PANES)), dir)) || (vertical && (toRow(from, rows, dir) || step(from, own, dir)))
-        || (!vertical && step(from, pane ? own.filter(level) : own, dir));
+        || (!vertical && (step(from, own.filter(level), dir) || (!pane && step(from, own.filter(clear), dir))));
       if (!moved) {
         if (!vertical && el.closest(`[data-pan~="${dir === "ArrowLeft" ? "left" : "right"}"]`)) return; // the page pans sideways to show more (Timeline)
         if (vertical && scrollOn(el, dir)) { e.preventDefault(); return; } // nothing further that way: the page scrolls, so a long one still reads by arrows
