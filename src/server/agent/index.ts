@@ -33,7 +33,7 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
     }, zCreateConversation),
     route("PATCH /api/conversations/:id", async ({ params, body }) => {
       const before = found(params.id!);
-      const { folderIds, ...patch } = body;
+      const { folderIds, remote, ...patch } = body;
       if (patch.featureId && !db.query("SELECT 1 FROM features WHERE id = ? AND panel_id = ?").get(patch.featureId, before.panelId)) throw new HttpError(400, "that feature is not on this panel");
       if (folderIds) {
         try {
@@ -48,7 +48,9 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
       if (body.model !== undefined && body.model !== before.model) await rt.setModel(before.id, body.model);
       if (body.permissionMode && body.permissionMode !== before.permissionMode) await rt.setPermissionMode(before.id, body.permissionMode);
       if (folderIds) rt.refresh(before.id);
-      return conversation;
+      if (remote === undefined || remote === before.remote) return conversation;
+      await rt.setRemote(before.id, remote);
+      return found(before.id);
     }, zUpdateConversation),
     route("POST /api/conversations/:id/fork", ({ params, body }) => rt.fork(open(params.id!).id, body.prompt), zFork),
     route("GET /api/conversations/:id/commands", ({ params }) => rt.commands(found(params.id!).id)),

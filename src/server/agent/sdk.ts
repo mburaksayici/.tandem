@@ -11,6 +11,8 @@ export interface AgentQuery extends AsyncIterable<SDKMessage> {
   setPermissionMode?(mode: PermissionMode): Promise<unknown>; // absent = applies at the next session
   supportedCommands?(): Promise<{ name: string; description: string }[]>; // absent = only the basics are offered
   setModel?(model?: string): Promise<void>; // switch model mid-session; absent = applies at the next session
+  // Claude's Query has it at runtime but not in its published types; absent = the agent has no Remote Control
+  enableRemoteControl?(enabled: boolean, name?: string): Promise<{ session_url?: string }>;
 }
 
 export interface AgentSdk {

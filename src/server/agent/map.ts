@@ -30,6 +30,14 @@ export function isInterrupt(m: SDKResultMessage): boolean {
   return m.terminal_reason === "aborted_streaming" || m.terminal_reason === "aborted_tools";
 }
 
+/** A prompt a person typed, not a tool result, an interrupt note or text Claude Code injected. tandem's own prompts are never echoed, so in a live stream this is one sent over Remote Control. */
+export function isTypedPrompt(m: SDKMessage): boolean {
+  if (m.type !== "user" || m.isSynthetic) return false;
+  const c = m.message.content;
+  if (typeof c === "string") return !!c.trim();
+  return c.some((b) => b.type === "text" && b.text.trim() && !b.text.startsWith(INTERRUPTED)) && !c.some((b) => b.type === "tool_result");
+}
+
 export function toTandemMessages(m: SDKMessage): TandemText[] {
   switch (m.type) {
     case "assistant": {

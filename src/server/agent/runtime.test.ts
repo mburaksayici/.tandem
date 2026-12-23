@@ -24,6 +24,7 @@ let mainCalls: { options: Options; prompts: string[] }[];
 let title: { title: string; summary: string } | null;
 let transcriptExists: boolean;
 let sentUuids: Set<string>;
+let remoteCalls: boolean[];
 
 function sdk(turn: Turn): AgentSdk {
   return {
@@ -42,7 +43,7 @@ function sdk(turn: Turn): AgentSdk {
           yield* turn({ text: u.message.content, options, aborted: new Promise<void>((r) => (abort = r)) });
         }
       })();
-      return Object.assign(gen, { interrupt: async () => abort() });
+      return Object.assign(gen, { interrupt: async () => abort(), enableRemoteControl: async (on: boolean) => (remoteCalls.push(on), { session_url: on ? "https://claude.ai/code/session_x" : undefined }) });
     }) as never,
   };
 }
@@ -64,6 +65,7 @@ beforeEach(() => {
   title = { title: "Add README", summary: "Wrote a README in b." };
   transcriptExists = true;
   sentUuids = new Set();
+  remoteCalls = [];
 });
 const runtime = (turn: Turn, hooks?: TurnHooks) => createAgentRuntime({ db, dataDir: "/tmp", emit: (e) => events.push(e) }, { sdk: sdk(turn), hooks });
 
@@ -252,4 +254,32 @@ test("images go to the agent as image blocks; tandem keeps only the uuid and rea
   const uuid = (stored.raw as { uuid: string }).uuid;
   expect(await rt.image(conv.id, uuid, 0)).toEqual({ mediaType: "image/png", bytes: Buffer.from([1]) });
   expect(rt.image(conv.id, crypto.randomUUID(), 0)).rejects.toThrow("no such message"); // other conversations' uuids are refused
+});
+
+test("Remote Control: on starts a session and keeps its link, off drops it; other agents refuse", async () => {
+  const rt = runtime(async function* () { yield ok("hi"); });
+  const conv = insertConversation(db, { panelId: "p1", agent: "claude", agentSessionId: null, title: "t", summary: "", state: "done", status: "open", folderIds: ["fa"], x: 0, y: 0, isApp: false, closedAt: null });
+  await rt.setRemote(conv.id, true);
+  await until(() => getConversation(db, conv.id)!.remoteUrl === "https://claude.ai/code/session_x");
+  expect(mainCalls.length).toBe(1);
+  expect(getConversation(db, conv.id)!.remote).toBe(true);
+  await rt.setRemote(conv.id, false);
+  expect(remoteCalls).toEqual([true, false]);
+  expect(getConversation(db, conv.id)).toMatchObject({ remote: false, remoteUrl: null });
+  const codex = insertConversation(db, { panelId: "p1", agent: "codex", agentSessionId: null, title: "c", summary: "", state: "idle", status: "open", folderIds: ["fa"], x: 0, y: 0, isApp: false, closedAt: null });
+  await expect(rt.setRemote(codex.id, true)).rejects.toThrow(/only available for Claude Code/);
+});
+
+test("a prompt typed on the phone runs as a new turn: running, then done", async () => {
+  const rt = runtime(async function* () {
+    yield ok("first");
+    yield { type: "user", message: { role: "user", content: "from my phone" } };
+    yield say("hello phone");
+    yield ok("hello phone");
+  });
+  const conv = await rt.create(conv0);
+  await until(() => listMessages(db, conv.id).some((m) => m.text === "hello phone") && getConversation(db, conv.id)!.state === "done");
+  const phone = listMessages(db, conv.id).find((m) => m.text === "from my phone")!;
+  expect(phone).toMatchObject({ role: "user", turn: 2 });
+  expect(states()).toEqual(["idle>running", "running>done", "done>running", "running>done"]);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { toTandemMessages } from "./map";
+import { isTypedPrompt, toTandemMessages } from "./map";
 import folders from "./fixtures/1-folders-permissions.json";
 import streaming from "./fixtures/2-streaming.json";
 import settings from "./fixtures/4-settings.json";
@@ -75,4 +75,15 @@ describe("toTandemMessages", () => {
   test("a successful result adds nothing (its text was already the assistant message)", () => {
     expect(toTandemMessages(first(q1, (m) => m.type === "result"))).toEqual([]);
   });
+});
+
+test("isTypedPrompt: typed text counts; tool results, interrupts and injected text do not", () => {
+  const user = (content: unknown, extra = {}) => ({ type: "user", message: { role: "user", content }, ...extra }) as any;
+  expect(isTypedPrompt(user("from my phone"))).toBe(true);
+  expect(isTypedPrompt(user([{ type: "text", text: "from my phone" }]))).toBe(true);
+  expect(isTypedPrompt(user([{ type: "tool_result", tool_use_id: "t", content: "ok" }]))).toBe(false);
+  expect(isTypedPrompt(user([{ type: "text", text: "[Request interrupted by user]" }]))).toBe(false);
+  expect(isTypedPrompt(user("skill body", { isSynthetic: true }))).toBe(false);
+  expect(isTypedPrompt(user("  "))).toBe(false);
+  expect(isTypedPrompt({ type: "assistant", message: { content: [] } } as any)).toBe(false);
 });

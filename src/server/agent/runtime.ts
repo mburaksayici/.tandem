@@ -8,11 +8,11 @@ import type { ServerCtx } from "../ctx";
 import { agentProvider } from "../providers";
 import { HttpError } from "../route";
 import { acpSdk } from "./acp";
-import { isInterrupt, toTandemMessages } from "./map";
+import { isInterrupt, isTypedPrompt, toTandemMessages } from "./map";
 import { chromeArgs, realSdk, withProvider, type AgentQuery, type AgentSdk } from "./sdk";
 import { transition, type AgentEvent } from "./state";
 import {
-  copyMessages, deleteConversation, getConversation, insertConversation, insertMessage, lastTurn, listMessages, liveConversationIds, panelFolders,
+  copyMessages, deleteConversation, getConversation, remoteConversations, insertConversation, insertMessage, lastTurn, listMessages, liveConversationIds, panelFolders,
   updateConversation, type ConversationPatch,
 } from "./store";
 import { clip, contextPreamble, generateTitle, lastAssistantText } from "./title";
@@ -140,6 +140,17 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     return true;
   }
 
+  // every result arms the idle close (also after Stop or a failure, or the CLI lingers); unregister first so a
+  // send racing the timer starts a fresh session instead of pushing into a closed inbox
+  function armIdleClose(convId: Id, s: Session) {
+    clearTimeout(s.idleTimer);
+    if (mustGet(convId).remote) return; // a remote session stays up: the phone can only reach a live CLI
+    s.idleTimer = setTimeout(() => {
+      if (sessions.get(convId) === s) sessions.delete(convId);
+      s.inbox.close();
+    }, IDLE_CLOSE_MS);
+  }
+
   async function endTurn(convId: Id, s: Session, m: SDKResultMessage) {
     await runHook("afterTurn", convId, s.turn);
     // the result's totals cover the whole live session, so add only what is new since the last one
@@ -148,13 +159,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     s.billed = total;
     const conv = mustGet(convId);
     patch(convId, { costUsd: conv.costUsd + Math.max(0, total.cost - was.cost), tokens: conv.tokens + Math.max(0, total.tokens - was.tokens) });
-    // every result arms the idle close (also after Stop or a failure, or the CLI lingers); unregister first so a
-    // send racing the timer starts a fresh session instead of pushing into a closed inbox
-    clearTimeout(s.idleTimer);
-    s.idleTimer = setTimeout(() => {
-      if (sessions.get(convId) === s) sessions.delete(convId);
-      s.inbox.close();
-    }, IDLE_CLOSE_MS);
+    armIdleClose(convId, s);
     if (!m.is_error) {
       move(convId, "result-ok", m.subtype === "success" ? clip(m.result, 140) : "");
       void summarize(convId);
@@ -173,6 +178,12 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
           if (e.type === "content_block_delta" && e.delta.type === "text_delta")
             emit({ type: "message.delta", convId, messageId: `${(m as { api_message_id?: string }).api_message_id}:${e.index}`, text: e.delta.text });
         }
+        // a prompt from claude.ai or the Claude app starts a turn tandem did not send
+        if (isTypedPrompt(m) && !["running", "needs-you"].includes(mustGet(convId).state)) {
+          clearTimeout(s.idleTimer);
+          s.turn = lastTurn(db, convId) + 1;
+          move(convId, "send");
+        }
         for (const t of toTandemMessages(m)) append(convId, s.turn, t.role, t.text, m);
         if (m.type === "result") await endTurn(convId, s, m);
       }
@@ -186,7 +197,10 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     } finally {
       clearTimeout(s.idleTimer);
       if (sessions.get(convId) === s) sessions.delete(convId);
-      if (!sessions.has(convId)) dropPending(convId); // a newer session owns any pending permissions
+      if (!sessions.has(convId)) {
+        dropPending(convId); // a newer session owns any pending permissions
+        if (getConversation(db, convId)?.remoteUrl) patch(convId, { remoteUrl: null }); // the bridge went with the CLI (gone if deleted)
+      }
     }
   }
 
@@ -218,6 +232,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     const session: Session = { q: sdkFor(conv.agent).query({ prompt: inbox, options }), inbox, turn };
     sessions.set(conv.id, session);
     consume(conv.id, session).catch((err) => console.error(`[agent] consume loop for ${conv.id} crashed:`, err));
+    if (conv.remote) void connectRemote(conv.id, session).catch(() => undefined); // its failure is already in the chat
     return { session, resumed: !!resume };
   }
 
@@ -323,6 +338,36 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     await sessions.get(convId)?.q.setModel?.(model ?? undefined);
   }
 
+  /** Start Remote Control on a live session; on failure say why in the chat and turn the switch back off. */
+  async function connectRemote(convId: Id, s: Session) {
+    try {
+      const r = await s.q.enableRemoteControl!(true, mustGet(convId).title || "tandem");
+      if (sessions.get(convId) === s) patch(convId, { remoteUrl: r.session_url ?? null });
+    } catch (err) {
+      append(convId, s.turn, "system", `Remote Control could not start: ${err instanceof Error ? err.message : String(err)}`, null);
+      patch(convId, { remote: false, remoteUrl: null });
+      throw err;
+    }
+  }
+
+  /** The Remote Control switch. On: starts the session if none is live, so the phone can reach it. Off: the session stays, local only. */
+  async function setRemote(convId: Id, on: boolean) {
+    const conv = mustGet(convId);
+    if (on && conv.agent !== "claude") throw new HttpError(400, "Remote Control is only available for Claude Code conversations.");
+    patch(convId, { remote: on });
+    const live = sessions.get(convId);
+    if (!on) {
+      patch(convId, { remoteUrl: null });
+      if (!live) return;
+      await live.q.enableRemoteControl?.(false);
+      if (!["running", "needs-you"].includes(mustGet(convId).state)) armIdleClose(convId, live);
+      return;
+    }
+    if (live) return connectRemote(convId, live);
+    if (!conv.folderIds.length) throw new HttpError(409, "This conversation has no connected folders left; connect one first.");
+    startSession(mustGet(convId), lastTurn(db, convId), await agentProvider(db, conv.agent)); // connects on its own (conv.remote)
+  }
+
   /** The user picked another permission mode: a live session switches now, a stopped one starts with it. */
   async function setPermissionMode(convId: Id, mode: PermissionMode) {
     await sessions.get(convId)?.q.setPermissionMode?.(mode);
@@ -368,6 +413,11 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     append(id, lastTurn(db, id), "system", "Stopped by app restart", null);
     move(id, "app-start");
   }
+  // remote conversations come back on: the phone should not need tandem's window to reach them
+  for (const c of remoteConversations(db)) {
+    if (c.remoteUrl) patch(c.id, { remoteUrl: null });
+    if (c.status === "open") setRemote(c.id, true).catch((err) => console.error(`[agent] Remote Control for ${c.id} did not come back:`, err));
+  }
 
-  return { create, fork, send, image, commands, answer, interrupt, setModel, setPermissionMode, refresh, close, reopen, remove, pending: (convId: Id) => pendingFor(convId).map((p) => p.req) };
+  return { create, fork, send, image, commands, answer, interrupt, setModel, setPermissionMode, setRemote, refresh, close, reopen, remove, pending: (convId: Id) => pendingFor(convId).map((p) => p.req) };
 }

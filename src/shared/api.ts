@@ -34,6 +34,7 @@ export const zUpdateConversation = z.object({
   permissionMode: zPermissionMode.optional(), // applies at once to a live session
   effort: zEffort.nullable().optional(), // applies from the next turn
   thinking: z.boolean().optional(), // applies from the next turn
+  remote: z.boolean().optional(), // Remote Control; applies at once (starts the session if none is live)
   folderIds: z.array(z.string()).min(1).optional(), // first = primary cwd; applies from the next session
   x: z.number().optional(),
   y: z.number().optional(),

@@ -1,12 +1,13 @@
 import type { Conversation, Effort, Folder, PermissionMode } from "@shared/types";
-import { Check, ChevronDown, Folder as FolderIcon, FolderGit2, FolderPlus, GitBranch } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Folder as FolderIcon, FolderGit2, FolderPlus, GitBranch, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { ExternalLink } from "../repos/ExternalLink";
 import { AgentIcon } from "./AgentIcon";
 import { agentOf, EFFORTS, MODES } from "./agents";
 import { Select } from "./Select";
 
-type Patch = { model?: string | null; folderIds?: string[]; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean };
+type Patch = { model?: string | null; folderIds?: string[]; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean; remote?: boolean };
 const usePatch = (conv: Conversation, onError: (message: string) => void) => (body: Patch) =>
   api("PATCH /api/conversations/:id", { params: { id: conv.id }, body }).then(() => undefined, (err: Error) => onError(err.message));
 
@@ -51,6 +52,12 @@ export function ConvSettings({ conv, onError }: { conv: Conversation; onError: (
           onChange={(v) => void patch({ effort: (v || null) as Effort | null })} />
         <Select className="conv-extra" label="Thinking" value={conv.thinking ? "on" : "off"} options={[{ value: "on", label: "Thinking: on" }, { value: "off", label: "Thinking: off" }]}
           onChange={(v) => void patch({ thinking: v === "on" })} />
+        <button type="button" className="sel conv-remote" aria-pressed={conv.remote} data-live={conv.remoteUrl ? "" : undefined}
+          title={conv.remote ? (conv.remoteUrl ? "Remote Control on: continue this chat from claude.ai/code or the Claude app" : "Remote Control is connecting…") : "Remote Control off: turn on to reach this chat from your phone"}
+          onClick={() => void patch({ remote: !conv.remote })}>
+          <Smartphone size={15} aria-hidden /><span className="sel-label">Remote</span>
+        </button>
+        {conv.remoteUrl && <ExternalLink href={conv.remoteUrl} className="sel conv-remote-link" title="Open this chat on claude.ai"><ArrowUpRight size={15} aria-label="Open on claude.ai" /></ExternalLink>}
       </>}
     </div>
   );

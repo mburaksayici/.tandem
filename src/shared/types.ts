@@ -127,6 +127,8 @@ export interface Conversation {
   permissionMode: PermissionMode;
   effort: Effort | null; // null = the agent's own default
   thinking: boolean; // false = extended thinking off
+  remote: boolean; // Remote Control on: the live session is reachable from claude.ai/code and the Claude app (Claude only)
+  remoteUrl: string | null; // that session's link while it is connected, else null
   agentSessionId: string | null; // Claude Agent SDK session id, used for resume
   title: string;
   summary: string;

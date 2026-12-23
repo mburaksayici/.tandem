@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS features (
 CREATE TABLE IF NOT EXISTS conversations (
   id TEXT PRIMARY KEY, panel_id TEXT NOT NULL REFERENCES panels(id) ON DELETE CASCADE,
   feature_id TEXT REFERENCES features(id) ON DELETE SET NULL,
-  agent TEXT NOT NULL DEFAULT 'claude', model TEXT, permission_mode TEXT NOT NULL DEFAULT 'default', effort TEXT, thinking INTEGER NOT NULL DEFAULT 1, agent_session_id TEXT,
+  agent TEXT NOT NULL DEFAULT 'claude', model TEXT, permission_mode TEXT NOT NULL DEFAULT 'default', effort TEXT, thinking INTEGER NOT NULL DEFAULT 1, remote INTEGER NOT NULL DEFAULT 0, remote_session_url TEXT, agent_session_id TEXT,
   title TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '',
   state TEXT NOT NULL DEFAULT 'idle', status TEXT NOT NULL DEFAULT 'open',
   x REAL NOT NULL DEFAULT 0, y REAL NOT NULL DEFAULT 0, is_app INTEGER NOT NULL DEFAULT 0, cost_usd REAL NOT NULL DEFAULT 0, tokens INTEGER NOT NULL DEFAULT 0,

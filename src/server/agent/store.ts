@@ -4,7 +4,7 @@ import { knownHosts, toFolder, type FolderRow } from "../forges/hosts";
 import type { AgentKind, Conversation, Effort, Folder, Id, Message, PermissionMode, SessionState } from "@shared/types";
 
 interface ConvRow {
-  id: string; panel_id: string; feature_id: string | null; agent: AgentKind; model: string | null; permission_mode: PermissionMode; effort: Effort | null; thinking: number; agent_session_id: string | null; title: string; summary: string;
+  id: string; panel_id: string; feature_id: string | null; agent: AgentKind; model: string | null; permission_mode: PermissionMode; effort: Effort | null; thinking: number; remote: number; remote_session_url: string | null; agent_session_id: string | null; title: string; summary: string;
   state: SessionState; status: "open" | "closed"; x: number; y: number; is_app: number; cost_usd: number; tokens: number;
   created_at: number; updated_at: number; closed_at: number | null;
 }
@@ -13,7 +13,7 @@ const folderIdsOf = (db: Database, convId: Id) =>
   db.query<{ folder_id: string }, [string]>("SELECT folder_id FROM conversation_folders WHERE conv_id = ? ORDER BY position").all(convId).map((r) => r.folder_id);
 
 const toConversation = (db: Database, r: ConvRow): Conversation => ({
-  id: r.id, panelId: r.panel_id, featureId: r.feature_id, agent: r.agent, model: r.model, permissionMode: r.permission_mode, effort: r.effort, thinking: !!r.thinking, agentSessionId: r.agent_session_id, title: r.title, summary: r.summary,
+  id: r.id, panelId: r.panel_id, featureId: r.feature_id, agent: r.agent, model: r.model, permissionMode: r.permission_mode, effort: r.effort, thinking: !!r.thinking, remote: !!r.remote, remoteUrl: r.remote_session_url, agentSessionId: r.agent_session_id, title: r.title, summary: r.summary,
   state: r.state, status: r.status, folderIds: folderIdsOf(db, r.id), x: r.x, y: r.y, isApp: !!r.is_app, costUsd: r.cost_usd, tokens: r.tokens,
   createdAt: r.created_at, updatedAt: r.updated_at, closedAt: r.closed_at,
 });
@@ -39,6 +39,10 @@ export const listOpenConversations = (db: Database, panelId: Id): Conversation[]
 export const liveConversationIds = (db: Database): Id[] =>
   db.query<{ id: string }, []>("SELECT id FROM conversations WHERE state IN ('running', 'needs-you')").all().map((r) => r.id);
 
+/** Conversations with Remote Control switched on. */
+export const remoteConversations = (db: Database): Conversation[] =>
+  db.query<ConvRow, []>("SELECT * FROM conversations WHERE remote = 1").all().map((r) => toConversation(db, r));
+
 /** The panel's folders with these ids, in the given order. Throws if any id is not on the panel. */
 export function panelFolders(db: Database, panelId: Id, folderIds: Id[]): Folder[] {
   const q = db.query<FolderRow, [string, string]>("SELECT * FROM folders WHERE id = ? AND panel_id = ?");
@@ -55,8 +59,8 @@ function indexConversation(db: Database, c: Conversation) {
   db.run("INSERT INTO search_index (conv_id, kind, text) VALUES (?, 'conv', ?)", [c.id, `${c.title}\n${c.summary}`]);
 }
 
-export function insertConversation(db: Database, c: Omit<Conversation, "id" | "featureId" | "createdAt" | "updatedAt" | "costUsd" | "tokens" | "model" | "permissionMode" | "effort" | "thinking"> & { model?: string | null; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean }, now = Date.now()): Conversation {
-  const conv: Conversation = { ...c, featureId: null, model: c.model ?? null, permissionMode: c.permissionMode ?? "default", effort: c.effort ?? null, thinking: c.thinking ?? true, costUsd: 0, tokens: 0, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+export function insertConversation(db: Database, c: Omit<Conversation, "id" | "featureId" | "createdAt" | "updatedAt" | "costUsd" | "tokens" | "model" | "permissionMode" | "effort" | "thinking" | "remote" | "remoteUrl"> & { model?: string | null; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean }, now = Date.now()): Conversation {
+  const conv: Conversation = { ...c, featureId: null, model: c.model ?? null, permissionMode: c.permissionMode ?? "default", effort: c.effort ?? null, thinking: c.thinking ?? true, remote: false, remoteUrl: null, costUsd: 0, tokens: 0, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
   db.transaction(() => {
     db.run(
       `INSERT INTO conversations (id, panel_id, agent, model, permission_mode, effort, thinking, agent_session_id, title, summary, state, status, x, y, is_app, created_at, updated_at, closed_at)
@@ -76,10 +80,10 @@ export function setConversationFolders(db: Database, convId: Id, folderIds: Id[]
   })();
 }
 
-export type ConversationPatch = Partial<Pick<Conversation, "model" | "permissionMode" | "effort" | "thinking" | "agentSessionId" | "title" | "summary" | "state" | "status" | "x" | "y" | "closedAt" | "costUsd" | "tokens" | "featureId">>;
+export type ConversationPatch = Partial<Pick<Conversation, "model" | "permissionMode" | "effort" | "thinking" | "remote" | "remoteUrl" | "agentSessionId" | "title" | "summary" | "state" | "status" | "x" | "y" | "closedAt" | "costUsd" | "tokens" | "featureId">>;
 const COLUMNS: Record<keyof ConversationPatch, string> = {
   featureId: "feature_id",
-  model: "model", permissionMode: "permission_mode", effort: "effort", thinking: "thinking", agentSessionId: "agent_session_id", title: "title", summary: "summary", state: "state", status: "status", x: "x", y: "y", closedAt: "closed_at", costUsd: "cost_usd", tokens: "tokens",
+  model: "model", permissionMode: "permission_mode", effort: "effort", thinking: "thinking", remote: "remote", remoteUrl: "remote_session_url", agentSessionId: "agent_session_id", title: "title", summary: "summary", state: "state", status: "status", x: "x", y: "y", closedAt: "closed_at", costUsd: "cost_usd", tokens: "tokens",
 };
 
 /** Apply a patch, bump updatedAt, re-index title/summary when they change. Throws if the conversation is gone. */
@@ -88,7 +92,7 @@ export function updateConversation(db: Database, id: Id, patch: ConversationPatc
   const moved = keys.length > 0 && keys.every((k) => k === "x" || k === "y" || k === "featureId"); // tidying the canvas is not activity
   db.run(
     `UPDATE conversations SET ${[...keys.map((k) => `${COLUMNS[k]} = ?`), moved ? "updated_at = updated_at" : "updated_at = ?"].join(", ")} WHERE id = ?`,
-    [...keys.map((k) => (k === "thinking" ? (patch[k] ? 1 : 0) : patch[k]) as string | number | null), ...(moved ? [] : [now]), id],
+    [...keys.map((k) => (k === "thinking" || k === "remote" ? (patch[k] ? 1 : 0) : patch[k]) as string | number | null), ...(moved ? [] : [now]), id],
   );
   const conv = getConversation(db, id);
   if (!conv) throw new Error(`conversation ${id} not found`);

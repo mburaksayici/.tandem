@@ -366,6 +366,10 @@
   border-top-color: var(--accent); border-right-color: var(--accent); animation: spin 800ms linear infinite;
 }
 .conv-settings { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
+.conv-remote[aria-pressed="true"] { color: var(--text); }
+.conv-remote[aria-pressed="true"] svg { opacity: 1; }
+.conv-remote[data-live] svg { color: var(--accent); }
+.conv-remote-link { text-decoration: none; }
 .conv-agent { display: grid; place-items: center; flex: none; width: 24px; color: var(--text); }
 .sel {
   height: 30px; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--s2); /* shrinks before it clips: the chevron stays visible */
