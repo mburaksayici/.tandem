@@ -282,6 +282,11 @@ check that I am not able to travel with arrows from focus mode to left hand side
 app should be useable via only arrow keys. i dotn say enforcing, i say should be useable. check whats missing, fix and redeploy
 ```
 
+### 28
+```
+okey . read anything related to macos app design, frontend app design, take lots of notes on what should be good design for the app. create new branch designing this app. then redeploy this app. if we agree, we canuse your design. carefully read design notes, take your notes, and apply all . freet ou use subagents
+```
+
 ---
 
 ## B. Product mottos (extended)
