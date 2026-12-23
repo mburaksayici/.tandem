@@ -29,42 +29,6 @@ I had the same complaints, so I built **.tandem**:
 - We use internal tools a lot, and they need a home.
 - We run many conversations at once and need to manage them.
 
-## Install
-
-Download the installer for your system from the [latest release](https://github.com/mburaksayici/.tandem/releases/latest), or use the one-line installer:
-
-```sh
-# macOS and Linux
-curl -fsSL https://raw.githubusercontent.com/mburaksayici/.tandem/main/install.sh | bash
-```
-
-```powershell
-# Windows (PowerShell)
-irm https://raw.githubusercontent.com/mburaksayici/.tandem/main/install.ps1 | iex
-```
-
-| System | File |
-|---|---|
-| macOS, Apple Silicon | `tandem_<version>_aarch64.dmg` |
-| macOS, Intel | `tandem_<version>_x64.dmg` |
-| Windows 10/11 | `tandem_<version>_x64-setup.exe` |
-| Ubuntu, Debian | `tandem_<version>_amd64.deb` (`_arm64.deb` on ARM) |
-| Fedora, RHEL | `tandem-<version>-1.x86_64.rpm` (`.aarch64.rpm` on ARM) |
-| Any Linux (x64) | `tandem_<version>_amd64.AppImage` |
-
-tandem drives the agents you already have. Install at least one first, for example [Claude Code](https://docs.anthropic.com/en/docs/claude-code), and sign in to it.
-
-<details>
-<summary>If your system blocks the app</summary>
-
-- **macOS** says "tandem is damaged" or "cannot be opened" (downloaded dmg only; the one-line installer avoids this): run `xattr -dr com.apple.quarantine /Applications/tandem.app`, then open it again.
-- **Windows** SmartScreen says "Windows protected your PC": click **More info**, then **Run anyway**.
-- **AppImage** says FUSE is missing: `sudo apt install libfuse2`.
-
-</details>
-
-tandem updates itself: when a new version is out, it asks to install it and restart.
-
 ## What's inside
 
 <table>
@@ -112,6 +76,42 @@ tandem updates itself: when a new version is out, it asks to install it and rest
 <td width="50%"></td>
 </tr>
 </table>
+
+## Install
+
+Download the installer for your system from the [latest release](https://github.com/mburaksayici/.tandem/releases/latest), or use the one-line installer:
+
+```sh
+# macOS and Linux
+curl -fsSL https://raw.githubusercontent.com/mburaksayici/.tandem/main/install.sh | bash
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/mburaksayici/.tandem/main/install.ps1 | iex
+```
+
+| System | File |
+|---|---|
+| macOS, Apple Silicon | `tandem_<version>_aarch64.dmg` |
+| macOS, Intel | `tandem_<version>_x64.dmg` |
+| Windows 10/11 | `tandem_<version>_x64-setup.exe` |
+| Ubuntu, Debian | `tandem_<version>_amd64.deb` (`_arm64.deb` on ARM) |
+| Fedora, RHEL | `tandem-<version>-1.x86_64.rpm` (`.aarch64.rpm` on ARM) |
+| Any Linux (x64) | `tandem_<version>_amd64.AppImage` |
+
+tandem drives the agents you already have. Install at least one first, for example [Claude Code](https://docs.anthropic.com/en/docs/claude-code), and sign in to it.
+
+<details>
+<summary>If your system blocks the app</summary>
+
+- **macOS** says "tandem is damaged" or "cannot be opened" (downloaded dmg only; the one-line installer avoids this): run `xattr -dr com.apple.quarantine /Applications/tandem.app`, then open it again.
+- **Windows** SmartScreen says "Windows protected your PC": click **More info**, then **Run anyway**.
+- **AppImage** says FUSE is missing: `sudo apt install libfuse2`.
+
+</details>
+
+tandem updates itself: when a new version is out, it asks to install it and restart.
 
 ## Agents
 
