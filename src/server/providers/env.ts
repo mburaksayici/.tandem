@@ -2,14 +2,16 @@
 import type { AgentKind, ModelProvider, ProviderProtocol } from "@shared/types";
 
 /** The wire format each agent speaks to its model. */
-export const PROTOCOL: Record<AgentKind, ProviderProtocol> = { claude: "anthropic", codex: "openai", gemini: "gemini", opencode: "openai" };
+export const PROTOCOL: Partial<Record<AgentKind, ProviderProtocol>> = { claude: "anthropic", codex: "openai", gemini: "gemini", opencode: "openai" }; // agents not listed use only their own sign-in
 
 type Bound = Pick<ModelProvider, "name" | "presetId" | "endpoints" | "model">;
 
 /** Env vars that send `agent`'s model calls to the provider. Throws if the provider lacks the agent's wire format. */
 export function providerEnv(agent: AgentKind, p: Bound, apiKey: string): Record<string, string> {
-  const url = p.endpoints[PROTOCOL[agent]];
-  if (!url) throw new Error(`${p.name} has no ${PROTOCOL[agent]} endpoint, which this agent needs`);
+  const protocol = PROTOCOL[agent];
+  if (!protocol) throw new Error(`tandem can't point ${agent} at a model provider yet; it uses its own sign-in`);
+  const url = p.endpoints[protocol];
+  if (!url) throw new Error(`${p.name} has no ${protocol} endpoint, which this agent needs`);
   const m = p.model;
   switch (agent) {
     case "claude": {
@@ -29,6 +31,8 @@ export function providerEnv(agent: AgentKind, p: Bound, apiKey: string): Record<
       const config = { provider: { tandem: { npm: "@ai-sdk/openai-compatible", name: p.name, options: { baseURL: url, apiKey }, models: { [m]: {} } } }, model: `tandem/${m}` };
       return { OPENCODE_CONFIG_CONTENT: JSON.stringify(config) };
     }
+    default:
+      throw new Error(`tandem can't point ${agent} at a model provider yet; it uses its own sign-in`);
   }
 }
 

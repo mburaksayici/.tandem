@@ -26,9 +26,11 @@ export function Providers() {
     <>
       <Section title="Each agent uses" description="Its own sign-in (a subscription or the CLI's login), or one of your providers. Applies from the next session.">
         {AGENTS.map((a) => {
-          const fits = list.filter((p) => p.endpoints[PROTOCOL[a.id]]);
+          const protocol = PROTOCOL[a.id];
+          if (!protocol) return null; // signs in on its own only; nothing to route
+          const fits = list.filter((p) => p.endpoints[protocol]);
           return (
-            <Row key={a.id} title={a.label} description={`Speaks ${PROTOCOL_LABEL[PROTOCOL[a.id]]}.`} htmlFor={`prov-${a.id}`}>
+            <Row key={a.id} title={a.label} description={`Speaks ${PROTOCOL_LABEL[protocol]}.`} htmlFor={`prov-${a.id}`}>
               <select id={`prov-${a.id}`} className="set-select" value={list.find((p) => p.agents.includes(a.id))?.id ?? ""}
                 onChange={(e) => void act(() => api("POST /api/providers/bind", { body: { agent: a.id, providerId: e.target.value || null } }))}>
                 <option value="">Its own sign-in</option>

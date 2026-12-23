@@ -4,10 +4,18 @@ import { useReactFlow, ViewportPortal } from "@xyflow/react";
 import { Maximize2, Plus, Ungroup } from "lucide-react";
 import { useRef, useState } from "react";
 import { AGENTS, agentOf } from "../chat/agents";
-import type { Pt } from "./lasso";
+import { CARD_W } from "./Card";
+import { arrange, type Pt } from "./lasso";
 
 export const BOX_PAD = 44;
 export const BOX_TOP = 72; // room for the label above the cards
+/** Every card in a tidy spot: a block per feature (framed) plus one for the ungrouped, newest block first. */
+export function tidyLayout<C extends { id: string; featureId?: string | null; updatedAt: number; x: number; y: number }>(convs: C[], cardH: number, aspect: number): C[] {
+  const blocks = new Map<string, string[]>(); // feature id ("" = none) -> cards newest first; first seen = newest block
+  for (const c of [...convs].sort((a, b) => b.updatedAt - a.updatedAt)) blocks.set(c.featureId ?? "", [...(blocks.get(c.featureId ?? "") ?? []), c.id]);
+  const at = arrange([...blocks].map(([f, ids]) => ({ ids, boxed: !!f })), { w: CARD_W, h: cardH, gap: 56, side: BOX_PAD, top: BOX_TOP, between: 96 }, aspect);
+  return convs.map((c) => ({ ...c, ...at.get(c.id) }));
+}
 export interface Box { feature: Feature; x: number; y: number; w: number; h: number }
 
 /** The freehand loop: a full-canvas layer that records the pointer and hands back the closed shape in client coordinates. */

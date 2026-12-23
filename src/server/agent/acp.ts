@@ -1,29 +1,54 @@
-// Non-Claude agents (codex, gemini, opencode) over ACP: a subprocess speaking JSON-RPC (one JSON object per line) on stdio.
+// Every non-Claude agent over ACP (Agent Client Protocol): a subprocess speaking JSON-RPC (one JSON object per line) on stdio.
 // Hand-rolled subset instead of @agentclientprotocol/sdk (its v2 builder API is bigger than what we use).
 // Output is mapped to the Claude SDK message shapes map.ts / runtime.ts already consume.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import type { SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { PermissionMode } from "@shared/types";
+import type { AgentKind, PermissionMode } from "@shared/types";
 import { type AgentSdk, browserMcpServers, cleanEnv } from "./sdk";
 
-type Kind = "codex" | "gemini" | "opencode";
-// launch commands per agent; codex has no ACP mode of its own, it needs the adapter package
-const LAUNCH: Record<Kind, { cmd: string[]; install: string }> = {
+type Kind = Exclude<AgentKind, "claude">;
+// How each agent speaks ACP on stdio, and how to install it (from each vendor's docs). Codex has no ACP mode of its own: it needs the adapter.
+// `install` is shown to the user as is; vendors that ship only their own installer get its page.
+export const LAUNCH: Record<Kind, { cmd: string[]; install: string; env?: Record<string, string> }> = {
   codex: { cmd: ["codex-acp"], install: "npm i -g @openai/codex @agentclientprotocol/codex-acp" },
   gemini: { cmd: ["gemini", "--acp", "--skip-trust"], install: "npm i -g @google/gemini-cli" },
   opencode: { cmd: ["opencode", "acp"], install: "npm i -g opencode-ai" },
+  openclaw: { cmd: ["openclaw", "acp"], install: "npm i -g openclaw" },
+  cline: { cmd: ["cline", "--acp"], install: "npm i -g cline" },
+  hermes: { cmd: ["hermes", "acp"], install: "npm i -g hermes-agent" },
+  codebuddy: { cmd: ["codebuddy", "--acp"], install: "npm i -g @tencent-ai/codebuddy-code" },
+  kimi: { cmd: ["kimi", "acp"], install: "npm i -g @moonshot-ai/kimi-code" },
+  minimax: { cmd: ["mcode", "acp"], install: "https://github.com/MiniMax-AI/minimax-code#quick-start" },
+  pi: { cmd: ["pi-acp"], install: "npm i -g pi-acp" },
+  // root flags go before the subcommand: `grok agent stdio` rejects them
+  grok: { cmd: ["grok", "--no-auto-update", "agent", "stdio"], install: "npm i -g @xai-official/grok" },
+  cursor: { cmd: ["cursor-agent", "acp"], install: "https://cursor.com/cli" },
+  deepseek: { cmd: ["deepseek-acp"], install: "npm i -g deepseek-acp" },
+  qoder: { cmd: ["qoder", "--acp"], install: "npm i -g @qoder-ai/qodercli" },
+  antigravity: { cmd: ["antigravity", "acp"], install: "https://antigravity.google", env: { AGY_CLI_DISABLE_AUTO_UPDATE: "1" } },
+  kiro: { cmd: ["kiro-cli", "acp"], install: "https://kiro.dev/docs/getting-started/installation/" },
+  zcode: { cmd: ["zcode-acp-server", "server"], install: "npm i -g zcode-acp-server" },
+  trae: { cmd: ["traecli", "acp", "serve"], install: "https://docs.trae.cn/cli_get-started-with-trae-cli-2" },
+  commandcode: { cmd: ["command-code", "acp"], install: "npm i -g command-code" },
 };
 
 type Json = any; // wire JSON, checked by use at the edges below
 const mkMsg = (o: object) => o as unknown as SDKMessage;
 
+/** The agent's CLI on PATH, or null. A name that resolves into a macOS app bundle is that app's launcher (OpenCode's desktop app links /usr/local/bin/opencode), not the CLI: running it opens a window. */
+export function agentBin(kind: Kind): string | null {
+  const bin = Bun.which(LAUNCH[kind].cmd[0]!, { PATH: process.env.PATH ?? "" }); // the PATH of now: the app widens it after start
+  if (!bin) return null;
+  try { return /\.app\/Contents\/MacOS\//.test(realpathSync(bin)) ? null : bin; } catch { return bin; }
+}
+
 export function acpSdk(kind: Kind): AgentSdk {
   const launch = LAUNCH[kind];
   const query = (({ prompt, options = {} }: { prompt: AsyncIterable<SDKUserMessage>; options?: Json }) => {
-    const bin = Bun.which(launch.cmd[0]!);
-    if (!bin) throw new Error(`${launch.cmd[0]} is not installed. Install it with: ${launch.install}`);
-    return run(kind, [bin, ...launch.cmd.slice(1)], prompt, options);
+    const bin = agentBin(kind);
+    if (!bin) throw new Error(`The ${launch.cmd[0]} CLI is not installed${Bun.which(launch.cmd[0]!, { PATH: process.env.PATH ?? "" }) ? " (the one on PATH is a desktop app)" : ""}. ${launch.install.startsWith("http") ? "Install it from" : "Install it with:"} ${launch.install}`);
+    return run(kind, [bin, ...launch.cmd.slice(1)], prompt, launch.env ? { ...options, env: { ...(options.env ?? cleanEnv()), ...launch.env } } : options);
   }) as unknown as AgentSdk["query"];
   // shortcut: we can't ask the agent before it runs (needs initialize), so say yes and fall back to session/new
   // when load is unsupported or fails. Upgrade if a stale id ever causes visible trouble.
@@ -64,6 +89,7 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
   let blockId = "";
   let turnText = "";
   const toolOpen = new Set<string>();
+  let commands: { name: string; description: string }[] = [];
   const toolDone = new Set<string>();
   const perms = new Set<AbortController>();
   const base = () => ({ uuid: crypto.randomUUID(), session_id: sid, parent_tool_use_id: null });
@@ -87,7 +113,7 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
   }
 
   function onUpdate(u: Json) {
-    if (loading) return;
+    if (loading && u.sessionUpdate !== "available_commands_update") return; // a replayed history is not news; the command list still counts
     switch (u.sessionUpdate) {
       case "agent_message_chunk":
         if (u.content?.type !== "text") return;
@@ -105,6 +131,10 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
         return;
       case "tool_call_update":
         if (toolOpen.has(u.toolCallId)) toolResult(u);
+        return;
+      case "available_commands_update": // the agent's slash commands, for the composer's / menu
+        commands = (Array.isArray(u.availableCommands) ? u.availableCommands : []).filter((c: Json) => typeof c?.name === "string")
+          .map((c: Json) => ({ name: String(c.name).replace(/^\//, ""), description: String(c.description ?? "") }));
         return; // shortcut: thoughts, plans, usage and mode updates are dropped
     }
   }
@@ -237,5 +267,6 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
     // shortcut: only applies if the id is a valid ACP model id; no check against availableModels
     async setPermissionMode(m: PermissionMode) { mode = m; },
     async setModel(m?: string) { if (sid && m) await request("session/set_model", { sessionId: sid, modelId: m }); },
+    async supportedCommands() { return commands; },
   });
 }

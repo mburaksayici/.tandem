@@ -15,6 +15,7 @@ import {
   copyMessages, deleteConversation, getConversation, remoteConversations, insertConversation, insertMessage, lastTurn, listMessages, liveConversationIds, panelFolders,
   updateConversation, type ConversationPatch,
 } from "./store";
+import { askHelper } from "./helper";
 import { clip, contextPreamble, generateTitle, lastAssistantText } from "./title";
 
 export interface TurnHooks {
@@ -278,7 +279,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     const messages = listMessages(db, convId);
     const first = messages.find((m) => m.role === "user")?.text;
     try {
-      const { title, summary } = await generateTitle(sdk, messages, withProvider(await agentProvider(db, "claude")));
+      const { title, summary } = await generateTitle(askHelper(db, sdkFor), messages);
       // the model names a conversation once: only while it still has the quick title from its first prompt, so a rename sticks
       patch(convId, mustGet(convId).title === clip(first || "Image", 60) ? { title, summary } : { summary });
     } catch (err) {

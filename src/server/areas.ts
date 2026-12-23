@@ -8,10 +8,12 @@ import { snapshots } from "./snapshot";
 import { timeline } from "./timeline";
 import { agentWithDiffs } from "./turn-diffs";
 import { apps } from "./apps";
-import { claudeImport } from "./agent/import";
+import { sessionImport } from "./agent/import";
+import { helper } from "./agent/helper";
+import { agentSetup } from "./agent/setup";
 import { providers } from "./providers";
 import { trackers } from "./trackers";
 import type { AreaRoutes } from "./route";
 
 /** Every server area's routes. Append your area here. */
-export const areas: AreaRoutes[] = [health, plugins, forges, snapshots, agentWithDiffs, panels, features, history, timeline, apps, trackers, claudeImport, providers];
+export const areas: AreaRoutes[] = [health, plugins, forges, snapshots, agentWithDiffs, panels, features, history, timeline, apps, trackers, sessionImport, agentSetup, helper, providers];

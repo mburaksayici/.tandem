@@ -1,21 +1,10 @@
-// The cheap Haiku one-shot that reads a conversation and says how to run the app it built.
-import { tmpdir } from "node:os";
-import type { Options } from "@anthropic-ai/claude-agent-sdk";
+// The cheap helper-agent one-shot that reads a conversation and says how to run the app it built.
 import type { Message } from "@shared/types";
-import { cleanEnv, type AgentSdk } from "../agent/sdk";
+import type { Ask } from "../agent/helper";
 
-const options: Options = {
-  model: "haiku",
-  tools: [],
-  settingSources: [],
-  maxTurns: 2, // structured output may take a retry turn
-  persistSession: false, // no transcript in ~/.claude/projects
-  cwd: tmpdir(),
-  env: cleanEnv(),
-  systemPrompt: "You read coding-agent conversations and extract how to run the internal web app they built or used. Be exact; never invent commands.",
-  outputFormat: {
-    type: "json_schema",
-    schema: {
+const job = {
+  system: "You read coding-agent conversations and extract how to run the internal web app they built or used. Be exact; never invent commands.",
+  schema: {
       type: "object",
       properties: {
         name: { type: "string", description: "short human name of the app" },
@@ -26,12 +15,11 @@ const options: Options = {
       },
       required: ["name", "cwd", "run", "url", "port"],
       additionalProperties: false,
-    },
   },
 };
 
-/** Raw (unvalidated) manifest from Haiku, or undefined if the query failed. Validate with checkManifest. */
-export async function extractManifest(sdk: AgentSdk, messages: Message[], folders: string[]): Promise<unknown> {
+/** Raw (unvalidated) manifest from the helper agent; throws if the query failed. Validate with checkManifest. */
+export async function extractManifest(ask: Ask, messages: Message[], folders: string[]): Promise<unknown> {
   const transcript = messages.filter((m) => m.role !== "system").map((m) => `${m.role}: ${m.text}`).join("\n");
   // shortcut: last 12000 chars only; run commands are usually near the end, summarise older turns if extraction misses them
   const prompt = [
@@ -39,9 +27,5 @@ export async function extractManifest(sdk: AgentSdk, messages: Message[], folder
     `Conversation:\n${transcript.slice(-12_000)}`,
     "Which app does this conversation run? Give its name, cwd, run command, url and port.",
   ].join("\n\n");
-  let output: unknown;
-  for await (const m of sdk.query({ prompt, options })) {
-    if (m.type === "result") output = m.subtype === "success" ? m.structured_output : undefined;
-  }
-  return output;
+  return ask({ ...job, prompt });
 }

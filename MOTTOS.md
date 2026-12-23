@@ -302,6 +302,31 @@ add remote skill to every chat, for calude its /remote-control i belive right, h
 and if user uses others, and if others have native remote skills, just add for all supporteds that have remote too. with that way we ll have remote acess without the app. then redeploy the app for me to test on my claude app on my phone
 ```
 
+### 30
+```
+I would like you to, for a person that installs Tandem first, you should guide them to import from Claude or whatever they choose, by the way, not only limited to Claude, where they should import. So we have import button. It's not highlighted so that you can actually guide people to, somehow highlight on the first opening that people should import and click all, okay? And the other logic that you should do is to, given the folders on Claude, I'm not sure about this, or given the repositories that they are connected to, you can create panel for each. Okay, so you should assume that, okay, let's create, we can create panel out of Claude folders or create panel out of something. And then you should also highlight the, advice or a feature, a button that advises on grouping the conversations, okay? Grouping the conversations so that in the intro we say, okay, hey, let's import your thing. Then, hey, let's group them with Claude. Then Claude groups that, okay, they agree on it. And one thing that I don't like is that, so when I'm talking to the voice agent in the new conversation, the text area is very small, plus it does not follow my latest words. It's just stuck on the first 2 lines. It continues to write, there is no problem. So it's, when I hit enter, everything is there, no worries, no problem on being able to translate and having it. But the problem is on, I'm not able to see what I'm talking right now because it shows only the first 2 lines. Plus that text area on big new conversation is very small. It can be larger than that. It can be, let's say, 2x larger in terms of, height. So we can have it. And in the intro of merging the adoption of a product, or let's say people are first time installing app, they should be guided on, let's import your Claude, or I have detected your Claude, if it's there, or maybe login Claude then first, or login codex, whatever it is, or logging their agent, then import their stuff. You know that we support lots of agents, so that you should be support them all. Then, okay, should I create a panel for each given the folder? And if they say yes, okay, then we group it. Then we create canvases automatically, panels automatically. Then another things pop up for each project. Should I group them by their topic? Then if they say yes, automatically do for all panels. And then there you have it. Then you can go to the focus mode. Automatically go to focus mode, or let them click the focus mode if they do not skip or exit. And show that, okay, those are your latest conversations on all projects. But if you want to have it like a panel-wise, you can click from top. If they don't skip, show repos, show tasks, how to integrate that, show apps, saying that your apps will be appearing there. I don't know how you find the apps, but if in their previous conversation, anyways, ignore that, ignore the apps. The other thing that I would like to say is that VS Code thing. Anyways, I will talk about VS Code later. So just fix those stuff and let's discuss later on.
+```
+
+### 31
+```
+So I would like to know that VS Code, we are not enforcing people to download, but when they download, and if there is no VS Code, it says like, okay, VS Code is not there, blah, blah, blah. So I don't know how to enforce this, but we need to enforce this because, this is our feature, right? Okay, we paste the code from VS Code and we just reference it. So I also would like to check the referencing feature of a VS Code that we reference or not, because I just tested on another computer and it was not referencing. Maybe it was because VS Code wasn't there, or it was saying, what it was saying was VS Code server is not installed at users folder username .tandem VS Code /1.143.17232, whatever it is. I just need to fix this and either enforce it or install by Tandem, or if it's not possible, when the VS Code tab is clicked, we should show that, hey, you don't have this, so you should have it for code diffs. Or maybe it's good to enforce this because we are a VS Code native, right? So why don't we enforce it? There are, Cursor was also a VS Code fork, right? Assume that we also have VS Code in us. So how to enforce this? Let's discuss.
+```
+
+### 32
+```
+For every feature we develop, just write in your global MD whatever it is to. Every feature we develop is for every model that we support, every agent that we support, like Codex, Gemini, Claude, all of them that we support, plus both Windows and macOS and Linux. Every feature that we do is for all of them. So if I mention a feature, you shouldn't only develop it for a macOS, or you shouldn't only develop it for a Claude. So write to it somewhere in your global rules. And right now, implement this feature, VS Code feature, for Microsoft Windows as well. Start on it.
+```
+
+### 33
+```
+somehow research Codex, Gemini, Open Code, and all of the agents that we support. Research on it, how people do it, how it's done on Codec, how it's done on Infinitary, how it is done on T3 code. You can get into their code base, then implement. Okay. Then implement. Maybe later I may have some other stuff to test it out, but right now I don't have it. Implement these for them as well. And I don't remember how do we set up the cloud in the Tandem or the other models that people use, the other CLIs, but maybe it could be the first step of registering them into platform so that other grouping features and all other features are using that. Okay, just have it. Implement now, even if it takes time.
+```
+
+### 34
+```
+Just as I said, for every stuff you should do it. For every stuff you should do it. For every stuff you should do it. For every CLI you should do it. For every agent you should do it. I don't know how many times I should say this. Just I allow you everything for every fucking stuff that you should do it. Just do it. Fucking do it. Never fucking stop.
+```
+
 ---
 
 ## B. Product mottos (extended)
@@ -330,4 +355,5 @@ and if user uses others, and if others have native remote skills, just add for a
 - **Every parser and state machine gets a small test.**
 - **Each milestone runs and is shown working** (with a screenshot) before the next one starts.
 - **Small, owned surface.** Each module owns its own directory and talks through `src/shared/` contracts.
+- **Every feature is for every supported agent, every model, and macOS, Windows and Linux.** Never ship a feature for only Claude or only macOS. If a target truly can't have it, say so in the report and leave a `shortcut:` comment.
 - **Say what you skipped.** Known limits get a `shortcut:` comment and go in the report.

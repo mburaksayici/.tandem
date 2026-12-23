@@ -1,11 +1,12 @@
 // Internal apps (M11): flag from a conversation (Haiku reads how to run it), run/stop, screenshot, edit.
 import { existsSync, mkdirSync, realpathSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import type { ZodType } from "zod";
 import { z } from "zod";
 import { zAppManifest } from "@shared/api";
 import type { Conversation, Id, InternalApp } from "@shared/types";
-import { realSdk, type AgentSdk } from "../agent/sdk";
+import { askHelper } from "../agent/helper";
+import type { AgentSdk } from "../agent/sdk";
 import { getConversation, listMessages } from "../agent/store";
 import type { ServerCtx } from "../ctx";
 import { HttpError, route, type AreaRoutes, type RouteDef } from "../route";
@@ -56,7 +57,7 @@ export function createApps(ctx: ServerCtx, opts: { sdk?: AgentSdk } = {}) {
   const valid = (raw: unknown, folders: string[]): AppManifest => {
     // compare real paths: folders are stored resolved (/tmp -> /private/tmp), and a symlink must not lead outside
     const cwd = (raw as { cwd?: unknown } | null)?.cwd;
-    if (typeof cwd === "string" && cwd.startsWith("/") && existsSync(cwd)) raw = { ...(raw as object), cwd: realpathSync(cwd) };
+    if (typeof cwd === "string" && isAbsolute(cwd) && existsSync(cwd)) raw = { ...(raw as object), cwd: realpathSync(cwd) };
     const r = checkManifest(raw, folders);
     if ("error" in r) throw new HttpError(422, r.error);
     if (!existsSync(r.manifest.cwd) || !statSync(r.manifest.cwd).isDirectory()) throw new HttpError(422, `cwd ${r.manifest.cwd} is not a directory`);
@@ -103,7 +104,7 @@ export function createApps(ctx: ServerCtx, opts: { sdk?: AgentSdk } = {}) {
       const folders = folderPaths(db, conv.folderIds);
       let raw: unknown;
       try {
-        raw = await extractManifest(opts.sdk ?? realSdk, listMessages(db, conv.id), folders);
+        raw = await extractManifest(askHelper(db, opts.sdk && (() => opts.sdk!)), listMessages(db, conv.id), folders);
       } catch (err) {
         console.error(`[apps] manifest extraction for ${conv.id} failed: ${err}`);
       }

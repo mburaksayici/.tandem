@@ -14,8 +14,8 @@ import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "./canvas.css";
 import { Card, CARD_W, OPEN_H, OPEN_W, type CardNode } from "./Card";
-import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, Lasso, SuggestPanel, type Box } from "./Features";
-import { arrange, gridSlots, inside, type Pt } from "./lasso";
+import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, Lasso, SuggestPanel, tidyLayout, type Box } from "./Features";
+import { gridSlots, inside, type Pt } from "./lasso";
 import { ImportSessions } from "./ImportSessions";
 import { Choice, NewConversation } from "./NewConversation";
 import { MicButton, useLive } from "../chat/Dictation";
@@ -241,11 +241,8 @@ function Canvas() {
   /** The whole canvas, tidied: groups newest first from the top-left, each group's cards newest first, loose cards as one more block; then fit. */
   const tidy = (next: Conversation[]) => {
     const tallest = Math.min(260, Math.max(120, ...nodes.filter((n) => !n.data.open).map((n) => n.measured?.height ?? 0)));
-    const blocks = new Map<string, string[]>(); // feature id ("" = none) -> cards newest first; first seen = newest block
-    for (const c of [...next].sort((a, b) => b.updatedAt - a.updatedAt)) blocks.set(c.featureId ?? "", [...(blocks.get(c.featureId ?? "") ?? []), c.id]);
     const r = wrap.current!.getBoundingClientRect();
-    const at = arrange([...blocks].map(([f, ids]) => ({ ids, boxed: !!f })), { w: CARD_W, h: tallest, gap: 56, side: BOX_PAD, top: BOX_TOP, between: 96 }, r.width / r.height);
-    const moved = next.map((c) => ({ ...c, ...at.get(c.id) }));
+    const moved = tidyLayout(next, tallest, r.width / r.height);
     const was = new Map(convs.map((c) => [c.id, c]));
     setTween(true);
     setTimeout(() => setTween(false), 1600);
@@ -460,11 +457,11 @@ function Canvas() {
           disabled={recent || !!sub} onClick={() => { setLassoing(!lassoing); setPicked(null); }}>
           <Group size={16} aria-hidden /> Group
         </button>
-        <button className="head-btn" aria-pressed={!!suggest} title="Let an agent propose groups for the conversations that have none; you approve before anything moves"
+        <button className="head-btn" aria-pressed={!!suggest} data-hint={(!suggest && !features.length && convs.filter((c) => !c.featureId).length >= 4) || undefined} title="Let an agent propose groups for the conversations that have none; you approve before anything moves"
           disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, busy: false, proposals: null })}>
           <Sparkles size={16} aria-hidden /> Suggest
         </button>
-        <button className="head-btn" title="Bring Claude Code sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>
+        <button className="head-btn" data-hint={nothingYet || undefined} title="Bring your Claude Code, Codex, Gemini CLI and OpenCode sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>
           <Download size={16} aria-hidden /> Import
         </button>
         <button className="head-btn head-icon" title="New conversation in view; the least recently used card moves out of the window" aria-label="New conversation in view" onClick={plus}>

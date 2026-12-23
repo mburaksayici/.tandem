@@ -201,8 +201,20 @@ function Appearance() {
 function Agents() {
   const [s, update] = useSettings();
   const agent = agentOf(s.defaultAgent);
+  const [helper, setHelper] = useState<AgentKind | null>(null);
+  const [helperError, setHelperError] = useState<string | null>(null);
+  useEffect(() => { api("GET /api/helper").then((h) => setHelper(h.agent), (err: Error) => setHelperError(err.message)); }, []);
+  const pickHelper = (a: AgentKind) => api("POST /api/helper", { body: { agent: a } }).then((h) => { setHelper(h.agent); setHelperError(null); }, (err: Error) => setHelperError(err.message));
   return (
     <>
+      <Section title="tandem's own jobs" description="Card titles and summaries, group suggestions, the work log and app detection: each is one short call on this agent's account.">
+        <Row title="Helper agent" description="Any signed-in agent works; Claude Code uses its cheapest model." htmlFor="set-helper">
+          <select id="set-helper" className="set-select" value={helper ?? ""} disabled={!helper} onChange={(e) => void pickHelper(e.target.value as AgentKind)}>
+            {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </select>
+        </Row>
+        {helperError && <p className="form-error" role="alert">{helperError}</p>}
+      </Section>
       <Section title="New conversations">
         <Row title="Agent" description="Claude Code runs through the Agent SDK; the others through their own CLI." htmlFor="set-agent">
           <select id="set-agent" className="set-select" value={s.defaultAgent} onChange={(e) => update({ defaultAgent: e.target.value as AgentKind, defaultModel: AGENTS.find((a) => a.id === e.target.value)!.models[0]!.id })}>

@@ -24,6 +24,6 @@ export const PRESETS: Preset[] = [
 ];
 
 /** Same as the server's: the wire format each agent speaks. */
-export const PROTOCOL: Record<AgentKind, ProviderProtocol> = { claude: "anthropic", codex: "openai", gemini: "gemini", opencode: "openai" };
+export const PROTOCOL: Partial<Record<AgentKind, ProviderProtocol>> = { claude: "anthropic", codex: "openai", gemini: "gemini", opencode: "openai" }; // agents not listed use only their own sign-in
 
 export const PROTOCOL_LABEL: Record<ProviderProtocol, string> = { anthropic: "Anthropic Messages", openai: "OpenAI compatible", gemini: "Gemini" };

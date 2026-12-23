@@ -62,6 +62,9 @@ CREATE TABLE IF NOT EXISTS providers (
   key_hint TEXT NOT NULL, agents TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL
 );
 
+-- Small server-side preferences, e.g. helper_agent (the agent tandem runs its own jobs on).
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
 -- Full-text search over conversations (title + summary) and message text.
 CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(
   conv_id UNINDEXED, kind UNINDEXED, text, tokenize = 'porter unicode61'

@@ -1,11 +1,7 @@
 // AI group suggestions: one call, "n: title" in, named groups of n out. Pure core; the agent call is injected.
-import { tmpdir } from "node:os";
-import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import type { GroupProposal } from "@shared/api";
-import type { AgentKind, Feature } from "@shared/types";
-import type { AgentSdk } from "../agent/sdk";
-import { cleanEnv } from "../agent/sdk";
+import type { Feature } from "@shared/types";
 
 export interface Candidate { id: string; title: string }
 
@@ -57,22 +53,5 @@ export async function suggestGroups(
   return toProposals(await run(buildPrompt(cands.slice(0, MAX_CANDIDATES), features)), cands, features);
 }
 
-/** The first {...} in free text; ACP agents have no structured output, so the schema is in the prompt. */
-export function jsonIn(text: string): unknown {
-  const a = text.indexOf("{"), b = text.lastIndexOf("}");
-  if (a < 0 || b < a) throw new Error("the agent did not reply with JSON");
-  return JSON.parse(text.slice(a, b + 1));
-}
-
-/** One tool-less turn on the given agent. Claude gets json_schema output; ACP agents are asked for JSON and parsed. */
-export const oneShot = (sdk: AgentSdk, kind: AgentKind) => async (prompt: string): Promise<unknown> => {
-  const user: SDKUserMessage = { type: "user", message: { role: "user", content: prompt }, parent_tool_use_id: null, session_id: "" };
-  const input = (async function* () { yield user; })();
-  const options = kind === "claude"
-    ? { tools: [], settingSources: [], maxTurns: 2, persistSession: false, cwd: tmpdir(), env: cleanEnv(), outputFormat: { type: "json_schema" as const, schema } }
-    : { cwd: tmpdir(), permissionMode: "default" as const }; // no canUseTool: any tool request is denied
-  let result: { subtype: string; structured_output?: unknown; result?: string } | undefined;
-  for await (const m of sdk.query({ prompt: kind === "claude" ? prompt : input, options })) if (m.type === "result") result = m as typeof result;
-  if (result?.subtype !== "success") throw new Error(`${kind} could not suggest groups`);
-  return kind === "claude" ? result.structured_output : jsonIn(result.result ?? "");
-};
+/** The JSON schema of the answer, for the helper's `ask`. */
+export const groupsSchema = schema;

@@ -2,8 +2,9 @@
 
 Desktop agent IDE prototype: Tauri 2 shell + Bun sidecar server + React UI. Claude Code via `@anthropic-ai/claude-agent-sdk`; other agents over ACP. tandem is only a redirector: agent features (browser, MCP, skills) belong to the agent.
 
-Target agents: Claude Code, Codex, Gemini CLI, OpenClaw, OpenCode, Cline, Hermes Agent, CodeBuddy, Kimi Code, MiniMax Code, Pi, Grok, Cursor, DeepSeek Harness, Qoder, Google Antigravity, Kiro CLI, ZCode, TRAE CLI, Command Code, plus any ACP agent. Wired today: Claude Code, Codex, Gemini CLI, OpenCode (`src/server/agent/acp.ts` `LAUNCH`).
+Target agents: Claude Code, Codex, Gemini CLI, OpenClaw, OpenCode, Cline, Hermes Agent, CodeBuddy, Kimi Code, MiniMax Code, Pi, Grok, Cursor, DeepSeek Harness, Qoder, Google Antigravity, Kiro CLI, ZCode, TRAE CLI, Command Code, plus any ACP agent. Wired today: all of them (`AGENT_KINDS` in `src/shared/types.ts`; launch commands in `src/server/agent/acp.ts` `LAUNCH`; history import in `src/server/agent/import.ts`).
 
+- **Every feature ships for all targets:** every supported agent and model (Claude, Codex, Gemini, OpenCode, ...) and macOS, Windows and Linux. Never build a feature for only Claude or only macOS. If a target can't have it, say why in the report and leave a `shortcut:` comment.
 - **Read `MOTTOS.md` first.** Section A holds the user's words, verbatim: never edit them, only append. B is the product, C is how we build.
 - Plan: `~/.claude/plans/i-like-infinite-sparkling-swan.md`. Research, design, gaps and every other doc: see the rule below.
 - Skills to follow: `lean-code`, `swe-principles`, `testing-lean`, `ui-craft`, `local-app-security`, `git-hygiene`, `why-log` (in `.claude/skills/`).

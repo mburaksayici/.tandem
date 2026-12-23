@@ -3,7 +3,8 @@ import type { AgentSdk } from "../agent/sdk";
 import { insertConversation } from "../agent/store";
 import { openDb } from "../store/db";
 import { featureRoutes } from "./index";
-import { buildPrompt, jsonIn, suggestGroups, toProposals } from "./suggest";
+import { jsonIn } from "../agent/helper";
+import { buildPrompt, suggestGroups, toProposals } from "./suggest";
 
 const cands = ["a", "b", "c", "d"].map((id) => ({ id, title: `title ${id}` }));
 const features = [{ id: "f1", name: "Billing" }];

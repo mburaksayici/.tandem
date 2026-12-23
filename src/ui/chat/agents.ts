@@ -13,6 +13,22 @@ export const AGENTS: { id: AgentKind; label: string; models: { id: string | null
   { id: "codex", label: "Codex", models: [{ id: null, label: "Default" }] },
   { id: "gemini", label: "Gemini CLI", models: [{ id: null, label: "Default" }] },
   { id: "opencode", label: "OpenCode", models: [{ id: null, label: "Default" }] },
+  { id: "openclaw", label: "OpenClaw", models: [{ id: null, label: "Default" }] },
+  { id: "cline", label: "Cline", models: [{ id: null, label: "Default" }] },
+  { id: "hermes", label: "Hermes Agent", models: [{ id: null, label: "Default" }] },
+  { id: "codebuddy", label: "CodeBuddy", models: [{ id: null, label: "Default" }] },
+  { id: "kimi", label: "Kimi Code", models: [{ id: null, label: "Default" }] },
+  { id: "minimax", label: "MiniMax Code", models: [{ id: null, label: "Default" }] },
+  { id: "pi", label: "Pi", models: [{ id: null, label: "Default" }] },
+  { id: "grok", label: "Grok", models: [{ id: null, label: "Default" }] },
+  { id: "cursor", label: "Cursor", models: [{ id: null, label: "Default" }] },
+  { id: "deepseek", label: "DeepSeek", models: [{ id: null, label: "Default" }] },
+  { id: "qoder", label: "Qoder", models: [{ id: null, label: "Default" }] },
+  { id: "antigravity", label: "Google Antigravity", models: [{ id: null, label: "Default" }] },
+  { id: "kiro", label: "Kiro CLI", models: [{ id: null, label: "Default" }] },
+  { id: "zcode", label: "ZCode", models: [{ id: null, label: "Default" }] },
+  { id: "trae", label: "TRAE CLI", models: [{ id: null, label: "Default" }] },
+  { id: "commandcode", label: "Command Code", models: [{ id: null, label: "Default" }] },
 ];
 
 export const agentOf = (id: AgentKind) => AGENTS.find((a) => a.id === id) ?? AGENTS[0]!;

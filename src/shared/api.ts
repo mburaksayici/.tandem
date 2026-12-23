@@ -2,15 +2,18 @@
 // Every request carries `Authorization: Bearer <token>` (WS / iframes: `?token=`).
 import { z } from "zod";
 import type {
-  ClaudeSession, CodeRef, Conversation, Feature, Folder, ForgeAccount, ForgeKind, Task, TrackerAccount, HistoryHit, PullDetail, RepoRef, RepoStatus, Id, InternalApp, MarketplaceInfo, Message,
+  AgentSession, CodeRef, Conversation, Feature, Folder, ForgeAccount, ForgeKind, Task, TrackerAccount, HistoryHit, PullDetail, RepoRef, RepoStatus, Id, InternalApp, MarketplaceInfo, Message,
   ModelProvider, Panel, PermissionRequest, PluginInfo, SessionState, TimelineEntry, TurnDiff,
 } from "./types";
+import { AGENT_KINDS } from "./types";
 
 // ---- request body schemas ----
+/** An absolute path on any OS: `/x` (macOS, Linux), `C:\x` or `C:/x`, `\\server\share`. Shared with the UI, so no node:path. */
+const zAbsPath = z.string().regex(/^(\/|[A-Za-z]:[\\/]|\\\\)/, "must be an absolute path");
 export const zCreatePanel = z.object({ name: z.string().min(1).max(80) });
 export const zUpdatePanel = z.object({ name: z.string().min(1).max(80).optional(), order: z.number().int().optional() });
-export const zAddFolders = z.object({ paths: z.array(z.string().startsWith("/")).min(1) });
-export const zAgentKind = z.enum(["claude", "codex", "gemini", "opencode"]);
+export const zAddFolders = z.object({ paths: z.array(zAbsPath).min(1) });
+export const zAgentKind = z.enum(AGENT_KINDS);
 export const zPermissionMode = z.enum(["default", "plan", "acceptEdits", "auto", "bypassPermissions"]);
 export const zEffort = z.enum(["low", "medium", "high", "xhigh", "max"]);
 // images go to the agent as base64; tandem keeps none, it reads them back from the agent's transcript
@@ -40,7 +43,7 @@ export const zUpdateConversation = z.object({
   y: z.number().optional(),
   featureId: z.string().nullable().optional(), // null = out of its feature
 });
-export const zImportSessions = z.object({ sessionIds: z.array(z.string().regex(/^[0-9a-f-]{36}$/)).min(1).max(200) }); // their folders must already be on the panel
+export const zImportSessions = z.object({ sessions: z.array(z.object({ agent: zAgentKind, id: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/) })).min(1).max(200) }); // their folders must already be on the panel; the id reaches file names
 const zUrl = z.string().url().startsWith("http");
 export const zSaveProvider = z.object({
   id: z.string().optional(), // absent = new
@@ -53,8 +56,11 @@ export const zSaveProvider = z.object({
 export const zBindProvider = z.object({ agent: zAgentKind, providerId: z.string().nullable() }); // null = the agent's own sign-in
 export const zCreateFeature = z.object({ panelId: z.string(), name: z.string().trim().min(1).max(80) });
 export const zSuggestGroups = z.object({ agent: zAgentKind }); // the agent whose quota the one call spends
+export const zHelper = z.object({ agent: zAgentKind }); // the agent tandem runs its own jobs on (titles, groups, work log, apps)
 /** A proposed grouping. `featureId` set = attach to that existing group; absent = create a group called `name`. */
 export interface GroupProposal { featureId?: string; name: string; convIds: string[] }
+/** An agent on this computer, for the first-run guide. `install` and `login` are the Terminal commands that fix what is missing. */
+export interface AgentSetup { agent: z.infer<typeof zAgentKind>; installed: boolean; signedIn: boolean | null; install: string; login: string } // signedIn null: unknown until it runs (it asks over ACP); login "" = no separate command
 export const zFork = z.object({ prompt: z.string().min(1).optional() }); // branch from the current turn into a new conversation
 export const zSendMessage = z.object({ prompt: z.string(), images: z.array(zImage).max(8).optional() })
   .refine((b) => b.prompt.trim() || b.images?.length, "Type a message or attach an image.");
@@ -71,7 +77,7 @@ export const zCodeSelection = z.object({ panelId: z.string(), path: z.string(), 
 export const zInstallPlugin = z.object({ name: z.string().regex(/^\w[\w.-]*@\w[\w.-]*$/) });
 export const zAppManifest = z.object({
   name: z.string().min(1).max(80),
-  cwd: z.string().startsWith("/"),
+  cwd: zAbsPath,
   run: z.string().min(1),
   url: z.string().url().nullable(),
   port: z.number().int().min(1).max(65535).nullable(),
@@ -145,7 +151,10 @@ export interface Api {
   "DELETE /api/conversations/:id": { body: void; res: { ok: true } }; // for good: messages, diffs and search entries too
   "POST /api/conversations/:id/reopen": { body: void; res: Conversation }; // bring back
 
-  "GET /api/claude/sessions": { body: void; res: ClaudeSession[] }; // newest first; only those whose folder still exists
+  "GET /api/agents/setup": { body: void; res: AgentSetup[] }; // which agents are installed and signed in
+  "GET /api/helper": { body: void; res: { agent: z.infer<typeof zAgentKind> } };
+  "POST /api/helper": { body: B<typeof zHelper>; res: { agent: z.infer<typeof zAgentKind> } };
+  "GET /api/sessions": { body: void; res: AgentSession[] }; // every agent's, newest first; only those whose folder still exists
   "POST /api/panels/:id/import": { body: B<typeof zImportSessions>; res: Conversation[] };
 
   // model providers: where each agent sends its model calls

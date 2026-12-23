@@ -1,5 +1,6 @@
 import type { AgentKind } from "@shared/types";
 import { useId } from "react";
+import { agentOf } from "./agents";
 
 /** The brand mark of each agent, drawn in its own colours (OpenCode in the text colour, like its brand). */
 export function AgentIcon({ agent, size = 16 }: { agent: AgentKind; size?: number }) {
@@ -41,5 +42,17 @@ export function AgentIcon({ agent, size = 16 }: { agent: AgentKind; size?: numbe
           <path d="M16 6H8v12h8V6zm4 16H4V2h16v20z" />
         </svg>
       );
+    default: {
+      // agents without a drawn mark: their initials on a tinted square (hue from the id, so each keeps its colour)
+      const [first = "", second = ""] = agentOf(agent).label.split(/\s+/);
+      const letters = (second && first.length < 6 ? first[0]! + second[0]! : first.slice(0, 2)).toUpperCase();
+      const hue = [...agent].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+      return (
+        <svg {...common} viewBox="0 0 24 24">
+          <rect width="24" height="24" rx="6" fill={`hsl(${hue} 55% 45%)`} />
+          <text x="12" y="16.2" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff" fontFamily="system-ui, sans-serif">{letters}</text>
+        </svg>
+      );
+    }
   }
 }

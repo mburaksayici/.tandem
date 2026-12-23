@@ -3,6 +3,7 @@ import { Download, Puzzle, RefreshCw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import "../repos/repos.css";
 import { api } from "../lib/api";
+import { tildePath } from "../lib/paths";
 import "../panels/panels.css";
 import { EmptyState } from "../shell/EmptyState";
 import { filterPlugins, KINDS, suggestions } from "./model";
@@ -83,7 +84,7 @@ function Item({ p }: { p: PluginInfo }) {
         {!p.enabled && <span className="badge">Disabled</span>}
       </div>
       {p.description && <p className="plg-desc" title={p.description}>{p.description}</p>}
-      {p.path && <code className="plg-path" title={p.path}>{p.path.replace(/^\/Users\/[^/]+/, "~")}</code>}
+      {p.path && <code className="plg-path" title={p.path}>{tildePath(p.path)}</code>}
     </li>
   );
 }

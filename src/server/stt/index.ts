@@ -1,5 +1,6 @@
 // Live speech-to-text over a WebSocket: the UI sends 16 kHz PCM frames and "end"; the server answers `{ text }` with everything
-// said so far, then closes. Only the conversation's agent's own recognition lives here (Claude's); the UI uses the system's when this one closes with a code >= 4000.
+// said so far, then closes. The recognition is Claude's (with the Claude Code login), for a conversation with any agent; without that login it closes
+// with a code >= 4000 and the UI uses the system's speech recognition instead.
 import type { Server, ServerWebSocket } from "bun";
 import type { Mount } from "../server";
 import { claudeStream, type ClaudeStream } from "./claude";
@@ -12,7 +13,6 @@ export function createStt(token: string): Mount {
       const url = new URL(req.url);
       if (url.pathname !== "/api/stt/live") return null;
       if (url.searchParams.get("token") !== token) return Response.json({ error: "unauthorized" }, { status: 401 });
-      if ((url.searchParams.get("agent") ?? "claude") !== "claude") return Response.json({ error: "this agent has no speech recognition" }, { status: 501 });
       const language = (url.searchParams.get("language") ?? "en").slice(0, 16);
       return server.upgrade(req, { data: { kind: "stt", early: [], ended: false, language } }) ? "upgraded" : new Response("expected a WebSocket upgrade", { status: 400 });
     },

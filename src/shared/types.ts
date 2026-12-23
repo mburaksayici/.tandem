@@ -78,7 +78,9 @@ export interface TrackerAccount {
 }
 
 /** Which coding agent runs a conversation. Only "claude" uses the Claude Agent SDK; the rest speak ACP (see server/agent/acp.ts). */
-export type AgentKind = "claude" | "codex" | "gemini" | "opencode";
+/** Every agent tandem runs: Claude Code through the Agent SDK, the rest over ACP. Order = the order pickers list them. */
+export const AGENT_KINDS = ["claude", "codex", "gemini", "opencode", "openclaw", "cline", "hermes", "codebuddy", "kimi", "minimax", "pi", "grok", "cursor", "deepseek", "qoder", "antigravity", "kiro", "zcode", "trae", "commandcode"] as const;
+export type AgentKind = (typeof AGENT_KINDS)[number];
 
 /** A wire format a model endpoint speaks. Claude Code needs "anthropic", Codex and OpenCode "openai", Gemini CLI "gemini". */
 export type ProviderProtocol = "anthropic" | "openai" | "gemini";
@@ -94,9 +96,10 @@ export interface ModelProvider {
   agents: AgentKind[]; // agents bound to it
 }
 
-/** A Claude Code session found in ~/.claude/projects, offered for import. */
-export interface ClaudeSession {
-  id: string; // Claude Code session id
+/** A session an agent keeps on disk (Claude Code, Codex, Gemini CLI, OpenCode), offered for import. */
+export interface AgentSession {
+  agent: AgentKind;
+  id: string; // the agent's own session id: the conversation resumes it
   cwd: string;
   title: string;
   updatedAt: Ms;
