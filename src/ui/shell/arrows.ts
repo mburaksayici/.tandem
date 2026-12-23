@@ -8,7 +8,8 @@ type Dir = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 const PANES = ".fp, .react-flow__node:not(.card-grouped), .feature-box[tabindex], .diff-view, .vscode-frame";
 /** Tab rows (the panels, the canvas's groups): up and down stop at them on the way out of the panes, landing on the chosen tab. */
 const ROWS = '[role="tablist"], .subpanels';
-const CONTROLS = 'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
+/** X, close and delete buttons are never an arrow stop (Esc, ⌘W and Tab still reach them): a stray arrow then Enter must not close or delete anything. */
+const CONTROLS = 'button:not(:disabled):not(:has(> .lucide-x, > .lucide-trash)), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 const REGIONS = ".topbar, .sidebar, main.content";
 /** Panes opened up to work in: an enlarged Focus pane, an open canvas card. Inside one, arrows walk its own controls before leaving it. */
 const OPEN = ".fp[data-zoomed], .react-flow__node:has(.card-open)";

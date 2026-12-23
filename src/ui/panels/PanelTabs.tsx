@@ -4,7 +4,7 @@ import "./panels.css";
 import { MAX_PANELS, type PanelsState } from "./usePanels";
 
 /**
- * Panel tabs in the top bar. Cmd+1..4 switch, double-click renames, right-click or × removes (with an inline confirm).
+ * Panel tabs in the top bar. Cmd+1..4 switch, double-click renames, right-click or × removes (soft: History restores it).
  * In Focus (`focus` set) a tab also scopes the panes to its panel, and an "All" tab shows every panel's.
  */
 export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all: boolean; pick: (panelId: string | null) => void } }) {
@@ -95,7 +95,7 @@ export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all:
         <div className="tab-menu" role="menu" style={{ left: menu.left }}>
           {menu.confirm ? (
             <>
-              <p>Remove <b>{menuPanel.name}</b>? Its folder list goes too. Your folders on disk are not touched.</p>
+              <p>Remove <b>{menuPanel.name}</b>? Its conversations stay in History, where you can restore it. Your folders on disk are not touched.</p>
               {menu.error && <p className="tab-menu-error" role="alert">{menu.error}</p>}
               <div className="tab-menu-row">
                 <button className="btn-ghost" onClick={() => setMenu(null)}>Cancel</button>

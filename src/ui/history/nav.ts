@@ -19,10 +19,11 @@ export function readInHistory(hit: HistoryHit) {
   go(`#/history/${hit.conversation.id}`);
 }
 
-/** Reopen a conversation, then show it expanded on its panel's canvas. */
+/** Reopen a conversation, then show it expanded on its panel's canvas. A removed panel is restored first. */
 export function useBringBack() {
-  const { select } = usePanelsContext();
+  const { panels, select } = usePanelsContext();
   return async (conv: Conversation) => {
+    if (!panels.some((p) => p.id === conv.panelId)) await api("POST /api/panels/:id/restore", { params: { id: conv.panelId } });
     await api("POST /api/conversations/:id/reopen", { params: { id: conv.id } });
     select(conv.panelId);
     go(`#/canvas/${conv.id}`);

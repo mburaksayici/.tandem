@@ -282,6 +282,14 @@ check that I am not able to travel with arrows from focus mode to left hand side
 app should be useable via only arrow keys. i dotn say enforcing, i say should be useable. check whats missing, fix and redeploy
 ```
 
+### 27
+```
+never on arrow i should be able to come to X or closing or deleting panels. 
+
+
+all panels on delete are soft delete. could be retrieveable by history.
+```
+
 ### 28
 ```
 okey . read anything related to macos app design, frontend app design, take lots of notes on what should be good design for the app. create new branch designing this app. then redeploy this app. if we agree, we canuse your design. carefully read design notes, take your notes, and apply all . freet ou use subagents
@@ -297,6 +305,7 @@ okey . read anything related to macos app design, frontend app design, take lots
 - **The human is the bottleneck.** Beep when I'm needed. A different beep when work is done.
 - **Conversations are cards** (title + summary). Hover to grow, click to grow into the chat.
 - **Conversations get closed. Closed is not gone.** Everything goes to history and can be searched.
+- **Removing a panel is soft.** Its conversations stay in History, and History restores it. Arrow keys never land on an X or a delete button.
 - **Engineers forget.** Work from 5 months ago is one sentence in your head. Retrieval brings it back: read the old conversation, or reopen it and continue.
 - **Know what you did.** Every panel has a timeline of work, each entry a title + paragraph, drawn on a canvas like a git graph. Rich, not minimal.
 - **We still read code.** Diffs are short in the chat; clicking one opens a real VS Code full screen, with the chat small on the right and the changed files listed.

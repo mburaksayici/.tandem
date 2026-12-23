@@ -7,10 +7,10 @@ export const OTHER_LANE = "other"; // entries whose folders are all gone from th
 export interface CardSize { w: number; h: number }
 /** Compact cards (title + meta) when zoomed out, full ones (with the paragraph) from this scale up. */
 export const FULL_FROM_PX_PER_DAY = 14;
-export const cardSize = (pxPerDay: number): CardSize => (pxPerDay < FULL_FROM_PX_PER_DAY ? { w: 260, h: 98 } : { w: 340, h: 156 });
+export const cardSize = (pxPerDay: number): CardSize => (pxPerDay < FULL_FROM_PX_PER_DAY ? { w: 190, h: 60 } : { w: 240, h: 104 });
 
 /** Vertical rhythm of a lane: the branch rail near its top, then rows ("tracks") of cards under it. */
-export const LANE = { rail: 36, firstTrack: 58, gap: 12, bottom: 24, cardLead: 14 } as const;
+export const LANE = { rail: 32, firstTrack: 48, gap: 8, bottom: 16, cardLead: 12 } as const;
 
 export interface LaneBox { id: Id; top: number; height: number; railY: number; tracks: number }
 export interface Placed {

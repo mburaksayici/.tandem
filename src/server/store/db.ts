@@ -21,5 +21,7 @@ export function openDb(path: string): Database {
   if (!db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all().some((c) => c.name === "feature_id")) db.exec("ALTER TABLE conversations ADD COLUMN feature_id TEXT REFERENCES features(id) ON DELETE SET NULL");
   // folders made before tandem knew forges other than GitHub
   if (!db.query<{ name: string }, []>("PRAGMA table_info(folders)").all().some((c) => c.name === "remote_url")) db.exec("ALTER TABLE folders ADD COLUMN remote_url TEXT");
+  // panels are soft deleted: removed ones keep their conversations in History and can be restored
+  if (!db.query<{ name: string }, []>("PRAGMA table_info(panels)").all().some((c) => c.name === "deleted_at")) db.exec("ALTER TABLE panels ADD COLUMN deleted_at INTEGER");
   return db;
 }

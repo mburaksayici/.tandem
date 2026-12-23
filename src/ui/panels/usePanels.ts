@@ -45,7 +45,10 @@ export function usePanels() {
 
   const rename = (id: string, name: string) => api("PATCH /api/panels/:id", { params: { id }, body: { name } });
 
+  /** Soft delete: its open conversations are closed into History first, so none keeps running unseen. */
   const remove = async (id: string) => {
+    const open = await api("GET /api/panels/:id/conversations", { params: { id } });
+    await Promise.all(open.map((c) => api("POST /api/conversations/:id/close", { params: { id: c.id } })));
     await api("DELETE /api/panels/:id", { params: { id } });
     setPanels((prev) => prev.filter((p) => p.id !== id));
   };

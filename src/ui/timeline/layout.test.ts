@@ -13,7 +13,7 @@ test("x follows time and each entry sits in the lowest lane it touches", () => {
 });
 
 test("cards that would overlap in a lane stack onto the next track; a free track is reused", () => {
-  const w = cardSize(5).w; // 248px = ~50 days at 5px/day
+  const w = cardSize(5).w; // 190px = 38 days at 5px/day
   const { placed, lanes } = layoutTimeline([e("a", 0, ["f"]), e("b", 10, ["f"]), e("c", 60, ["f"])], ["f"], 5, T0);
   expect(placed.map((p) => p.track)).toEqual([0, 1, 0]);
   expect(placed[2]!.cardX).toBeGreaterThanOrEqual(placed[0]!.cardX + w);

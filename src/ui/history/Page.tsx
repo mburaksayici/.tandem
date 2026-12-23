@@ -1,5 +1,5 @@
 import type { Folder, HistoryHit, Panel } from "@shared/types";
-import { History, Search } from "lucide-react";
+import { History, RotateCcw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { FolderChips } from "../panels/Folders";
@@ -36,9 +36,18 @@ function Chip(props: { on: boolean; onClick: () => void; children: React.ReactNo
   return <button className="hchip" aria-pressed={props.on} onClick={props.onClick}>{props.children}</button>;
 }
 
+/** Removed panels: soft deleted, so their conversations stay searchable here and the panel comes back with one click. */
+function useRemovedPanels(live: Panel[]) {
+  const [removed, setRemoved] = useState<Panel[]>([]);
+  const ids = live.map((p) => p.id).join();
+  useEffect(() => { api("GET /api/panels/removed").then(setRemoved, (err: Error) => console.error("[history] removed panels failed:", err)); }, [ids]);
+  return removed;
+}
+
 export default function HistoryPage() {
   const { panels } = usePanelsContext();
-  const folders = useAllFolders(panels);
+  const removed = useRemovedPanels(panels);
+  const folders = useAllFolders(useMemo(() => [...panels, ...removed], [panels, removed]));
   const [q, setQ] = useState("");
   const [panelId, setPanelId] = useState<string>();
   const [folderId, setFolderId] = useState<string>();
@@ -142,6 +151,16 @@ export default function HistoryPage() {
             <div className="hgroup" role="group" aria-label="Panel">
               <Chip on={!panelId} onClick={() => { setPanelId(undefined); setFolderId(undefined); }}>All panels</Chip>
               {panels.map((p) => <Chip key={p.id} on={panelId === p.id} onClick={() => { setPanelId(p.id); setFolderId(undefined); }}>{p.name}</Chip>)}
+            </div>
+          )}
+          {removed.length > 0 && (
+            <div className="hgroup" role="group" aria-label="Removed panels">
+              {removed.map((p) => (
+                <button key={p.id} className="hchip" title={`Restore ${p.name} to the top bar`}
+                  onClick={() => api("POST /api/panels/:id/restore", { params: { id: p.id } }).then(() => setActionError(null), (err: Error) => setActionError(err.message))}>
+                  <RotateCcw size={14} aria-hidden /> Restore {p.name}
+                </button>
+              ))}
             </div>
           )}
           <select className="hselect" value={folderId ?? ""} onChange={(e) => setFolderId(e.target.value || undefined)} aria-label="Folder">

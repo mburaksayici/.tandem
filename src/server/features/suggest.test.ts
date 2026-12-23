@@ -45,7 +45,7 @@ test("jsonIn pulls the object out of chatty text", () => {
 
 test("suggest route proposes from ungrouped open conversations and writes nothing", async () => {
   const db = openDb(":memory:");
-  db.run("INSERT INTO panels VALUES ('p1', 'one', 0, 0)");
+  db.run("INSERT INTO panels (id, name, \"order\", created_at) VALUES ('p1', 'one', 0, 0)");
   db.run("INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES ('fa', 'p1', '/a', 'a', 0, NULL)");
   const base = { panelId: "p1", agent: "claude" as const, agentSessionId: null, summary: "", state: "idle" as const, x: 0, y: 0, isApp: false, closedAt: null, folderIds: ["fa"] };
   const [one, two] = ["stripe retries", "stripe invoices"].map((title, i) => insertConversation(db, { ...base, title, status: "open" }, 1000 + i));

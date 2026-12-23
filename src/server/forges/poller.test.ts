@@ -12,7 +12,7 @@ const schema = readFileSync(join(import.meta.dir, "../store/schema.sql"), "utf8"
 function setup(remotes: (string | null)[]) {
   const db = new Database(":memory:");
   db.exec(schema);
-  db.run("INSERT INTO panels VALUES ('p1', 'P', 0, 0)");
+  db.run("INSERT INTO panels (id, name, \"order\", created_at) VALUES ('p1', 'P', 0, 0)");
   remotes.forEach((url, i) => db.run("INSERT INTO folders (id, panel_id, path, name, is_git, remote_url) VALUES (?, 'p1', ?, 'f', 1, ?)", [`f${i}`, `/tmp/f${i}`, url]));
   return db;
 }

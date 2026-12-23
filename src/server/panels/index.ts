@@ -28,8 +28,9 @@ async function inspectFolder(dir: string): Promise<{ isGit: boolean; remoteUrl: 
 }
 
 export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
-  const getPanel = (id: string) => {
-    const row = db.query<Parameters<typeof toPanel>[0], [string]>(`SELECT * FROM panels WHERE id = ?`).get(id);
+  /** A live panel; `removed` also finds a soft-deleted one (its folders still label its conversations in History). */
+  const getPanel = (id: string, removed = false) => {
+    const row = db.query<Parameters<typeof toPanel>[0], [string]>(`SELECT * FROM panels WHERE id = ?${removed ? "" : " AND deleted_at IS NULL"}`).get(id);
     if (!row) throw new HttpError(404, `no panel ${id}`);
     return toPanel(row);
   };
@@ -50,12 +51,23 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
     emit({ type: "panel.updated", panel });
     return panel;
   };
-  const panelCount = () => db.query<{ n: number }, []>(`SELECT COUNT(*) AS n FROM panels`).get()!.n;
+  const panelCount = () => db.query<{ n: number }, []>(`SELECT COUNT(*) AS n FROM panels WHERE deleted_at IS NULL`).get()!.n;
 
   return [
     route("GET /api/panels", () => {
       if (panelCount() === 0) insertPanel("Panel 1");
-      return db.query<Parameters<typeof toPanel>[0], []>(`SELECT * FROM panels ORDER BY "order", created_at`).all().map(toPanel);
+      return db.query<Parameters<typeof toPanel>[0], []>(`SELECT * FROM panels WHERE deleted_at IS NULL ORDER BY "order", created_at`).all().map(toPanel);
+    }),
+
+    route("GET /api/panels/removed", () =>
+      db.query<Parameters<typeof toPanel>[0], []>(`SELECT * FROM panels WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`).all().map(toPanel)),
+
+    route("POST /api/panels/:id/restore", ({ params }) => {
+      const panel = getPanel(params.id!, true);
+      if (panelCount() >= MAX_PANELS) throw new HttpError(400, `at most ${MAX_PANELS} panels; remove one to restore "${panel.name}"`);
+      db.query(`UPDATE panels SET deleted_at = NULL WHERE id = ?`).run(panel.id);
+      emit({ type: "panel.updated", panel });
+      return panel;
     }),
 
     route("POST /api/panels", ({ body }) => {
@@ -73,16 +85,14 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
     route("DELETE /api/panels/:id", ({ params }) => {
       const panel = getPanel(params.id!);
       if (panelCount() === 1) throw new HttpError(400, "the last panel can't be removed");
-      // conversations cascade with the panel; refuse so history is never lost by removing a tab
-      const { n } = db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM conversations WHERE panel_id = ?`).get(panel.id)!;
-      if (n > 0) throw new HttpError(400, `"${panel.name}" has ${n} conversation${n === 1 ? "" : "s"} in its history; removing it would erase them`);
-      const apps = db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM apps WHERE panel_id = ?`).get(panel.id)!.n;
-      if (apps > 0) throw new HttpError(400, `"${panel.name}" has ${apps} internal app${apps === 1 ? "" : "s"}; removing it would erase them`);
-      db.query(`DELETE FROM panels WHERE id = ?`).run(panel.id);
+      // soft delete: folders, apps and conversations stay, History still finds them and restores the panel. Open ones would run unseen.
+      const { n } = db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM conversations WHERE panel_id = ? AND status = 'open'`).get(panel.id)!;
+      if (n > 0) throw new HttpError(400, `"${panel.name}" has ${n} open conversation${n === 1 ? "" : "s"}; close them first`);
+      db.query(`UPDATE panels SET deleted_at = ? WHERE id = ?`).run(Date.now(), panel.id);
       return { ok: true as const };
     }),
 
-    route("GET /api/panels/:id/folders", ({ params }) => listFolders(getPanel(params.id!).id)),
+    route("GET /api/panels/:id/folders", ({ params }) => listFolders(getPanel(params.id!, true).id)),
 
     route("POST /api/panels/:id/folders", async ({ params, body }) => {
       const panel = getPanel(params.id!);

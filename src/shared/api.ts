@@ -115,7 +115,10 @@ export interface Api {
   "GET /api/panels": { body: void; res: Panel[] };
   "POST /api/panels": { body: B<typeof zCreatePanel>; res: Panel };
   "PATCH /api/panels/:id": { body: B<typeof zUpdatePanel>; res: Panel };
-  "DELETE /api/panels/:id": { body: void; res: { ok: true } };
+  "DELETE /api/panels/:id": { body: void; res: { ok: true } };  // soft delete
+  /** Soft-deleted panels, newest first: History lists them to restore. */
+  "GET /api/panels/removed": { body: void; res: Panel[] };
+  "POST /api/panels/:id/restore": { body: void; res: Panel };
   "GET /api/panels/:id/folders": { body: void; res: Folder[] };
   "POST /api/panels/:id/folders": { body: B<typeof zAddFolders>; res: Folder[] };
   "DELETE /api/folders/:id": { body: void; res: { ok: true } };
