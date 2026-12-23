@@ -49,6 +49,6 @@ bun run tauri build --config src-tauri/tauri.release.conf.json >>"$LOG" 2>&1 || 
 [ -d "$BUILT" ] || { echo "no bundle at $BUILT" | tee -a "$LOG"; exit 1; }
 
 echo "[build $(date +%T)] built; handing off the swap (this shell may die if it runs inside tandem)" | tee -a "$LOG"
-# setsid via python: macOS has no setsid(1); a new session survives tandem killing its children
-nohup python3 -c 'import os, sys; os.setsid(); os.execv("/bin/bash", ["bash", sys.argv[1], "--swap"])' "$ROOT/.claude/skills/redeploy/redeploy.sh" >/dev/null 2>&1 &
+# setsid via python: macOS has no setsid(1); a new session survives tandem killing its children. Fork first: setsid fails (EPERM) in a group leader
+nohup python3 -c 'import os, sys; os.fork() and os._exit(0); os.setsid(); os.execv("/bin/bash", ["bash", sys.argv[1], "--swap"])' "$ROOT/.claude/skills/redeploy/redeploy.sh" >/dev/null 2>&1 &
 disown
