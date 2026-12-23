@@ -141,11 +141,11 @@ section + .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border)
 .pr-author { color: var(--text); font-weight: 600; }
 .pr-branch { font-family: var(--mono); font-size: var(--t-ui); color: var(--text-dim); }
 .pr-size { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--t-ui); color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.pr-copy { display: inline-flex; align-items: center; gap: var(--s2); padding: 2px var(--s2); border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); cursor: pointer; }
+.pr-copy { display: inline-flex; align-items: center; gap: var(--s2); padding: 2px var(--s2); border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); cursor: default; }
 .pr-copy code { font-family: var(--mono); font-size: var(--t-ui); }
 .pr-copy:hover { background: var(--surface-2); color: var(--text); }
 .pr-tabs { display: flex; gap: 2px; padding: 3px; border-radius: var(--r2); background: var(--bg); }
-.pr-tabs button { padding: var(--s1) var(--s4); border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); font-size: var(--t-body); font-weight: 550; cursor: pointer; }
+.pr-tabs button { padding: var(--s1) var(--s4); border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); font-size: var(--t-body); font-weight: 550; cursor: default; }
 .pr-tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--text); }
 .pr-body > * + * { margin-top: var(--s3); }
 .pr-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--s3) var(--s6); margin: 0; font-size: var(--t-body); }
@@ -171,7 +171,7 @@ section + .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border)
 .pr-tl-main { flex: 1; min-width: 0; }
 .pr-tl-commit { font-family: var(--mono); font-size: var(--t-ui); }
 .pr-file { border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); overflow: hidden; }
-.pr-file summary { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); cursor: pointer; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.pr-file summary { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); cursor: default; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
 .pr-file[open] summary { border-bottom: 1px solid var(--border); }
 .pr-file-path { font-family: var(--mono); font-size: var(--t-ui); min-width: 0; overflow-wrap: anywhere; }
 .pr-file .code-box { margin: 0; border: 0; border-radius: 0; overflow-x: auto; }

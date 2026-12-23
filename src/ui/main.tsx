@@ -10,6 +10,19 @@ import { App } from "./App";
 // inside the Tauri window the top bar also hosts the macOS traffic lights
 if ("__TAURI_INTERNALS__" in window) document.documentElement.dataset.tauri = "";
 
+// an inactive window greys its selection and focus ring, as AppKit does (tokens.css [data-inactive])
+const html = document.documentElement;
+addEventListener("blur", () => { html.dataset.inactive = ""; });
+addEventListener("focus", () => { delete html.dataset.inactive; });
+
+// the release app has no web page menu (Reload) on chrome; fields and selected text keep the system Copy/Paste menu
+if (import.meta.env.PROD) {
+  addEventListener("contextmenu", (e) => {
+    const editable = (e.target as Element).closest?.("input, textarea, [contenteditable=''], [contenteditable='true']");
+    if (!editable && !getSelection()?.toString()) e.preventDefault();
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

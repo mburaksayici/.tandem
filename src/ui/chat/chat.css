@@ -286,7 +286,7 @@
 .expand-btn {
   display: inline-flex; align-items: center; gap: 6px; height: var(--h-md); padding: 0 var(--s3);
   border: 0; border-radius: var(--r1); background: var(--surface-2); color: var(--text);
-  font: inherit; font-size: var(--t-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: var(--t-sm); font-weight: 500; cursor: default; white-space: nowrap;
   transition: background-color 120ms ease-out;
 }
 .expand-btn:hover { background: var(--surface-3); }
@@ -337,7 +337,7 @@
 .composer-images img { display: block; width: 64px; height: 64px; object-fit: cover; border: 1px solid var(--border); border-radius: var(--r2); }
 .composer-images button {
   position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; display: grid; place-items: center; padding: 0;
-  border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); cursor: default;
 }
 /* `models.py:71-78` pills: lines from VS Code, sent with the message */
 .composer-refs { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0; padding: var(--s1) var(--s2) 0; list-style: none; }
@@ -349,14 +349,14 @@
 .composer-refs .dim { color: var(--text-dim); }
 .composer-refs button {
   width: 22px; height: 22px; display: grid; place-items: center; padding: 0;
-  border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); cursor: pointer;
+  border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); cursor: default;
 }
 .composer-refs button:hover { background: var(--border); color: var(--text); }
 .composer-bar { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
 .composer-add, .composer-split { position: relative; display: flex; align-items: center; flex: none; }
 .composer-icon {
   width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0;
-  border: 0; border-radius: 50%; background: none; color: var(--text-dim); cursor: pointer;
+  border: 0; border-radius: 50%; background: none; color: var(--text-dim); cursor: default;
 }
 .composer-icon:hover, .composer-icon[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
 .composer-mic { position: relative; }
@@ -370,7 +370,7 @@
 .sel {
   height: 30px; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--s2); /* shrinks before it clips: the chevron stays visible */
   border: 0; border-radius: var(--r1); background: none; color: var(--text-dim);
-  font: inherit; font-size: var(--t-sm); cursor: pointer; transition: background 120ms ease-out, color 120ms ease-out;
+  font: inherit; font-size: var(--t-sm); cursor: default; transition: background 120ms ease-out, color 120ms ease-out;
 }
 .sel-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sel svg { flex: none; opacity: 0.6; transition: transform 160ms var(--ease-out); }
@@ -392,7 +392,7 @@
 @media (prefers-reduced-motion: reduce) { .sel-pop { animation: none; } }
 .sel-opt {
   width: 100%; display: flex; align-items: flex-start; gap: var(--s2); padding: 7px var(--s3) 7px var(--s2);
-  border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); font: inherit; font-size: var(--t-sm); text-align: left; cursor: pointer;
+  border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); font: inherit; font-size: var(--t-sm); text-align: left; cursor: default;
 }
 .sel-opt:hover, .sel-opt:focus-visible { background: var(--surface-2); color: var(--text); outline: none; }
 .sel-opt[aria-selected="true"] { color: var(--text); font-weight: 600; }
@@ -401,17 +401,17 @@
 .sel-text small { font-size: var(--t-meta); font-weight: 400; line-height: 1.35; color: var(--text-faint); }
 .composer-stop {
   width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0;
-  border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer;
+  border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); color: var(--text); cursor: default;
 }
 .composer-stop:hover { border-color: var(--err); color: var(--err); }
 /* send is the one primary in the card */
-.composer-send, .composer-more { height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; background: var(--primary); color: var(--primary-fg); cursor: pointer; }
+.composer-send, .composer-more { height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; background: var(--primary); color: var(--primary-fg); cursor: default; }
 .composer-send { width: 32px; border-radius: 16px 0 0 16px; }
 .composer-more { width: 22px; border-radius: 0 16px 16px 0; border-left: 1px solid color-mix(in srgb, var(--primary-fg) 22%, transparent); }
 .composer-send:disabled, .composer-more:disabled { background: var(--surface-2); color: var(--text-dim); cursor: default; }
 .composer-menu { position: absolute; right: 0; bottom: calc(100% + var(--s2)); z-index: 20; min-width: 260px; display: flex; flex-direction: column; padding: var(--s1); border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-pop); }
 .composer-menu-left { left: 0; right: auto; }
-.composer-menu button { white-space: nowrap; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 0; border-radius: var(--r1); background: none; color: var(--text); font: inherit; font-size: var(--t-ui); text-align: left; cursor: pointer; }
+.composer-menu button { white-space: nowrap; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 0; border-radius: var(--r1); background: none; color: var(--text); font: inherit; font-size: var(--t-ui); text-align: left; cursor: default; }
 .composer-menu button:hover { background: var(--surface-2); }
 .composer-menu svg { color: var(--text-dim); }
 .composer-menu .dim { margin-left: auto; padding-left: var(--s4); font-size: var(--t-meta); color: var(--text-dim); }
@@ -422,7 +422,7 @@
   height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--s2);
   border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); font: inherit; font-size: var(--t-sm);
 }
-button.conv-chip { cursor: pointer; }
+button.conv-chip { cursor: default; }
 button.conv-chip:hover, button.conv-chip[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
 .conv-chip-more { padding: 0 5px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-meta); }
 .conv-folder-add { border-top: 1px solid var(--border) !important; border-radius: 0 0 var(--r1) var(--r1) !important; margin-top: var(--s1); color: var(--text-dim) !important; }

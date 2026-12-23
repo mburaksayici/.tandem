@@ -36,7 +36,7 @@
 
 .pal-list { flex: 1; min-height: 0; margin: 0; padding: var(--s2); list-style: none; overflow-y: auto; }
 .pal-head { padding: var(--s3) var(--s3) var(--s1); font-size: var(--t-meta); font-weight: 600; color: var(--text-dim); }
-.pal-item { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r2); cursor: pointer; }
+.pal-item { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r2); cursor: default; }
 .pal-item[aria-selected="true"] { background: var(--surface-2); }
 .pal-icon { flex: none; margin-top: 3px; color: var(--text-dim); }
 .pal-main { flex: 1; min-width: 0; }

@@ -66,7 +66,7 @@
 .hit {
   padding: var(--s3) var(--s4);
   border-radius: var(--r2);
-  cursor: pointer;
+  cursor: default;
 }
 .hit:hover { background: var(--surface); }
 .hit[aria-selected="true"] { background: var(--surface-2); }

@@ -40,7 +40,7 @@
   background: none;
   color: var(--accent);
   font-size: inherit;
-  cursor: pointer;
+  cursor: default;
 }
 .link-btn:hover { text-decoration: underline; }
 
