@@ -9,6 +9,7 @@
   --surface-3: #333333; /* selected, pressed */
   --border: #2b2b2b;
   --border-strong: #3c3c3c;
+  --border-field: #6b6b6b; /* an edge that identifies an input: 3:1 */
   --text: #cccccc;
   --text-dim: #9d9d9d;
   --text-faint: #959595;
@@ -16,7 +17,7 @@
   --accent-fg: #1f1f1f; /* text on an accent fill */
   --primary: #0078d4;   /* the one filled button per screen */
   --primary-fg: #ffffff;
-  --shadow-pop: 0 8px 28px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.04); /* menus and popovers */
+  --shadow-pop: 0 8px 28px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.06); /* menus and popovers */
   --shadow-card: none;  /* dark elevates with a lighter surface, not a shadow */
   --ok: #3fb950;
   --warn: #d9a520;
@@ -51,7 +52,10 @@
   --sidebar: 232px;
   --rail: 52px;
 
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* enter, popovers, press; never ease-in */
+  --d-micro: 120ms;  /* hover out, colour, icon swap */
+  --d-small: 160ms;  /* menus, tooltips, toasts */
+  --d-medium: 200ms; /* card into chat, dialogs: the ceiling */
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   color-scheme: dark;
@@ -79,6 +83,7 @@
   --surface-3: #e8e8e8;
   --border: #e5e5e5;
   --border-strong: #cecece;
+  --border-field: #8f8f8f;
   --text: #3b3b3b;
   --text-dim: #616161;
   --text-faint: #767676;
@@ -97,20 +102,22 @@
 
 /* tandem (house style, id kept as "graphite" for saved settings): cool neutral, Iris accent, accent primary */
 [data-style="graphite"] {
-  --bg-app: #0e0f12; --bg: #131418; --surface: #191a1f; --surface-2: #1f2127; --surface-3: #272a31;
-  --border: #24262c; --border-strong: #32353d;
-  --text: #e6e7ea; --text-dim: #9a9ca5; --text-faint: #858893;
+  --bg-app: #0c0d10; --bg: #121317; --surface: #18191e; --surface-2: #1f2026; --surface-3: #282a31;
+  --border: #25272e; --border-strong: #3a3d46; --border-field: #63666f;
+  --text: #e7e8ec; --text-dim: #a1a4ae; --text-faint: #8a8d98;
   --accent: #7b83ff; --accent-fg: #0e0f12;
   --primary: #7b83ff; --primary-fg: #0b0c10;
   --ok: #4cc38a; --warn: #e5a23b; --err: #ef6461;
 }
 [data-style="graphite"][data-theme="light"] {
-  --bg-app: #f3f4f6; --bg: #ffffff; --surface: #ffffff; --surface-2: #f5f6f8; --surface-3: #eceef2;
-  --border: #e6e7eb; --border-strong: #d4d6dc;
-  --text: #1a1b1f; --text-dim: #5d6069; --text-faint: #696c75;
-  --accent: #555ce0; --accent-fg: #fff;
-  --primary: #555ce0; --primary-fg: #fff;
-  --ok: #1f8a5b; --warn: #a86400; --err: #cf3b37;
+  --bg-app: #f2f3f5; --bg: #ffffff; --surface: #ffffff; --surface-2: #f4f5f7; --surface-3: #e9ebef;
+  --border: #e3e5ea; --border-strong: #cfd2d9; --border-field: #8a8e99;
+  --text: #17181c; --text-dim: #565a64; --text-faint: #666a75;
+  --accent: #5258dd; --accent-fg: #fff;
+  --primary: #5258dd; --primary-fg: #fff;
+  --ok: #17744a; --warn: #9a5b00; --err: #c8322f;
+  --shadow-pop: 0 8px 28px rgb(16 18 27 / 0.12), 0 0 0 1px rgb(16 18 27 / 0.06);
+  --shadow-card: 0 1px 2px rgb(16 18 27 / 0.05), 0 1px 3px rgb(16 18 27 / 0.06);
 }
 
 [data-style="solarized"] {
@@ -185,10 +192,11 @@ html, body, #root {
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: "Inter Variable", system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
   font-size: var(--t-body);
   line-height: 1.5;
-  font-feature-settings: "cv11", "ss01", "calt";
+  font-kerning: normal;
+  caret-color: var(--accent);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
@@ -214,9 +222,8 @@ button {
 }
 
 :focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 1px;
-  border-radius: var(--r1);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -235,7 +242,7 @@ button {
 select {
   appearance: none;
   -webkit-appearance: none;
-  cursor: pointer;
+  cursor: default;
   padding-right: 26px !important;
   background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%) !important;
   background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52% !important;
@@ -249,3 +256,32 @@ select:disabled { cursor: default; opacity: 0.6; }
 
 /* press feedback: the control answers the click before the result arrives */
 :is(.btn-primary, .btn-ghost, .btn-danger, .expand-btn, .icon-btn, .composer-send):active:not(:disabled) { transform: scale(0.97); }
+
+/* ---- Mac behaviour (AIDEMarketing/design/NATIVE.md) ---- */
+/* controls use the arrow, as AppKit does; the hand only on real links */
+a[href] { cursor: pointer; }
+
+/* chrome is not text: dragging across it never highlights labels. Content (chat, code, paths, errors) stays selectable */
+:is(.sidebar, .topbar, .page-head, .tabs, button, [role="tab"], kbd, label) { -webkit-user-select: none; user-select: none; }
+
+/* counts, times and keys line up */
+:is(time, kbd, .count, .side-badge, .side-meta, .side-count) { font-variant-numeric: tabular-nums; }
+
+/* titles tighten as they grow; body stays at the face's own spacing */
+:is(h1, h2) { letter-spacing: -0.015em; }
+
+/* hover fills arrive at once and leave softly */
+:is(.side-item, .head-btn, .tab, .tab-add, .icon-btn, .btn-ghost, .ci-chip, .needs-you):hover { transition-duration: 0s; }
+
+/* an inactive window greys its selection and focus, like every Mac app (data-inactive is set in main.tsx) */
+[data-inactive] ::selection { background: color-mix(in srgb, var(--text-dim) 30%, transparent); }
+[data-inactive] :focus-visible { outline-color: var(--border-strong); }
+[data-inactive] .side-item[aria-current="page"] svg { color: var(--text-dim); }
+
+/* the current page reads by its glyph, not by a slab */
+.side-item[aria-current="page"] svg { color: var(--accent); }
+
+/* System Settings → Accessibility → Increase contrast */
+@media (prefers-contrast: more) {
+  html[data-style][data-theme] { --border: var(--border-strong); --text-faint: var(--text-dim); } /* beats every style block */
+}

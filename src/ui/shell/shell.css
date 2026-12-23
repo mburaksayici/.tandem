@@ -102,7 +102,7 @@
 .needs-you {
   display: flex;
   background: none;
-  cursor: pointer;
+  cursor: default;
   align-items: center;
   gap: var(--s2);
   height: var(--h-sm);
@@ -165,8 +165,8 @@
   margin: var(--s3) 0 var(--s1);
   padding: 0 var(--s2);
   font-size: var(--t-meta);
-  font-weight: 550;
-  color: var(--text-faint);
+  font-weight: 600;
+  color: var(--text-dim);
 }
 .side-count { font-variant-numeric: tabular-nums; color: var(--warn); }
 .side-running:not(:has(.side-conv)) { display: none; }
@@ -338,7 +338,7 @@
   background: none;
   font-size: var(--t-sm);
   color: var(--text-dim);
-  cursor: pointer;
+  cursor: default;
 }
 .ci-chip:hover { background: var(--surface-2); }
 .ci-chip[data-kind="ok"] { color: var(--ok); }
@@ -358,7 +358,7 @@
   color: var(--text);
   font-size: var(--t-ui);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 .ci-item svg { flex: none; margin-top: 3px; color: var(--err); }
 .ci-item:hover { background: var(--surface-2); }
