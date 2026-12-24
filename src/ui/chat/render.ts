@@ -105,3 +105,23 @@ export function toolSummary(name: string, input: Record<string, unknown>, folder
     }
   }
 }
+
+// Claude Code's tool names, then the tool kinds every ACP agent reports
+const VERBS: [RegExp, string, string][] = [
+  [/^(Read|read)$/, "read", "file"], [/^(Edit|MultiEdit|Write|NotebookEdit|edit)$/, "edited", "file"], [/^(Bash|execute)$/, "ran", "command"],
+  [/^(Grep|Glob|search)$/, "searched", "time"], [/^(WebFetch|WebSearch|fetch)$/, "looked up", "page"],
+];
+/** One line for a folded run of tool calls: "Read 3 files · ran 2 commands · 1 other". */
+export function runSummary(names: string[]): string {
+  const counts = new Map<number, number>();
+  for (const n of names) {
+    const i = VERBS.findIndex(([re]) => re.test(n));
+    counts.set(i, (counts.get(i) ?? 0) + 1);
+  }
+  const other = counts.get(-1);
+  counts.delete(-1);
+  const parts = [...counts].map(([i, n]) => `${VERBS[i]![1]} ${n} ${VERBS[i]![2]}${n === 1 ? "" : "s"}`);
+  if (other) parts.push(`${other} other`);
+  const s = parts.join(" · ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

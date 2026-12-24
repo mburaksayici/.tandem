@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Message } from "@shared/types";
-import { shortPath, toolSummary, toTurns } from "./render";
+import { runSummary, shortPath, toolSummary, toTurns } from "./render";
 
 let seq = 0;
 const msg = (turn: number, role: Message["role"], text: string, raw: unknown = null): Message =>
@@ -67,4 +67,10 @@ test("images the user attached point at the agent's transcript, before their tex
   const raw = user("u1", [image, image, { type: "text", text: "what is this" }]);
   const [turn] = toTurns([msg(1, "user", "what is this", raw)]);
   expect(turn!.items.map((i) => (i.kind === "image" ? i.src : i.kind))).toEqual(["/api/conversations/c/images/u1/0", "/api/conversations/c/images/u1/1", "user"]);
+});
+
+test("a folded run of tool calls says what was done, for Claude's names and every other agent's kinds", () => {
+  expect(runSummary(["Read", "Read", "Bash", "Edit", "MultiEdit", "Grep", "mcp__x__y"])).toBe("Read 2 files · ran 1 command · edited 2 files · searched 1 time · 1 other");
+  expect(runSummary(["execute", "read", "execute", "think"])).toBe("Ran 2 commands · read 1 file · 1 other");
+  expect(runSummary(["Task"])).toBe("1 other");
 });

@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   background: var(--bg);
-  --col: 860px;
+  --col: 860px; /* the composer, whose pickers need the room */
 }
 
 /* ---- header ---- */
@@ -33,14 +33,14 @@
 /* ---- scroll + column ---- */
 .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; }
 .chat-col {
-  max-width: var(--col);
+  max-width: 780px; /* reading width: about 100 characters a line */
   margin: 0 auto;
   padding: var(--s6) var(--s5) var(--s7);
   display: flex;
   flex-direction: column;
   gap: var(--s5);
 }
-.turn { display: flex; flex-direction: column; gap: var(--s4); content-visibility: auto; contain-intrinsic-size: auto 400px; } /* long chats: offscreen turns skip layout and paint */
+.turn { display: flex; flex-direction: column; gap: var(--s4); content-visibility: auto; contain-intrinsic-size: auto 400px; margin: 0 -4px -4px; padding: 0 4px 4px; } /* long chats: offscreen turns skip layout and paint. That clips at the edge: 4px of slack for focus rings and shadows */
 .chat-earlier { align-self: center; font-size: var(--t-sm); color: var(--text-dim); }
 .turn + .turn { padding-top: var(--s4); } /* your own words, on their tint, start the next turn */
 
@@ -48,7 +48,8 @@
 .msg-user {
   padding: var(--s3) var(--s4);
   border-radius: var(--r2);
-  background: var(--fill-1);
+  background: var(--card-fill);
+  border: var(--hairline) solid var(--line-strong);
   font-size: var(--t-body);
   line-height: 1.55;
   white-space: pre-wrap;
@@ -56,7 +57,7 @@
 }
 
 /* ---- prose (streamdown output) ---- */
-.prose { font-size: var(--t-body); line-height: 1.65; overflow-wrap: anywhere; }
+.prose { font-size: var(--t-body); line-height: 1.7; overflow-wrap: anywhere; }
 .prose > * > :first-child { margin-top: 0; }
 .prose > * > :last-child { margin-bottom: 0; }
 .prose p, .prose ul, .prose ol, .prose pre, .prose blockquote, .prose table { margin: 0 0 var(--s4); }
@@ -81,12 +82,16 @@
   line-height: 1.55;
 }
 .prose pre code { font-size: var(--t-sm); }
-.prose [data-streamdown="code-block"] { margin: 0 0 var(--s4); border-radius: var(--r2); background: var(--fill-1); overflow: hidden; }
+.prose [data-streamdown="code-block"] { position: relative; margin: 0 0 var(--s4); border-radius: var(--r2); background: var(--surface); border: var(--hairline) solid var(--line-strong); overflow: hidden; }
 .prose [data-streamdown="code-block"] pre { margin: 0; border-radius: 0; }
 .prose [data-streamdown="code-block-body"] { padding: var(--s3) var(--s4); overflow: auto; font-family: var(--mono); }
 .prose [data-streamdown="code-block-body"] pre { padding: 0; background: none; overflow: visible; }
 .prose [data-streamdown="code-block-body"] code > span { display: block; white-space: pre; }
-.prose [data-streamdown="code-block-header"] { padding: var(--s2) var(--s4) 0; font-size: var(--t-meta); color: var(--text-dim); font-family: var(--mono); }
+.prose [data-streamdown="code-block-header"] { display: flex; align-items: center; height: 36px; padding: 0 var(--s4); border-bottom: var(--hairline) solid var(--line); font-size: var(--t-meta); color: var(--text-dim); font-family: var(--mono); }
+.prose [data-streamdown="code-block-actions"] { position: absolute; top: 4px; right: 4px; z-index: 1; }
+.prose [data-streamdown="code-block-copy-button"] { display: grid; place-items: center; width: var(--h-sm); height: var(--h-sm); padding: 0; border: 0; border-radius: var(--r1); background: var(--surface); color: var(--text-dim); }
+.prose [data-streamdown="code-block-copy-button"]:hover { background: var(--surface-2); color: var(--text); }
+.prose .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* streamdown styles tables with Tailwind, which tandem lacks: the wrapper must scroll wide tables itself */
 .prose [data-streamdown="table-wrapper"] { margin: 0 0 var(--s4); overflow-x: auto; }
 .prose table { margin: 0; border-collapse: collapse; font-size: var(--t-ui); overflow-wrap: normal; }
@@ -106,6 +111,16 @@
   list-style: none;
 }
 .tools::before { content: ""; position: absolute; left: 16px; top: 18px; bottom: 18px; width: 1px; background: var(--line); }
+.tool-run-head {
+  display: inline-flex; align-items: center; gap: var(--s2); max-width: 100%; height: var(--h-md); padding: 0 var(--s3) 0 var(--s2);
+  border: 0; border-radius: var(--r-pill); background: none; color: var(--text-dim); font-size: var(--t-ui);
+}
+.tool-run-head > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-run-head .tool-err { flex: none; font-size: var(--t-sm); }
+.tool-run-head:hover { background: var(--fill-1); color: var(--text); }
+.tool-run-head .tool-chevron { flex: none; }
+.tool-run[data-open] > .tool-run-head .tool-chevron { transform: rotate(90deg); }
+.tool-run .tools { margin-top: var(--s1); }
 .tool { position: relative; border-radius: var(--r1); }
 .tool-head {
   width: 100%;
@@ -285,7 +300,7 @@
 }
 .composer { container-type: inline-size; }
 /* too narrow for both pickers (five Focus panes): keep the permission mode, the model lives in the wider views */
-@container (max-width: 780px) { .conv-remote .sel-label { display: none; } } /* the phone icon says it; "Rem…" does not */
+.conv-remote .sel-label { display: none; } /* the phone icon says it; "Rem…" does not, and the pickers need the room */
 @container (max-width: 400px) { .conv-settings .conv-model { display: none; } }
 @container (max-width: 280px) { .composer .conv-settings { display: none; } }
 /* narrow: the folder and branch chips keep their icon, drop the name (it is in the tooltip and the menu) */

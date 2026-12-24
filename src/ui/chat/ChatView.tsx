@@ -13,7 +13,7 @@ import { ChangedFiles } from "./ChangedFiles";
 import { ConvControls, ConvSettings, useAddFolder } from "./ConvControls";
 import { PermissionCard } from "./PermissionCard";
 import { toTurns, type ChatItem } from "./render";
-import { ToolRow } from "./ToolRow";
+import { ToolRun } from "./ToolRow";
 import { useChat, type Image } from "./useChat";
 
 /** Opens the Diff section on the working tree: "head" = uncommitted, "main" = whole branch. */
@@ -49,7 +49,7 @@ function TranscriptImage({ src }: { src: string }) {
 }
 
 /** Text, notices and runs of consecutive tool calls (drawn as one compact list). */
-export const Items = memo(function Items({ items, folders }: { items: ChatItem[]; folders: Folder[] }) {
+export const Items = memo(function Items({ items, folders, live }: { items: ChatItem[]; folders: Folder[]; live?: boolean }) {
   const out: React.ReactNode[] = [];
   for (let i = 0; i < items.length; i++) {
     const item = items[i]!;
@@ -57,7 +57,7 @@ export const Items = memo(function Items({ items, folders }: { items: ChatItem[]
       const run: Extract<ChatItem, { kind: "tool" }>[] = [];
       while (items[i]?.kind === "tool") run.push(items[i++] as Extract<ChatItem, { kind: "tool" }>);
       i--;
-      out.push(<ul key={item.id} className="tools">{run.map((t) => <ToolRow key={t.id} item={t} folders={folders} />)}</ul>);
+      out.push(<ToolRun key={item.id} run={run} folders={folders} live={live && i >= items.length - 1} />);
     } else if (item.kind === "image") {
       const run: string[] = [];
       while (items[i]?.kind === "image") run.push((items[i++] as Extract<ChatItem, { kind: "image" }>).src);
@@ -361,7 +361,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
             const diff = chat.diffs.find((d) => d.turn === t.turn);
             return (
               <section key={t.turn} className="turn" aria-label={`Turn ${t.turn}`}>
-                <Items items={t.items} folders={props.folders} />
+                <Items items={t.items} folders={props.folders} live={running && t === turns.at(-1)} />
                 {t === turns.at(-1) && chat.streaming && <Prose text={chat.streaming} live />}
                 {diff && diff.files.length > 0 && <TurnDiffRow diff={diff} />}
               </section>

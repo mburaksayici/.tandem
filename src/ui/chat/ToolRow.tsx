@@ -1,7 +1,7 @@
 import type { Folder } from "@shared/types";
 import { Bot, ChevronRight, FilePenLine, FilePlus, FileText, Globe, ListTodo, MessageCircleQuestionMark, Search, SquareTerminal, Wrench, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { toolSummary, type ChatItem } from "./render";
+import { runSummary, toolSummary, type ChatItem } from "./render";
 
 const icons: Record<string, LucideIcon> = {
   Bash: SquareTerminal, Read: FileText, Edit: FilePenLine, MultiEdit: FilePenLine, Write: FilePlus, NotebookEdit: FilePenLine,
@@ -52,5 +52,23 @@ export function ToolRow({ item, folders }: { item: Extract<ChatItem, { kind: "to
         </div>
       )}
     </li>
+  );
+}
+
+/** Calls made one after another. Three or more finished ones fold into a line, so the answer stays the loudest thing. `live`: the agent may still add to this run, so it stays open. */
+export function ToolRun({ run, folders, live }: { run: Extract<ChatItem, { kind: "tool" }>[]; folders: Folder[]; live?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const failed = run.filter((t) => t.result?.isError).length;
+  const list = <ul className="tools">{run.map((t) => <ToolRow key={t.id} item={t} folders={folders} />)}</ul>;
+  if (live || run.length < 3 || run.some((t) => !t.result)) return list;
+  return (
+    <div className="tool-run" data-open={open || undefined}>
+      <button className="tool-run-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ChevronRight size={16} aria-hidden className="tool-chevron" />
+        <span>{runSummary(run.map((t) => t.name))}</span>
+        {!!failed && <span className="tool-err">{failed} failed</span>}
+      </button>
+      {open && list}
+    </div>
   );
 }
