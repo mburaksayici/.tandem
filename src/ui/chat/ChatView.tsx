@@ -1,5 +1,5 @@
 import { append, isDictating, MicButton, takeDictation, useLive } from "./Dictation";
-import type { CodeRef, Conversation, Folder, PermissionMode, TurnDiff } from "@shared/types";
+import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
 import { AppWindow, ArrowUp, AtSign, ChevronDown, Code, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Prose } from "./Prose";
@@ -369,13 +369,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
           })}
           {conv.state === "running" && !chat.streaming && <p className="working" aria-live="polite"><StateBadge state="running" />Working…</p>}
           {chat.permissions.map((p) => (
-            <PermissionCard key={p.id} request={p} folders={props.folders} onAnswer={async (allow, message, mode) => {
-              const setMode = (permissionMode: PermissionMode) => api("PATCH /api/conversations/:id", { params: { id: conv.id }, body: { permissionMode } }).catch(() => undefined);
-              // switch before allowing, so the agent's next call already sees the new mode
-              if (mode) await setMode(mode);
-              // approving a plan leaves plan mode, so the stored mode must follow or a resume would plan again
-              if ((await chat.answer(p.id, allow, message)) && allow && p.toolName === "ExitPlanMode") await setMode("acceptEdits");
-            }} />
+            <PermissionCard key={p.id} request={p} folders={props.folders} onAnswer={(...a) => chat.answer(p, ...a)} />
           ))}
           {chat.error && <p className="form-error" role="alert">{chat.error}</p>}
         </div>

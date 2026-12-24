@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { stopDictation, useDictation } from "../chat/Dictation";
 import { PermissionCard } from "../chat/PermissionCard";
+import { answerPermission } from "../chat/useChat";
 import { ciOverview } from "../repos/model";
 import { useRepos } from "../repos/useRepos";
 import { openPalette } from "../palette/Palette";
@@ -64,8 +65,7 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
                   <button className="btn-ghost" onClick={() => goTo(w)}>Open conversation</button>
                 </header>
                 {w.requests.map((r) => (
-                  <PermissionCard key={r.id} request={r} folders={[]}
-                    onAnswer={(allow, message) => api("POST /api/permissions/:id", { params: { id: r.id }, body: { allow, ...(message ? { message } : {}) } }).then(() => undefined)} />
+                  <PermissionCard key={r.id} request={r} folders={[]} onAnswer={(...a) => answerPermission(r, ...a)} />
                 ))}
               </section>
             ))}
