@@ -16,6 +16,13 @@ export function tidyLayout<C extends { id: string; featureId?: string | null; up
   const at = arrange([...blocks].map(([f, ids]) => ({ ids, boxed: !!f })), { w: CARD_W, h: cardH, gap: 56, side: BOX_PAD, top: BOX_TOP, between: 96 }, aspect);
   return convs.map((c) => ({ ...c, ...at.get(c.id) }));
 }
+/** tidyLayout for a canvas where the Show filter hides some cards: those in `onShow` pack without gaps, the hidden ones wait below. */
+export function tidyShown<C extends Parameters<typeof tidyLayout>[0][number]>(convs: C[], onShow: Set<string>, cardH: number, aspect: number): C[] {
+  const seen = tidyLayout(convs.filter((c) => onShow.has(c.id)), cardH, aspect);
+  const below = Math.max(0, ...seen.map((c) => c.y + cardH)) + 240;
+  const at = new Map([...seen, ...tidyLayout(convs.filter((c) => !onShow.has(c.id)), cardH, aspect).map((c) => ({ ...c, y: c.y + below }))].map((c) => [c.id, c]));
+  return convs.map((c) => at.get(c.id)!);
+}
 export interface Box { feature: Feature; x: number; y: number; w: number; h: number }
 
 /** The freehand loop: a full-canvas layer that records the pointer and hands back the closed shape in client coordinates. */

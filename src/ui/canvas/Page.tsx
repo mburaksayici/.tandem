@@ -2,7 +2,7 @@ import type { GroupProposal } from "@shared/api";
 import type { AgentKind, Conversation, Feature, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { ChevronDown, Clock, Download, Eye, FolderGit2, Group, Layers, LayoutGrid, Plus, Search, Sparkles, SquarePlus } from "lucide-react";
+import { ChevronDown, Clock, Download, Eye, FolderGit2, Group, Layers, LayoutGrid, Plus, Search, Sparkles, SquarePlus, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
@@ -14,7 +14,7 @@ import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "./canvas.css";
 import { Card, CARD_W, OPEN_H, OPEN_W, type CardNode } from "./Card";
-import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, Lasso, SuggestPanel, tidyLayout, type Box } from "./Features";
+import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, Lasso, SuggestPanel, tidyLayout, tidyShown, type Box } from "./Features";
 import { gridSlots, inside, type Pt } from "./lasso";
 import { ImportSessions } from "./ImportSessions";
 import { Choice, NewConversation } from "./NewConversation";
@@ -92,6 +92,7 @@ function Canvas() {
   const [fitted, setFitted] = useState(false); // the first fit has landed: opening a card before it would be zoomed back out
   const [features, setFeatures] = useState<Feature[]>([]);
   const [lassoing, setLassoing] = useState(false);
+  const [untidy, setUntidy] = useState<Map<string, Pt> | null>(null); // where the cards were before Tidy
   const [suggest, setSuggest] = useState<{ agent: AgentKind; count: number; busy: boolean; proposals: GroupProposal[] | null } | null>(null);
   const [recentColumns, setRecentColumns] = useState(2);
   const [recent, setRecent] = useState(false); // cards temporarily laid out newest-first; their saved positions are untouched
@@ -240,6 +241,7 @@ function Canvas() {
   }, [flow]);
 
   const onDragStop = (_: unknown, node: CardNode) => {
+    setUntidy(null); // an undo now would also throw this move away
     const { x, y } = node.position;
     setConvs((prev) => prev.map((c) => (c.id === node.id ? { ...c, x, y } : c)));
     api("PATCH /api/conversations/:id", { params: { id: node.id }, body: { x, y } }).catch((err: Error) => setError(err.message));
@@ -256,10 +258,24 @@ function Canvas() {
   };
 
   /** The whole canvas, tidied: groups newest first from the top-left, each group's cards newest first, loose cards as one more block; then fit. */
-  const tidy = (next: Conversation[]) => {
+  const tidy = (next: Conversation[], lay: typeof tidyLayout<Conversation> = tidyLayout) => {
     const tallest = Math.min(260, Math.max(120, ...nodes.filter((n) => !n.data.open).map((n) => n.measured?.height ?? 0)));
     const r = wrap.current!.getBoundingClientRect();
-    const moved = tidyLayout(next, tallest, r.width / r.height);
+    place(lay(next, tallest, r.width / r.height));
+  };
+
+  /** The Tidy button: what is on show packs into order. It moves cards placed by hand, so the button offers Undo for a while. */
+  const tidyNow = () => {
+    const onShow = new Set([...shown(convs, show, now), ...visible].map((c) => c.id));
+    const before = new Map(convs.map((c) => [c.id, { x: c.x, y: c.y }]));
+    tidy(convs, (all, h, aspect) => tidyShown(all, onShow, h, aspect));
+    setUntidy(before);
+    setTimeout(() => setUntidy((u) => (u === before ? null : u)), 20_000);
+  };
+
+  /** Slide cards to new spots, save what changed, and fit. */
+  const place = (moved: Conversation[]) => {
+    setUntidy(null);
     const was = new Map(convs.map((c) => [c.id, c]));
     setTween(true);
     setTimeout(() => setTween(false), 1600);
@@ -301,6 +317,7 @@ function Canvas() {
     setNodes((prev) => prev.map((n) => (n.data.conv.featureId === f.id ? { ...n, position: { x: n.position.x + dx, y: n.position.y + dy } } : n)));
 
   const dropGroup = (f: Feature) => {
+    setUntidy(null);
     const at = new Map(nodes.filter((n) => n.data.conv.featureId === f.id).map((n) => [n.id, { x: Math.round(n.position.x), y: Math.round(n.position.y) }]));
     setConvs((prev) => prev.map((c) => (at.has(c.id) ? { ...c, ...at.get(c.id)! } : c)));
     Promise.all([...at].map(([id, p]) => api("PATCH /api/conversations/:id", { params: { id }, body: p }))).catch((err: Error) => setError(err.message));
@@ -497,19 +514,24 @@ function Canvas() {
             )}
           </div>
         )}
-        <button className="head-btn" aria-pressed={recent} title="Lay every chat out newest first; press again to put them back"
+        <button className="head-btn head-fold" aria-pressed={recent} title="Lay every chat out newest first; press again to put them back"
           onClick={toggleRecent}>
           <Clock size={16} aria-hidden /> Recent
         </button>
-        <button className="head-btn" aria-pressed={lassoing} title="Draw a loop round conversations to group them as a feature"
+        <button className="head-btn head-fold" disabled={recent || !visible.length}
+          title={untidy ? "Put the cards back where they were" : "Line up groups and conversations, newest first"}
+          onClick={() => (untidy ? place(convs.map((c) => ({ ...c, ...untidy.get(c.id) }))) : tidyNow())}>
+          {untidy ? <Undo2 size={16} aria-hidden /> : <LayoutGrid size={16} aria-hidden />} {untidy ? "Undo" : "Tidy"}
+        </button>
+        <button className="head-btn head-fold" aria-pressed={lassoing} title="Draw a loop round conversations to group them as a feature"
           disabled={recent || !!sub} onClick={() => { setLassoing(!lassoing); setPicked(null); }}>
           <Group size={16} aria-hidden /> Group
         </button>
-        <button className="head-btn" aria-pressed={!!suggest} data-hint={(!suggest && !features.length && convs.filter((c) => !c.featureId).length >= 4) || undefined} title="Let an agent propose groups for the conversations that have none; you approve before anything moves"
+        <button className="head-btn head-fold" aria-pressed={!!suggest} data-hint={(!suggest && !features.length && convs.filter((c) => !c.featureId).length >= 4) || undefined} title="Let an agent propose groups for the conversations that have none; you approve before anything moves"
           disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, count: 5, busy: false, proposals: null })}>
           <Sparkles size={16} aria-hidden /> Suggest groups
         </button>
-        <button className="head-btn" data-hint={nothingYet || undefined} title="Bring your Claude Code, Codex, Gemini CLI and OpenCode sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>
+        <button className="head-btn head-fold" data-hint={nothingYet || undefined} title="Bring your Claude Code, Codex, Gemini CLI and OpenCode sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>
           <Download size={16} aria-hidden /> Import
         </button>
         <button className="head-btn head-icon" title="New conversation in view; the least recently used card moves out of the window" aria-label="New conversation in view" onClick={plus}>
