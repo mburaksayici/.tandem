@@ -79,6 +79,9 @@
   --chrome: var(--bg-app); /* title bar and sidebar. --bg-app itself stays hex: Monaco and VS Code read it */
   --btn: color-mix(in srgb, var(--text) 10%, transparent); /* a raised secondary button, the thumb of a segmented control */
   --btn-hover: color-mix(in srgb, var(--text) 15%, transparent);
+  /* a status colour as small text, on its own tint or on glass: pulled toward the text colour until it reads at 4.5:1 */
+  --ok-ink: color-mix(in srgb, var(--ok) 75%, var(--text)); --warn-ink: color-mix(in srgb, var(--warn) 75%, var(--text));
+  --err-ink: color-mix(in srgb, var(--err) 70%, var(--text)); --accent-ink: color-mix(in srgb, var(--accent) 70%, var(--text));
   --glass: color-mix(in srgb, var(--surface) 90%, transparent); /* only on things that float; readable even where the blur does not draw */
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); /* a focused field */
 

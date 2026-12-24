@@ -60,10 +60,10 @@
   background: color-mix(in srgb, var(--accent) 24%, transparent);
   color: inherit;
 }
-.hit-meta { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--t-meta); color: var(--text-faint); }
+.hit-meta { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--t-meta); color: var(--text-dim); }
 .hit-panel { font-weight: 550; }
 
-.hage { flex: none; font-size: var(--t-meta); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.hage { flex: none; font-size: var(--t-meta); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .hstatus {
   flex: none;
   padding: 0 9px;
@@ -74,7 +74,7 @@
   font-weight: 500;
   color: var(--text-dim);
 }
-.hstatus[data-status="open"] { color: var(--accent); background: var(--accent-soft); }
+.hstatus[data-status="open"] { color: var(--accent-ink); background: var(--accent-soft); }
 
 /* ---- read view (reuses the chat layout) ---- */
 .read { background: var(--bg); }

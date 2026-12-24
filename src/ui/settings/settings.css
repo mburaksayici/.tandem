@@ -153,7 +153,7 @@
   color: var(--text-dim);
   background: var(--fill-1);
 }
-.host-pill[data-on] { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.host-pill[data-on] { color: var(--ok-ink); background: color-mix(in srgb, var(--ok) 12%, transparent); }
 
 .host-acct { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s5); border-top: var(--hairline) solid var(--set-line); font-size: var(--t-ui); }
 .host-dot { width: 8px; height: 8px; flex: none; margin-left: 20px; border-radius: 50%; background: color-mix(in srgb, var(--text-dim) 55%, transparent); }

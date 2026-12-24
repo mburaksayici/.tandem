@@ -12,7 +12,7 @@
 }
 .app-shot:not(:disabled) { cursor: default; }
 .app-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-.app-shot-none { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); font-size: var(--t-sm); color: var(--text-faint); }
+.app-shot-none { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); font-size: var(--t-sm); color: var(--text-dim); }
 .app-info { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4) var(--s4); }
 .app-top { display: flex; align-items: center; gap: var(--s3); min-width: 0; font-size: var(--t-ui); }
 .app-top h2 { margin: 0; min-width: 0; font-size: var(--t-body); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

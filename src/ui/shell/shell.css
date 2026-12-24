@@ -98,7 +98,7 @@
   color: var(--text-faint);
 }
 
-.needs-you[data-waiting] { color: var(--warn); background: var(--warn-soft); }
+.needs-you[data-waiting] { color: var(--warn-ink); background: var(--warn-soft); }
 .needs-you[data-waiting]:hover { background: color-mix(in srgb, var(--warn) 18%, transparent); }
 
 .needs-you:disabled { cursor: default; }
@@ -148,7 +148,7 @@
   font-weight: 600;
   color: var(--text-dim);
 }
-.side-count { font-variant-numeric: tabular-nums; color: var(--warn); }
+.side-count { font-variant-numeric: tabular-nums; color: var(--warn-ink); }
 .side-running:not(:has(.side-conv)) { display: none; }
 .side-running { display: flex; flex-direction: column; gap: 1px; }
 
@@ -297,9 +297,9 @@
   cursor: default;
 }
 .ci-chip:hover { background: var(--fill-1); }
-.ci-chip[data-kind="ok"] { color: var(--ok); }
-.ci-chip[data-kind="warn"] { color: var(--warn); }
-.ci-chip[data-kind="err"] { color: var(--err); } /* no fill: only "Needs you" may shout from the title bar */
+.ci-chip[data-kind="ok"] { color: var(--ok-ink); }
+.ci-chip[data-kind="warn"] { color: var(--warn-ink); }
+.ci-chip[data-kind="err"] { color: var(--err-ink); } /* no fill: only "Needs you" may shout from the title bar */
 .dictation-chip { flex: none; width: 152px; justify-content: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .dictation-chip[data-state="listening"] svg { animation: dictation-pulse 1.2s ease-in-out infinite; }
 @keyframes dictation-pulse { 50% { opacity: 0.35; } }

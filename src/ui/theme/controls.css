@@ -25,7 +25,7 @@
 
 .btn-primary, .bar-primary { background: var(--primary); color: var(--primary-fg); font-weight: 600; box-shadow: var(--shadow-primary); }
 .btn-danger { background: var(--err); color: var(--bg); font-weight: 600; box-shadow: var(--shadow-primary); } /* only the last step of a delete */
-.btn-warn { background: var(--warn-soft); color: var(--warn); }
+.btn-warn { background: var(--warn-soft); color: var(--warn-ink); }
 .btn-warn:hover:not(:disabled) { background: color-mix(in srgb, var(--warn) 20%, transparent); }
 :is(.btn-primary, .btn-danger):hover:not(:disabled) { filter: brightness(1.08); }
 .bar-primary:hover:not(:disabled) { background: var(--primary); filter: brightness(1.08); }
@@ -145,9 +145,9 @@ select:disabled { opacity: 0.6; }
 .chip[data-primary] { color: var(--text); }
 .chip svg { flex: none; }
 .badge { flex: none; font-weight: 500; }
-.badge[data-kind="ok"] { color: var(--ok); background: var(--ok-soft); }
-.badge[data-kind="warn"] { color: var(--warn); background: var(--warn-soft); }
-.badge[data-kind="err"] { color: var(--err); background: var(--err-soft); }
+.badge[data-kind="ok"] { color: var(--ok-ink); background: var(--ok-soft); }
+.badge[data-kind="warn"] { color: var(--warn-ink); background: var(--warn-soft); }
+.badge[data-kind="err"] { color: var(--err-ink); background: var(--err-soft); }
 .badge:is([data-kind="accent"], [data-kind="bot"]) { color: var(--accent); background: var(--accent-soft); }
 
 kbd {
@@ -164,10 +164,10 @@ kbd {
   text-align: center;
   color: var(--text-dim);
 }
-:is(.btn-primary, .bar-primary) kbd { background: color-mix(in srgb, var(--primary-fg) 14%, transparent); box-shadow: none; color: inherit; }
+:is(.btn-primary, .bar-primary) kbd { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-fg) 30%, transparent); color: inherit; }
 
 .dim { color: var(--text-dim); }
-.form-error { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r2); background: var(--err-soft); color: var(--err); font-size: var(--t-ui); }
+.form-error { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r2); background: var(--err-soft); color: var(--err-ink); font-size: var(--t-ui); }
 
 /* ---- glass: menus, popovers and dialogs, the only things that float ---- */
 .pop {
