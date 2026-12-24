@@ -5,6 +5,7 @@
   height: 100%;
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   overflow: clip;
   background: var(--chrome);
 }
@@ -271,7 +272,8 @@
   position: relative;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
+  overflow: hidden; /* macOS before 13 has no clip */
+  overflow: clip; /* not just hidden: the lights reach past the edge, and a focus or scrollIntoView would push the page up to them */
   isolation: isolate;
   background: var(--bg);
   /* one sheet on the chrome: a single soft corner where the two meet, flush with the window elsewhere so no room is lost */
