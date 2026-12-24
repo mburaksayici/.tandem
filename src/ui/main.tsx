@@ -10,6 +10,8 @@ import { App } from "./App";
 
 // inside the Tauri window the top bar also hosts the macOS traffic lights
 if ("__TAURI_INTERNALS__" in window) document.documentElement.dataset.tauri = "";
+// the shell put a system material behind the window (main.rs window_material), so --chrome may be translucent
+if (window.__TANDEM__?.material) document.documentElement.dataset.material = "";
 
 // an inactive window greys its selection and focus ring, as AppKit does (tokens.css [data-inactive])
 const html = document.documentElement;

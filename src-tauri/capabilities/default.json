@@ -1,11 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The UI may drag and zoom the window from its top bar, pick folders, show messages and send notifications. Nothing else.",
+  "description": "The UI may drag and zoom the window from its top bar, match the window to the tandem theme, pick folders, show messages and send notifications. Nothing else.",
   "windows": ["main"],
   "permissions": [
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-set-theme",
     "dialog:allow-open",
     "dialog:allow-message",
     "notification:default"

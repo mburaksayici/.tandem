@@ -1,7 +1,7 @@
 import type { Api, ApiKey, ServerEvent } from "@shared/api";
 
 declare global {
-  interface Window { __TANDEM__?: { port: number; token: string } }
+  interface Window { __TANDEM__?: { port: number; token: string; material?: boolean } }
 }
 
 // Injected by the Tauri shell; a plain browser on `bun run dev` talks to the dev server.

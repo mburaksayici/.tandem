@@ -8,6 +8,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::path::Path;
 use tauri::menu::{Menu, PredefinedMenuItem, Submenu};
+use tauri::window::{Effect, EffectsBuilder};
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_updater::UpdaterExt;
@@ -131,6 +132,18 @@ fn app_menu(h: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     ])
 }
 
+/// The system material behind the title bar and sidebar, or None for a solid window. Decided by OS version, because
+/// Tauri drops the error when an effect fails and that would leave a see-through window.
+/// shortcut: Windows 10 and Linux stay solid (no Mica there, and no blur API shared by Linux desktops); revisit if Tauri adds one
+fn window_material() -> Option<Effect> {
+    #[cfg(target_os = "macos")]
+    return Some(Effect::Sidebar);
+    #[cfg(windows)]
+    return (windows_version::OsVersion::current().build >= 22000).then_some(Effect::Mica);
+    #[cfg(not(any(target_os = "macos", windows)))]
+    None
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .menu(app_menu)
@@ -139,7 +152,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let resources = app.path().resource_dir()?;
-            let (boot, child) = match start_server(&resources) {
+            let (mut boot, child) = match start_server(&resources) {
                 Ok(started) => started,
                 Err(why) => {
                     let handle = app.handle().clone();
@@ -148,6 +161,8 @@ fn main() {
                 }
             };
             app.manage(Sidecar(Mutex::new(child)));
+            let material = window_material();
+            boot["material"] = material.is_some().into(); // the UI clears its title bar and sidebar only when this is true
             let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("tandem")
                 .inner_size(1440.0, 900.0)
@@ -162,6 +177,10 @@ fn main() {
                 .title_bar_style(tauri::TitleBarStyle::Overlay)
                 .hidden_title(true)
                 .traffic_light_position(tauri::LogicalPosition::new(16.0, 24.0));
+            let builder = match material {
+                Some(effect) => builder.transparent(true).effects(EffectsBuilder::new().effect(effect).build()),
+                None => builder,
+            };
             builder.build()?;
             if !cfg!(debug_assertions) {
                 tauri::async_runtime::spawn(offer_update(app.handle().clone()));

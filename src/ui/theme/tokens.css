@@ -220,6 +220,13 @@
 }
 @media (prefers-reduced-transparency: reduce) { :root { --glass: var(--surface); } }
 
+/* the system material shows through the title bar and sidebar (main.rs window_material), never through content.
+   Off where people asked for solid surfaces: Contrast, reduced transparency, increased contrast */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  [data-material]:not([data-style="contrast"]) { --chrome: color-mix(in srgb, var(--bg-app) 80%, transparent); }
+  [data-material]:not([data-style="contrast"]) body { background: transparent; }
+}
+
 html, body, #root {
   height: 100%;
   margin: 0;

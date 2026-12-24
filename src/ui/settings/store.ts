@@ -69,6 +69,14 @@ function apply() {
   html.dataset.style = current.style;
   html.style.zoom = current.scale === 1 ? "" : String(current.scale);
   if (current.reduceMotion) html.dataset.reduceMotion = ""; else delete html.dataset.reduceMotion;
+  if ("__TAURI_INTERNALS__" in window) void matchWindowTheme();
+}
+
+/** The window's own parts (sidebar material, native dialogs) follow the system theme unless told tandem's; null hands it back. */
+async function matchWindowTheme() {
+  const theme = current.theme === "system" && !ONE_HALF[current.style] ? null : resolvedTheme();
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().setTheme(theme).catch((e) => console.warn("Window theme not set:", e));
 }
 apply();
 darkQuery.addEventListener("change", () => { if (current.theme === "system") { apply(); listeners.forEach((l) => l()); } });

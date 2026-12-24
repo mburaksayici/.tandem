@@ -3360,6 +3360,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-notification",
  "tauri-plugin-updater",
+ "windows-version",
 ]
 
 [[package]]
