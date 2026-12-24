@@ -30,7 +30,7 @@ export function diffTarget(diff: TurnDiff, folder: Pick<Folder, "id" | "path" | 
 }
 
 /** tandem's design tokens the UI sends, painted onto VS Code's surfaces so the workbench reads as part of tandem. */
-export const TOKENS = ["bg-app", "bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg"] as const;
+export const TOKENS = ["bg-app", "bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg", "ok", "err"] as const;
 export type Tokens = Partial<Record<(typeof TOKENS)[number], string>>;
 
 /** Only `#rgb`..`#rrggbbaa` survive: the values land in a settings file VS Code trusts. */
@@ -57,6 +57,16 @@ export function colorCustomizations(t: Tokens) {
   set(t["text-dim"], ["descriptionForeground", "tab.inactiveForeground", "titleBar.inactiveForeground", "activityBar.inactiveForeground"]);
   set(t.accent, ["focusBorder", "button.background", "activityBarBadge.background", "activityBar.activeBorder", "tab.activeBorderTop", "progressBar.background", "badge.background"]);
   set(t["accent-fg"], ["button.foreground", "activityBarBadge.foreground", "badge.foreground"]);
+  // translucent, as the diff page paints them: a wash over the line, a step stronger on the changed words
+  const wash = (c: string | undefined, alpha: string) => (c?.length === 7 ? c + alpha : undefined);
+  set(wash(t.ok, "1a"), ["diffEditor.insertedLineBackground"]);
+  set(wash(t.err, "1a"), ["diffEditor.removedLineBackground"]);
+  set(wash(t.ok, "26"), ["diffEditor.insertedTextBackground"]);
+  set(wash(t.err, "26"), ["diffEditor.removedTextBackground"]);
+  set(wash(t.accent, "4d"), ["editor.selectionBackground"]);
+  set(wash(t.text, "1f"), ["scrollbarSlider.background", "list.activeSelectionBackground"]);
+  set(wash(t.text, "33"), ["scrollbarSlider.hoverBackground"]);
+  set(t.text, ["list.activeSelectionForeground"]);
   return Object.fromEntries(Object.entries(paint).filter(([, v]) => v));
 }
 

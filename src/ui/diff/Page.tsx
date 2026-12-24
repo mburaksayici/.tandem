@@ -46,7 +46,7 @@ function useChanges(convId: string | undefined, turn: number | undefined, route:
 
 const htmlTheme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
 // tandem's colours, sent along so VS Code is painted in the style picked in Settings
-const TOKENS = ["bg-app", "bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg"];
+const TOKENS = ["bg-app", "bg", "surface", "surface-2", "border", "text", "text-dim", "accent", "accent-fg", "ok", "err"];
 const htmlLook = () => {
   const css = getComputedStyle(document.documentElement);
   return `theme=${htmlTheme()}&tokens=${encodeURIComponent(JSON.stringify(Object.fromEntries(TOKENS.map((t) => [t, css.getPropertyValue(`--${t}`).trim()]))))}`;

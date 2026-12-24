@@ -53,6 +53,10 @@ test("VS Code is painted in tandem's colours; only known tokens with hex values 
   // VS Code's sidebar takes tandem's sidebar colour when the UI sends it, else the surface
   expect(colorCustomizations({ "bg-app": "#0e0f12", surface: "#191a1f" })["sideBar.background"]).toBe("#0e0f12");
   expect(colorCustomizations({ surface: "#191a1f" })["sideBar.background"]).toBe("#191a1f");
+  // diffs wear tandem's green and red, see-through; a colour that can't take an alpha is left to VS Code
+  expect(colorCustomizations({ ok: "#4cc38a", err: "#f00" })).toEqual({
+    "diffEditor.insertedLineBackground": "#4cc38a1a", "diffEditor.insertedTextBackground": "#4cc38a26",
+  });
 });
 
 test("a reference names a linked worktree by its name, a normal checkout by its branch", () => {
