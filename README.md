@@ -31,6 +31,8 @@ I had the same complaints, so I built **.tandem**:
 
 ## What's inside
 
+<p align="center"><img src="assets/gifs/tour.gif" alt="A tour of tandem: Canvas, Focus, Needs you, Tasks, Diff, Repos, Apps and History"></p>
+
 <table>
 <tr>
 <td width="50%" valign="top">
@@ -48,6 +50,7 @@ I had the same complaints, so I built **.tandem**:
 <td width="50%" valign="top">
 <h3>Tasks: your task manager inside the IDE</h3>
 <p>Connect Jira, monday.com, Trello, Smartsheet, Asana, ClickUp or Redmine. Your assigned tasks show up here, and one click starts a conversation with the task as its first prompt.</p>
+<img src="assets/gifs/tasks.gif" alt="Tasks: your task manager inside the IDE">
 </td>
 <td width="50%" valign="top">
 <h3>Diff: read the code, not the chat</h3>
@@ -73,7 +76,11 @@ I had the same complaints, so I built **.tandem**:
 <p>Search every conversation, open or closed. Read an old one, or bring it back and continue.</p>
 <img src="assets/gifs/history.gif" alt="History: closed is not gone">
 </td>
-<td width="50%"></td>
+<td width="50%" valign="top">
+<h3>Needs you: one queue, from any page</h3>
+<p>When an agent asks for permission or a question, the top bar counts it. Open the queue and allow or deny it right there, without opening the conversation.</p>
+<img src="assets/gifs/needs.gif" alt="Needs you: one queue, from any page">
+</td>
 </tr>
 </table>
 
