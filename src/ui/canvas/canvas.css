@@ -2,6 +2,7 @@
   position: absolute;
   inset: 0;
   --xy-background-pattern-color: color-mix(in srgb, var(--text-dim) 16%, transparent);
+  --xy-background-color: var(--bg); /* else the library paints its own grey over every style */
 }
 
 .canvas .react-flow { background: var(--bg); }
