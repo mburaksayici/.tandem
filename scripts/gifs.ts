@@ -1,13 +1,16 @@
-// Feature GIFs for the README, recorded from the seeded fake UI in the light theme.
-// Needs the same sandboxed dev server as scripts/shots.ts, plus ffmpeg on PATH.
-// then: bun scripts/gifs.ts [outDir] [scene…]   (default: assets/gifs, every scene)
+// Feature GIFs for the README, recorded from the seeded fake UI in the house theme (Midnight, light).
+// Needs a sandboxed dev server (never the real ~/.tandem), plus ffmpeg on PATH:
+//   TANDEM_DATA_DIR=$(mktemp -d) TANDEM_PORT=7431 TANDEM_TOKEN=dev bun src/server/main.ts & bunx vite --port 5183 --strictPort &
+// then: bun scripts/gifs.ts [outDir] [scene…]   (default: assets/gifs, every scene; "tour" plays them all in one GIF)
 import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium, type Page } from "playwright-core";
+import { chromium, type Locator, type Page } from "playwright-core";
 
 const out = process.argv[2] ?? "assets/gifs";
 const only = process.argv.slice(3);
+const PORT = Number(process.env.GIF_PORT ?? 7431);
+const UI = process.env.GIF_UI ?? "http://localhost:5183";
 mkdirSync(out, { recursive: true });
 const cache = join(homedir(), "Library/Caches/ms-playwright");
 const dir = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().at(-1) : undefined;
@@ -15,43 +18,133 @@ const executablePath = dir && join(cache, dir, "chrome-mac-arm64/Google Chrome f
 
 const go = (p: Page, hash: string) => p.evaluate((h) => { location.hash = `#/${h}`; }, hash);
 const wait = (p: Page, ms: number) => p.waitForTimeout(ms);
+const key = async (p: Page, k: string, gap = 450) => { await p.keyboard.press(k); await wait(p, gap); };
+/** Glide the drawn cursor to the element, then click: headless frames show no real pointer. */
+async function click(p: Page, l: Locator, gap = 900) {
+  await l.first().scrollIntoViewIfNeeded();
+  const box = await l.first().boundingBox();
+  if (!box) throw new Error(`not visible: ${l}`);
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 16 });
+  await wait(p, 200);
+  await p.mouse.down(); await p.mouse.up();
+  await wait(p, gap);
+}
+async function hover(p: Page, l: Locator, gap = 900) {
+  const box = await l.first().boundingBox();
+  if (box) await p.mouse.move(box.x + box.width / 2, box.y + box.height / 3, { steps: 16 });
+  await wait(p, gap);
+}
+/** A caption chip, so a GIF without sound still says what it shows. */
+const caption = (p: Page, text: string) => p.evaluate((t) => { document.querySelector(".g-cap")!.textContent = t; }, text);
 
 const scenes: Record<string, (p: Page) => Promise<void>> = {
   canvas: async (p) => {
+    await caption(p, "Canvas: every conversation is a card");
     await go(p, "canvas"); await wait(p, 1200);
     const cards = p.locator(".card");
-    for (let i = 0; i < Math.min(3, await cards.count()); i++) { await cards.nth(i).hover(); await wait(p, 900); }
-    await cards.first().click(); await wait(p, 2500);
+    for (let i = 0; i < Math.min(3, await cards.count()); i++) await hover(p, cards.nth(i));
+    await click(p, p.locator(".head-btn", { hasText: "Tidy" }), 1400);
+    await click(p, cards.first(), 2200);
+    await key(p, "Escape", 600);
   },
   focus: async (p) => {
-    await go(p, "focus"); await wait(p, 600);
-    const tip = p.getByRole("button", { name: "Got it" });
-    if (await tip.isVisible()) await tip.click(); // the first-run keys tip would cover the panes
-    await wait(p, 4000);
+    await caption(p, "Focus: drive every agent with the arrow keys");
+    await go(p, "focus"); await wait(p, 900);
+    for (const k of ["ArrowRight", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]) await key(p, k, 550);
+    await key(p, "f", 900);
+    for (let i = 0; i < 3; i++) await key(p, "ArrowDown", 400);
+    await key(p, "f", 700);
+    await key(p, "Enter", 400);
+    await p.keyboard.type("Add the same check to the dispute webhook.", { delay: 35 });
+    await key(p, "Enter", 900);
+    await key(p, "Escape", 800);
+  },
+  needs: async (p) => {
+    await caption(p, "Needs you: one queue for every agent waiting on you");
+    await go(p, "history"); await wait(p, 900);
+    await click(p, p.locator(".topbar .needs-you"), 1600);
+    await click(p, p.getByRole("button", { name: "Allow", exact: true }), 1800);
+    await key(p, "Escape", 500);
+  },
+  tasks: async (p) => {
+    await caption(p, "Tasks: Jira, ClickUp and more, one click to a conversation");
+    await go(p, "tasks"); await wait(p, 1200);
+    await click(p, p.locator(".tk-acct", { hasText: "ClickUp" }), 1000);
+    await click(p, p.locator(".tk-row").first(), 1400);
+    await click(p, p.getByRole("button", { name: /Work on this/ }), 2200);
+    await key(p, "Escape", 500);
   },
   diff: async (p) => {
+    await caption(p, "Diff: every turn's changes in a VS Code editor");
     await go(p, "canvas"); await wait(p, 1000);
-    await p.locator(".card", { hasText: "Refund webhook retries" }).click(); await wait(p, 1500);
-    await p.locator(".turn-diff").first().click(); await wait(p, 2500);
+    await click(p, p.locator(".card", { hasText: "Refund webhook retries" }), 1500);
+    await click(p, p.locator(".turn-diff").first(), 2500);
     const files = p.locator(".changed-file");
-    for (const i of [2, 1, 0]) { await files.nth(i).click(); await wait(p, 1800); }
+    for (const i of [2, 1, 0]) await click(p, files.nth(i), 1500);
+  },
+  repos: async (p) => {
+    await caption(p, "Repos: CI, PRs, reviews and deploys");
+    await go(p, "repos"); await wait(p, 1500);
+    await p.mouse.move(720, 450, { steps: 10 });
+    await p.mouse.wheel(0, 500); await wait(p, 2000);
+  },
+  apps: async (p) => {
+    await caption(p, "Apps: the internal tools your agents built");
+    await go(p, "apps"); await wait(p, 800);
+    await hover(p, p.locator("main").getByText("Payouts admin"), 2200);
   },
   history: async (p) => {
+    await caption(p, "History: search every conversation, open or closed");
     await go(p, "history"); await wait(p, 1000);
     await p.getByLabel("Search history").pressSequentially("invoice", { delay: 120 }); await wait(p, 2500);
   },
-  apps: async (p) => { await go(p, "apps"); await wait(p, 3000); },
-  repos: async (p) => { await go(p, "repos"); await wait(p, 1500); await p.mouse.wheel(0, 500); await wait(p, 2000); },
 };
+const TOUR = ["canvas", "focus", "needs", "tasks", "diff", "repos", "apps", "history"];
+scenes.tour = async (p) => { for (const n of TOUR) await scenes[n]!(p); };
+
+// drawn on every page: a cursor, the last keys pressed, and the caption
+const OVERLAY = () => addEventListener("DOMContentLoaded", () => {
+  document.head.append(Object.assign(document.createElement("style"), { textContent: `
+    .g-cur{position:fixed;left:-40px;top:-40px;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:rgba(40,60,120,.25);border:2px solid #1b2a4a;z-index:99999;pointer-events:none;transition:transform .08s}
+    .g-cur.down{transform:scale(.7);background:rgba(70,120,255,.55)}
+    :is(.shell,.content)::before,:is(.shell,.content)::after{animation-play-state:paused!important} /* the drifting glow repaints every frame: a 10x bigger GIF */
+    .g-keys{position:fixed;right:24px;bottom:78px;display:flex;gap:6px;z-index:99999;pointer-events:none}
+    .g-keys b{font:600 20px -apple-system,system-ui;color:#fff;background:rgba(20,24,34,.88);border-radius:9px;padding:6px 14px}
+    .g-cap{position:fixed;right:24px;bottom:24px;z-index:99998;pointer-events:none;font:600 19px -apple-system,system-ui;color:#fff;background:rgba(20,24,34,.86);padding:9px 20px;border-radius:12px;white-space:nowrap}
+    .g-cap:empty{display:none}` }));
+  const cur = Object.assign(document.createElement("div"), { className: "g-cur" });
+  const keys = Object.assign(document.createElement("div"), { className: "g-keys" });
+  document.body.append(cur, keys, Object.assign(document.createElement("div"), { className: "g-cap" }));
+  addEventListener("mousemove", (e) => { cur.style.left = `${e.clientX}px`; cur.style.top = `${e.clientY}px`; }, true);
+  addEventListener("mousedown", () => cur.classList.add("down"), true);
+  addEventListener("mouseup", () => setTimeout(() => cur.classList.remove("down"), 120), true);
+  const NAMES: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Escape: "Esc", Enter: "Enter" };
+  let timer = 0;
+  addEventListener("keydown", (e) => {
+    const typing = (e.target as HTMLElement).closest?.("input,textarea,[contenteditable=true]") && e.key.length === 1;
+    if (typing || ["Meta", "Control", "Shift", "Alt"].includes(e.key)) return;
+    keys.append(Object.assign(document.createElement("b"), { textContent: NAMES[e.key] ?? e.key.toUpperCase() }));
+    while (keys.children.length > 5) keys.firstChild!.remove();
+    clearTimeout(timer); timer = window.setTimeout(() => { keys.innerHTML = ""; }, 1500);
+  }, true);
+});
 
 const browser = await chromium.launch(executablePath && existsSync(executablePath) ? { executablePath } : {});
 for (const [name, play] of Object.entries(scenes).filter(([n]) => !only.length || only.includes(n))) {
   const frameDir = join(tmpdir(), `tandem-gif-${name}`);
   rmSync(frameDir, { recursive: true, force: true });
   mkdirSync(frameDir);
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.addInitScript(() => localStorage.setItem("tandem.settings", JSON.stringify({ theme: "light" })));
-  await page.goto("http://localhost:5173/?fake=1");
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
+  page.setDefaultTimeout(8000);
+  await page.addInitScript((port) => {
+    (window as any).__TANDEM__ = { port, token: "dev" };
+    localStorage.setItem("tandem.settings", JSON.stringify({ theme: "light", style: "midnight", look: 2 }));
+    localStorage.setItem("tandem.onboarded", "1"); // else the first-run guide covers every page
+    localStorage.setItem("tandem.focus.keysSeen", "1"); // the keys guide would cover the panes
+  }, PORT);
+  await page.addInitScript(OVERLAY);
+  await page.goto(`${UI}/?fake=1&ghfake=1`);
+  await page.waitForSelector(".sidebar");
   await wait(page, 1500);
   // lossless PNG frames from the screencast: Playwright's own video is a blurry low-bitrate webm
   const cdp = await page.context().newCDPSession(page);
@@ -73,7 +166,7 @@ for (const [name, play] of Object.entries(scenes).filter(([n]) => !only.length |
   const end = frames.at(-1)!.t + 1;
   const list = frames.map((f, i) => `file '${f.file}'\nduration ${((frames[i + 1]?.t ?? end) - f.t).toFixed(3)}`).join("\n") + `\nfile '${frames.at(-1)!.file}'\n`;
   await Bun.write(join(frameDir, "list.txt"), list);
-  const vf = "fps=15,scale=1280:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle";
+  const vf = `fps=12,scale=${name === "tour" ? 1100 : 1280}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`; // the tour is smaller, so the README stays light
   const ff = Bun.spawnSync(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(frameDir, "list.txt"), "-vf", vf, join(out, `${name}.gif`)]);
   if (ff.exitCode !== 0) throw new Error(`ffmpeg ${name}: ${ff.stderr}`);
   console.log(`${name}.gif (${frames.length} frames)`);

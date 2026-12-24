@@ -224,7 +224,7 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   if (seeded && area === "panels" && sub === "timeline") return json(timeline(id!));
   if (seeded && url.pathname === "/api/repos") return json(repos());
-  if (seeded && url.pathname === "/api/trackers/accounts") return json([{ kind: "jira", host: "acme.atlassian.net", login: "you@acme.dev", username: "you@acme.dev", scope: null, error: null, fetchedAt: Date.now(), taskCount: tasks().length }] satisfies TrackerAccount[]);
+  if (seeded && url.pathname === "/api/trackers/accounts") return json((["jira", "clickup"] as const).map((kind) => ({ kind, host: TRACKER_HOST[kind], login: "you@acme.dev", username: "you@acme.dev", scope: null, error: null, fetchedAt: Date.now(), taskCount: tasks().filter((t) => t.kind === kind).length })) satisfies TrackerAccount[]);
   if (seeded && url.pathname === "/api/trackers/tasks") return json(tasks());
   if (seeded && url.pathname === "/api/apps") return json(apps());
   if (conv) {
@@ -260,6 +260,7 @@ function pastConvs(): Conversation[] {
     ["Terraform state split", "Network, data and app now have their own state files and locks, so a plan in one no longer blocks the others.", 21],
     ["Retry policy for the email worker", "Exponential backoff with jitter, max 6 tries, then the job lands in the dead-letter queue with the last error.", 48],
     ["Feature flags for the new checkout", "Checkout v2 behind a per-account flag; support can flip it from the admin tool.", 130],
+    ["Fix invoice rounding", "Three bags at 9.99 showed 29.96. Money now works in integer cents and rounds once, at the end, with a test for 3 × 9.99.", 152],
   ].map(([title, summary, days], i) => ({
     id: `past-${i}`, panelId: "", featureId: null, agent: i % 3 === 2 ? "codex" : "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, agentSessionId: null,
     title: title as string, summary: summary as string, state: "done", status: "closed", folderIds: [], x: 0, y: 0, isApp: false, costUsd: 0, tokens: 0,
@@ -291,11 +292,12 @@ function repos(): RepoStatus[] {
       failingRunsOnDefault: [check(8, "drift-detect", "failure")], deployments: [] },
   ] as RepoStatus[];
 }
+const TRACKER_HOST = { jira: "acme.atlassian.net", clickup: "app.clickup.com" };
 function tasks(): Task[] {
   const now = Date.now();
-  const t = (n: number, title: string, status: string, category: Task["category"], priority: string, project: string, dueDays: number | null): Task => ({
-    id: `jira:acme:${n}`, kind: "jira", host: "acme.atlassian.net", key: `PAY-${n}`, title, description: `Steps to reproduce and context for "${title}".`, status, category, project, assignee: "you", priority,
-    due: dueDays === null ? null : now + dueDays * DAY, updatedAt: now - n * 60 * MIN, url: "https://acme.atlassian.net",
+  const t = (n: number, title: string, status: string, category: Task["category"], priority: string, project: string, dueDays: number | null, kind: "jira" | "clickup" = "jira"): Task => ({
+    id: `${kind}:acme:${n}`, kind, host: TRACKER_HOST[kind], key: kind === "jira" ? `PAY-${n}` : `CU-${n}`, title, description: `Steps to reproduce and context for "${title}".`, status, category, project, assignee: "you", priority,
+    due: dueDays === null ? null : now + dueDays * DAY, updatedAt: now - n * 60 * MIN, url: `https://${TRACKER_HOST[kind]}`,
   });
   return [
     t(212, "Refund webhooks double-credit customers", "In Progress", "doing", "High", "Payments", 1),
@@ -304,6 +306,8 @@ function tasks(): Task[] {
     t(216, "Invoice PDF currency follows account locale", "To Do", "todo", "High", "Payments", 2),
     t(219, "Public API rate limits in the docs", "To Do", "todo", "Low", "Docs", null),
     t(201, "Flaky checkout e2e", "Done", "done", "Medium", "Payments", null),
+    t(431, "Onboarding checklist for new merchants", "In Progress", "doing", "High", "Growth", 2, "clickup"),
+    t(427, "Dunning emails for failed renewals", "To Do", "todo", "Medium", "Growth", 5, "clickup"),
   ];
 }
 function apps(): InternalApp[] {
