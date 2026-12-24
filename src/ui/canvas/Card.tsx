@@ -4,6 +4,7 @@ import { GitFork, X } from "lucide-react";
 import { memo } from "react";
 import { AgentIcon } from "../chat/AgentIcon";
 import { ChatView } from "../chat/ChatView";
+import { ConvTitle } from "../chat/ConvTitle";
 import { FolderChips } from "../panels/Folders";
 import { StateBadge } from "./StateBadge";
 import { ago } from "./time";
@@ -32,7 +33,7 @@ export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
     <article className="card" data-state={conv.state} style={{ width: CARD_W }} aria-label={`${conv.title}, ${conv.state}`}>
       <span className="card-ring" aria-hidden />
       <StateBadge state={conv.state} />
-      <h3 className="card-title">{conv.title || "New conversation"}</h3>
+      <ConvTitle conv={conv} as="h3" className="card-title" onCard />
       <div className="card-aside">
         <time className="card-time" dateTime={new Date(conv.updatedAt).toISOString()}>{ago(conv.updatedAt)}</time>
         <button className="card-close nodrag" aria-label={`Close ${conv.title}`} title="Close: moves it to History"

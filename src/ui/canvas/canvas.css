@@ -413,3 +413,10 @@
 .fork-lines { position: absolute; left: 0; top: 0; z-index: -1; width: 1px; height: 1px; overflow: visible; pointer-events: none; transition: opacity var(--d-medium) ease-out; }
 .fork-lines path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; opacity: 0.7; }
 [data-tween] .fork-lines { opacity: 0; } /* the cards slide, the line would jump ahead of them */
+
+/* a card's title renames on a click; the rest of the card opens the chat */
+.card-title.conv-title { margin-left: 0 !important; padding: 0; }
+.card-title > span { cursor: text; border-radius: 4px; }
+.card-title > span:hover { background: var(--fill-1); box-shadow: 0 0 0 4px var(--fill-1); }
+.card-title > input { min-width: 0; padding: 0 4px; margin-left: -4px; width: calc(100% + 8px); }
+.card:has(.card-title > input) .card-aside { display: none; } /* room to type: the time and close step aside */

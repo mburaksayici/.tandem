@@ -386,6 +386,13 @@ can you also add some feature that places groups acnvases convos in an order? so
 branching/forking should be more visiblle, and name should be fork 1 of, fork 2 of etc.  and chats , all chats should be renameable when its title is clicked.
 ```
 
+### 44
+```
+why on canvas when i click on title i can change name? also in full mode it doesnt do that? fix
+
+it should also do it in focuıs mode too
+```
+
 ---
 
 ## B. Product mottos (extended)
