@@ -92,7 +92,7 @@ export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all:
       {addError && <span className="tab-error" role="alert">{addError}</span>}
 
       {menu && menuPanel && (
-        <div className="tab-menu" role="menu" style={{ left: menu.left }}>
+        <div className="pop tab-menu" role="menu" style={{ left: menu.left }}>
           {menu.confirm ? (
             <>
               <p>Remove <b>{menuPanel.name}</b>? Its conversations stay in History, where you can restore it. Your folders on disk are not touched.</p>

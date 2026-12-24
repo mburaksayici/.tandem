@@ -2,6 +2,7 @@
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./theme/tokens.css";
+import "./theme/controls.css";
 import "./shell/shell.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

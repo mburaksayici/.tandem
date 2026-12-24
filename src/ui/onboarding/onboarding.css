@@ -2,14 +2,14 @@
 .onboard .modal-body { gap: var(--s4); }
 .onboard-lead { margin: 0; max-width: 64ch; font-size: var(--t-body); line-height: 1.55; color: var(--text-dim); }
 .onboard-agents { display: flex; flex-direction: column; gap: var(--s1); margin: 0; padding: 0; list-style: none; }
-.onboard-agent-row { display: flex; align-items: center; gap: var(--s3); min-height: 48px; padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--r2); }
+.onboard-agent-row { display: flex; align-items: center; gap: var(--s3); min-height: 48px; padding: var(--s2) var(--s3); border: 1px solid transparent; border-radius: var(--r2); background: var(--fill-1); }
 .onboard-agents[aria-busy="true"] .onboard-agent-row, .onboard-agent-row[data-off] { opacity: 0.6; }
 .onboard-agent-row:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.onboard-agent-row input { margin: 0; accent-color: var(--accent); }
+.onboard-agent-row input { margin: 0; }
 .onboard-agent { width: 9em; flex: none; font-weight: 600; }
 .onboard-state { min-width: 0; font-size: var(--t-sm); color: var(--text-dim); line-height: 1.5; }
 .onboard-state b { color: var(--text); font-weight: 600; }
-.onboard-state code { font-size: var(--t-meta); padding: 1px 5px; border-radius: var(--r1); background: var(--surface-2); color: var(--text); user-select: all; }
+.onboard-state code { font-size: var(--t-meta); padding: 1px 5px; border-radius: var(--r1); background: var(--fill-1); color: var(--text); user-select: all; }
 .onboard-more summary { cursor: default; font-size: var(--t-sm); color: var(--text-dim); padding: var(--s1) 0; }
 .onboard-more[open] summary { margin-bottom: var(--s2); }
 .onboard-more .onboard-agents { max-height: 30vh; overflow-y: auto; }
@@ -20,7 +20,7 @@
 .tour-card {
   position: fixed; z-index: 50; right: var(--s5); bottom: var(--s5); width: min(440px, calc(100vw - 48px));
   display: flex; flex-direction: column; gap: var(--s2); padding: var(--s5);
-  border: 1px solid var(--border); border-radius: var(--r3); background: var(--surface); box-shadow: var(--shadow-pop);
+  border-radius: var(--r3);
   animation: sel-in 160ms var(--ease-out);
 }
 .tour-card[data-at="top"] { top: calc(var(--h-bar) + var(--s3)); bottom: auto; left: 72px; right: auto; } /* under the panel tabs it talks about, clear of Focus's own help */

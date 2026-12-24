@@ -98,7 +98,7 @@ function Switch(props: { label: string; checked: boolean; onChange: (v: boolean)
 
 function Segmented<T extends string | number>(props: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="set-seg" role="radiogroup" aria-label={props.label}>
+    <div className="seg" role="radiogroup" aria-label={props.label}>
       {props.options.map((o) => (
         <button key={String(o.value)} role="radio" aria-checked={o.value === props.value} onClick={() => props.onChange(o.value)}>{o.label}</button>
       ))}

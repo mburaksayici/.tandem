@@ -33,7 +33,7 @@ function useAllFolders(panels: Panel[]) {
 }
 
 function Chip(props: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button className="hchip" aria-pressed={props.on} onClick={props.onClick}>{props.children}</button>;
+  return <button aria-pressed={props.on} onClick={props.onClick}>{props.children}</button>;
 }
 
 /** Removed panels: soft deleted, so their conversations stay searchable here and the panel comes back with one click. */
@@ -136,7 +136,7 @@ export default function HistoryPage() {
   return (
     <div className="history">
       <div className="history-top">
-        <div className="hsearch">
+        <div className="search hsearch">
           <Search size={22} aria-hidden />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoFocus spellCheck={false}
             placeholder="Search every conversation, open or closed…" aria-label="Search history"
@@ -144,26 +144,26 @@ export default function HistoryPage() {
           <span className="hsearch-keys" aria-hidden><span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> read</span><span><kbd>⌘↵</kbd> bring back</span></span>
         </div>
         <div className="hfilters">
-          <div className="hgroup" role="group" aria-label="Date range">
+          <div className="seg" role="group" aria-label="Date range">
             {RANGES.map((r) => <Chip key={r.id} on={range === r.id} onClick={() => setRange(r.id)}>{r.label}</Chip>)}
           </div>
           {panels.length > 1 && (
-            <div className="hgroup" role="group" aria-label="Panel">
+            <div className="seg" role="group" aria-label="Panel">
               <Chip on={!panelId} onClick={() => { setPanelId(undefined); setFolderId(undefined); }}>All panels</Chip>
               {panels.map((p) => <Chip key={p.id} on={panelId === p.id} onClick={() => { setPanelId(p.id); setFolderId(undefined); }}>{p.name}</Chip>)}
             </div>
           )}
           {removed.length > 0 && (
-            <div className="hgroup" role="group" aria-label="Removed panels">
+            <div className="seg" role="group" aria-label="Removed panels">
               {removed.map((p) => (
-                <button key={p.id} className="hchip" title={`Restore ${p.name} to the top bar`}
+                <button key={p.id} title={`Restore ${p.name} to the top bar`}
                   onClick={() => api("POST /api/panels/:id/restore", { params: { id: p.id } }).then(() => setActionError(null), (err: Error) => setActionError(err.message))}>
                   <RotateCcw size={14} aria-hidden /> Restore {p.name}
                 </button>
               ))}
             </div>
           )}
-          <select className="hselect" value={folderId ?? ""} onChange={(e) => setFolderId(e.target.value || undefined)} aria-label="Folder">
+          <select value={folderId ?? ""} onChange={(e) => setFolderId(e.target.value || undefined)} aria-label="Folder">
             <option value="">All folders</option>
             {panelFolders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
@@ -201,7 +201,7 @@ export default function HistoryPage() {
                   <Age ts={c.updatedAt} />
                 </div>
                 {c.summary && <p className="hit-summary">{c.summary}</p>}
-                {hit.snippet && <p className="hit-snippet"><Snippet snippet={hit.snippet} /></p>}
+                {hit.snippet && (query || !c.summary) && <p className="hit-snippet"><Snippet snippet={hit.snippet} /></p>}
                 <div className="hit-meta">
                   <span className="hit-panel">{hit.panelName}</span>
                   <FolderChips folders={c.folderIds.flatMap((id) => folders.filter((f) => f.id === id))} />

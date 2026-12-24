@@ -50,7 +50,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
   const hitCount = items.filter((i) => i.kind === "hit").length;
   return (
     <div className="pal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="pal" role="dialog" aria-modal aria-label="Search history and go to">
+      <div className="pop pal" role="dialog" aria-modal aria-label="Search history and go to">
         <div className="pal-search">
           <Search size={20} aria-hidden />
           <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setError(null); }} onKeyDown={onKey} spellCheck={false}

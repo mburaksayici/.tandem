@@ -143,7 +143,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const stop = TOUR[step];
   if (stop) {
     return (
-      <aside className="tour-card" data-at={step === "focus" ? "top" : undefined} aria-label="Guide" onKeyDown={(e) => e.key === "Escape" && finish()}>
+      <aside className="pop tour-card" data-at={step === "focus" ? "top" : undefined} aria-label="Guide" onKeyDown={(e) => e.key === "Escape" && finish()}>
         <strong>{stop.title}</strong>
         <p>{stop.text}</p>
         <footer className="modal-foot">
@@ -175,7 +175,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   );
 
   return (
-    <dialog ref={dialog} className="modal onboard" aria-label="Welcome to tandem" onCancel={(e) => { e.preventDefault(); if (step !== "working") finish(); }}>
+    <dialog ref={dialog} className="pop modal onboard" aria-label="Welcome to tandem" onCancel={(e) => { e.preventDefault(); if (step !== "working") finish(); }}>
       <div className="modal-body">
         {step === "agents" && <>
           <h2>Bring your work in</h2>

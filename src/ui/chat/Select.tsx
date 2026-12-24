@@ -39,7 +39,7 @@ export function Select(props: { label: string; value: string; options: SelectOpt
         <span className="sel-label">{current?.label ?? props.value}</span>
         {!props.disabled && <ChevronDown size={14} aria-hidden />}
       </button>
-      <div ref={list} popover="auto" role="listbox" aria-label={props.label} className="sel-pop" onKeyDown={onListKey}>
+      <div ref={list} popover="auto" role="listbox" aria-label={props.label} className="pop sel-pop" onKeyDown={onListKey}>
         {props.options.map((o) => (
           <button key={o.value} type="button" role="option" aria-selected={o.value === props.value} className="sel-opt" onClick={() => pick(o.value)}>
             <span className="sel-mark">{o.value === props.value && <Check size={14} aria-hidden />}</span>

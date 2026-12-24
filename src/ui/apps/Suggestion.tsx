@@ -14,7 +14,7 @@ export function AppSuggestions() {
   return (
     <div className="app-toasts" role="status" aria-live="polite">
       {items.map((i) => (
-        <div key={i.convId} className="app-toast">
+        <div key={i.convId} className="pop app-toast">
           <AppWindow size={20} aria-hidden className="app-toast-icon" />
           <div className="app-toast-text">
             <strong>This conversation started a dev server.</strong>

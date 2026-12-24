@@ -1,22 +1,20 @@
 .focus { position: relative; height: 100%; display: flex; flex-direction: column; min-height: 0; }
 
 .focus-bar { gap: var(--s2); }
-.focus-scope { height: var(--h-md); padding: 0 var(--s2); border: 0; border-radius: var(--r1); background: var(--surface-2); color: var(--text); font-size: var(--t-sm); }
-.focus-bar .btn-ghost { display: inline-flex; align-items: center; gap: var(--s1); }
-.focus-bar .btn-ghost[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); }
+.focus-scope { font-size: var(--t-sm); }
 .focus-bar .btn-ghost { font-size: var(--t-sm); }
 .focus-grid { position: relative; margin-left: var(--s2); }
 .focus-grid-away { position: fixed; inset: 0; z-index: 9; }
-.focus-grid-pop { position: absolute; top: calc(100% + var(--s1)); left: 0; z-index: 10; padding: var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-pop); }
+.focus-grid-pop { position: absolute; top: calc(100% + var(--s1)); left: 0; z-index: 10; padding: var(--s4); }
 .focus-presets { display: flex; gap: var(--s1); margin-bottom: var(--s2); }
 .focus-cells { display: grid; grid-template-columns: repeat(8, 22px); gap: 3px; }
-.focus-cells button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: var(--r1); background: var(--bg); }
-.focus-cells button[data-on] { background: var(--accent, var(--text-dim)); border-color: transparent; }
+.focus-cells button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: var(--fill-2); }
+.focus-cells button[data-on] { background: var(--accent); }
 .focus-grid-size { margin: var(--s2) 0 0; font-size: var(--t-sm); color: var(--text-dim); }
 .focus-page { font-size: var(--t-sm); color: var(--text-faint); white-space: nowrap; }
 
 /* panes touch: one hairline between them, no gaps */
-.focus-panes { position: relative; flex: 1; min-height: 0; display: grid; gap: 1px; background: var(--border); }
+.focus-panes { position: relative; flex: 1; min-height: 0; display: grid; gap: 1px; background: color-mix(in srgb, var(--text) 13%, var(--bg)); }
 /* enlarged: covers the whole grid; the others stay laid out beneath, so their scroll and drafts are where you left them */
 .fp[data-zoomed] { position: absolute; inset: 0; z-index: 3; }
 .fp { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
@@ -26,7 +24,7 @@
 @keyframes fp-in { from { opacity: 0; box-shadow: inset 0 0 28px color-mix(in srgb, var(--accent) 55%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .fp:focus-within::before { animation: none; } }
 .fp > .chat { flex: 1; min-height: 0; height: auto; }
-.fp-head { display: flex; align-items: center; gap: var(--s2); min-height: 30px; padding: 0 var(--s1) 0 var(--s3); border-bottom: 1px solid var(--border); background: var(--bg-app); }
+.fp-head { display: flex; align-items: center; gap: var(--s2); min-height: 36px; padding: 0 var(--s1) 0 var(--s3); }
 .fp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fp-head .state { flex: none; }
 .fp-head .icon-btn { width: 24px; height: 24px; }
@@ -34,7 +32,7 @@
 
 /* something happened here: the edges pulse until the pane is clicked */
 /* the shadow is fixed and only opacity animates, so the pulse runs on the compositor with no repaint */
-.fp[data-alert]::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 2px solid var(--glow); box-shadow: inset 0 0 18px color-mix(in srgb, var(--glow) 40%, transparent); animation: fp-glow 1.4s ease-in-out infinite; }
+.fp[data-alert]::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 2px solid var(--glow); box-shadow: inset 0 0 26px color-mix(in srgb, var(--glow) 32%, transparent); animation: fp-glow 1.4s ease-in-out infinite; }
 .fp[data-alert="needs-you"] { --glow: var(--warn); }
 .fp[data-alert="done"] { --glow: var(--ok); }
 @keyframes fp-glow { 50% { opacity: 0.35; } }

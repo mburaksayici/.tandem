@@ -36,7 +36,7 @@ export function AppForm({ seed, folders, onDone, onCancel }: { seed: FormSeed; f
   };
 
   return (
-    <dialog ref={dialog} className="modal" aria-label={app ? `Edit ${app.name}` : "New internal app"} onCancel={(e) => { e.preventDefault(); onCancel(); }}>
+    <dialog ref={dialog} className="pop modal" aria-label={app ? `Edit ${app.name}` : "New internal app"} onCancel={(e) => { e.preventDefault(); onCancel(); }}>
       <form className="modal-body app-form" onSubmit={submit}>
         <h2>{app ? `Edit ${app.name}` : "Save an internal app"}</h2>
         {"note" in seed && seed.note && <p className="app-form-note">{seed.note}</p>}

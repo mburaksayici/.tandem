@@ -91,7 +91,7 @@ export function PullView({ folderId, number }: { folderId: string; number: numbe
             <span className="pr-size"><FileDiff size={16} aria-hidden /> {pr.changedFiles} files <span className="add">+{pr.additions}</span> <span className="del">−{pr.deletions}</span></span>
           </div>
           <div className="pr-row">
-            <div className="pr-tabs" role="tablist">
+            <div className="seg" role="tablist">
               {(["summary", "timeline", "code"] as const).map((t) => (
                 <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t[0]!.toUpperCase() + t.slice(1)}</button>
               ))}

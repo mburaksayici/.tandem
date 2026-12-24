@@ -177,7 +177,7 @@ export default function TimelinePage() {
           )}
         </div>
         <span className="tl-hint">Drag to pan · pinch or ⌘-scroll to zoom</span>
-        <div className="tl-seg" role="group" aria-label="Zoom level">
+        <div className="seg" role="group" aria-label="Zoom level">
           {(Object.keys(PRESETS) as Scale[]).map((s) => (
             <button key={s} aria-pressed={scale === s} onClick={() => zoomTo(PRESETS[s])}>{s[0]!.toUpperCase() + s.slice(1)}</button>
           ))}

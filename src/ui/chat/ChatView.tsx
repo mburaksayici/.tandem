@@ -198,7 +198,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
   return (
     <div className="composer" ref={box}>
       {popup && (
-        <ul className="mention" role="listbox" aria-label="Files">
+        <ul className="pop mention" role="listbox" aria-label="Files">
           <li className="mention-tabs"><span>Files <b>{files.length}</b></span></li>
           {files.map((f, i) => (
             <li key={f} role="option" aria-selected={i === pick} data-active={i === pick || undefined}
@@ -209,7 +209,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
         </ul>
       )}
       {slashOpen && (
-        <ul className="mention" role="listbox" aria-label="Commands">
+        <ul className="pop mention" role="listbox" aria-label="Commands">
           <li className="mention-tabs"><span>Commands <b>{slashHits.length}</b></span></li>
           {slashHits.map((c, i) => (
             <li key={c.name} role="option" aria-selected={i === slashPick} data-active={i === slashPick || undefined}
@@ -269,7 +269,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
         <div className="composer-add">
           <button className="composer-icon" aria-label="Add" title="Attach images, add folders, mention files" aria-expanded={menu === "add"} onClick={() => setMenu((m) => (m === "add" ? null : "add"))}><Plus size={18} aria-hidden /></button>
           {menu === "add" && (
-            <div className="composer-menu composer-menu-left" role="menu">
+            <div className="pop composer-menu composer-menu-left" role="menu">
               <button role="menuitem" onClick={() => { setMenu(null); fileInput.current?.click(); }}><ImagePlus size={16} aria-hidden /> Attach images<span className="dim">or paste, drop</span></button>
               <button role="menuitem" onClick={() => { setMenu(null); void addFolder(); }}><FolderPlus size={16} aria-hidden /> Add folder…<span className="dim">to this conversation</span></button>
               <button role="menuitem" onClick={() => { setMenu(null); startMention(); }}><AtSign size={16} aria-hidden /> Mention a file<span className="dim">@</span></button>
@@ -288,7 +288,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
           <button className="composer-send" aria-label="Send" title="Send (Enter)" disabled={!canSend} onClick={() => void send()}><ArrowUp size={18} aria-hidden /></button>
           <button className="composer-more" aria-label="More send options" aria-expanded={menu === "send"} disabled={!text.trim()} onClick={() => setMenu((m) => (m === "send" ? null : "send"))}><ChevronDown size={14} aria-hidden /></button>
           {menu === "send" && (
-            <div className="composer-menu" role="menu">
+            <div className="pop composer-menu" role="menu">
               <button role="menuitem" onClick={() => void send()}><ArrowUp size={14} aria-hidden /> Send</button>
               <button role="menuitem" onClick={fork}><GitFork size={14} aria-hidden /> Fork and send<span className="dim">a new card, same history</span></button>
             </div>

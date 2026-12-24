@@ -10,61 +10,26 @@
 .spin { animation: spin 900ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s1);
-  flex: none;
-  padding: 0 7px;
-  border: 0;
-  border-radius: var(--r1);
-  background: var(--surface-2);
-  font-size: var(--t-meta);
-  line-height: 22px;
-  font-weight: 500;
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-.badge[data-kind="ok"] { color: var(--ok); background: var(--ok-soft); }
-.badge[data-kind="warn"] { color: var(--warn); background: var(--warn-soft); }
-.badge[data-kind="err"] { color: var(--err); background: var(--err-soft); }
-.badge[data-kind="accent"], .badge[data-kind="bot"] { color: var(--accent); background: var(--accent-soft); }
-
 /* ---- token form ---- */
 .gh-token {
   display: flex;
   gap: var(--s4);
   padding: var(--s5) var(--s6);
   margin-bottom: var(--s6);
-  border: 1px solid var(--border);
   border-radius: var(--r3);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 .gh-token-icon { flex: none; margin-top: 4px; color: var(--accent); }
 .gh-token-body { flex: 1; display: flex; flex-direction: column; gap: var(--s3); }
 .gh-token h2 { margin: 0; font-size: var(--t-title); font-weight: 600; }
 .gh-token-body > p:not(.form-error) { margin: 0; max-width: 760px; font-size: var(--t-body); color: var(--text-dim); }
 .gh-token p strong { color: var(--text); font-weight: 550; }
-.gh-token-row { display: flex; gap: var(--s3); max-width: 640px; }
-.gh-token-row input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0 var(--s3);
-  border: 1px solid var(--border);
-  border-radius: var(--r2);
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: var(--t-ui);
-}
-.gh-token-row input:focus { outline: 0; border-color: var(--accent); }
-.gh-token-row .btn-primary { height: 44px; }
 .gh-token-body > .form-error { max-width: 640px; }
 
 /* ---- repo ---- */
 .gh-repo { padding: var(--s2) 0 var(--s6); }
-section + .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border); }
+section + .gh-repo { padding-top: var(--s6); border-top: var(--hairline) solid var(--line); }
 .gh-repo-head { display: flex; align-items: center; gap: var(--s3); font-size: var(--t-sm); color: var(--text-faint); }
 .gh-repo-head h2 { margin: 0; font-size: var(--t-title); font-weight: 600; letter-spacing: -0.01em; }
 .gh-repo-head h2 a { color: var(--text); text-decoration: none; }
@@ -78,8 +43,6 @@ section + .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border)
 .gh-failing {
   margin-top: var(--s4);
   padding: var(--s3) var(--s4);
-  border: 0;
-  border-left: 3px solid var(--err);
   border-radius: var(--r2);
   background: var(--err-soft);
 }
@@ -94,10 +57,10 @@ section + .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border)
 .gh-none { margin: 0; font-size: var(--t-body); }
 
 /* ---- pull requests ---- */
-.gh-prs { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-card); overflow: hidden; }
+.gh-prs { margin: 0; padding: 0; list-style: none; border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-card); overflow: hidden; }
 .gh-pr { padding: 10px var(--s4); }
-.gh-pr:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
-.gh-pr + .gh-pr { border-top: 1px solid var(--border); }
+.gh-pr:hover { background: var(--fill-1); }
+.gh-pr + .gh-pr { border-top: var(--hairline) solid var(--line); }
 .gh-pr-top { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
 .gh-pr-num { flex: none; font-size: var(--t-sm); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .gh-pr-title { min-width: 0; font-size: var(--t-body); font-weight: 550; color: var(--text); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -112,8 +75,8 @@ section + .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border)
 .gh-toggle { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-ui); }
 
 .gh-comments { margin: var(--s3) 0 var(--s2); padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s3); }
-.gh-comment { padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); }
-.gh-comment[data-bot] { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--bg)); }
+.gh-comment { padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--fill-1); }
+.gh-comment[data-bot] { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .gh-comment-head { display: flex; align-items: center; gap: var(--s3); font-size: var(--t-ui); }
 .gh-comment-head code { font-family: var(--mono); font-size: var(--t-sm); }
 .gh-comment-head .icon-btn { width: 30px; height: 30px; }
@@ -122,9 +85,9 @@ section + .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border)
 .gh-body.prose h1, .gh-body.prose h2, .gh-body.prose h3, .gh-body.prose h4 { margin: var(--s2) 0; font-size: var(--t-body); }
 
 /* ---- deployments ---- */
-.gh-deploys { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); font-size: var(--t-ui); overflow: hidden; }
-.gh-deploys th { padding: var(--s2) var(--s4); text-align: left; font-size: var(--t-meta); font-weight: 550; color: var(--text-dim); border-bottom: 1px solid var(--border); }
-.gh-deploys td { padding: 10px var(--s4); border-top: 1px solid var(--border); vertical-align: middle; }
+.gh-deploys { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-card); font-size: var(--t-ui); overflow: hidden; }
+.gh-deploys th { padding: var(--s2) var(--s4); text-align: left; font-size: var(--t-meta); font-weight: 550; color: var(--text-dim); border-bottom: var(--hairline) solid var(--line); }
+.gh-deploys td { padding: 10px var(--s4); border-top: var(--hairline) solid var(--line); vertical-align: middle; }
 .gh-deploys tbody tr:first-child td { border-top: 0; }
 .gh-deploys td:first-child { font-weight: 550; }
 .gh-deploys td:first-child svg { vertical-align: -2px; margin-right: var(--s1); }
@@ -143,10 +106,7 @@ section + .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border)
 .pr-size { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--t-ui); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .pr-copy { display: inline-flex; align-items: center; gap: var(--s2); padding: 2px var(--s2); border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); cursor: default; }
 .pr-copy code { font-family: var(--mono); font-size: var(--t-ui); }
-.pr-copy:hover { background: var(--surface-2); color: var(--text); }
-.pr-tabs { display: flex; gap: 2px; padding: 3px; border-radius: var(--r2); background: var(--bg); }
-.pr-tabs button { padding: var(--s1) var(--s4); border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); font-size: var(--t-body); font-weight: 550; cursor: default; }
-.pr-tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--text); }
+.pr-copy:hover { background: var(--fill-1); color: var(--text); }
 .pr-body > * + * { margin-top: var(--s3); }
 .pr-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--s3) var(--s6); margin: 0; font-size: var(--t-body); }
 .pr-facts dt { display: flex; align-items: center; gap: var(--s2); color: var(--text-dim); }
@@ -156,37 +116,35 @@ section + .gh-repo { padding-top: var(--s6); border-top: 1px solid var(--border)
 .pr-checks li[data-kind="ok"] svg { color: var(--ok); }
 .pr-checks li[data-kind="warn"] svg { color: var(--warn); }
 .pr-checks li[data-kind="err"] svg { color: var(--err); }
-.pr-box { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); }
-.pr-box textarea { width: 100%; padding: var(--s3); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); color: var(--text); font: inherit; font-size: var(--t-body); resize: vertical; }
+.pr-box { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-card); }
+.pr-box textarea { width: 100%; font-size: var(--t-body); }
 .pr-merge { flex-direction: row; align-items: center; gap: var(--s4); }
 .pr-merge > svg { flex: none; }
 .pr-merge[data-kind="ok"] > svg { color: var(--ok); }
 .pr-merge[data-kind="warn"] > svg { color: var(--warn); }
 .pr-merge[data-kind="err"] > svg { color: var(--err); }
 .pr-merge-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--t-body); }
-.pr-merge select { height: 36px; padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--r2); background: var(--bg); color: var(--text); font-size: var(--t-ui); }
 .pr-timeline { list-style: none; margin: 0; padding: 0; }
-.pr-timeline li { display: flex; gap: var(--s3); padding: var(--s3) 0; border-left: 2px solid var(--border); padding-left: var(--s4); margin-left: 8px; position: relative; font-size: var(--t-body); }
+.pr-timeline li { display: flex; gap: var(--s3); padding: var(--s3) 0; border-left: 2px solid var(--line); padding-left: var(--s4); margin-left: 8px; position: relative; font-size: var(--t-body); }
 .pr-tl-icon { position: absolute; left: -10px; top: var(--s3); padding: 1px; background: var(--bg); color: var(--text-dim); box-sizing: content-box; }
 .pr-tl-main { flex: 1; min-width: 0; }
 .pr-tl-commit { font-family: var(--mono); font-size: var(--t-ui); }
-.pr-file { border: 1px solid var(--border); border-radius: var(--r2); background: var(--surface); overflow: hidden; }
+.pr-file { border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-card); overflow: hidden; }
 .pr-file summary { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); cursor: default; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
-.pr-file[open] summary { border-bottom: 1px solid var(--border); }
+.pr-file[open] summary { border-bottom: var(--hairline) solid var(--line); }
 .pr-file-path { font-family: var(--mono); font-size: var(--t-ui); min-width: 0; overflow-wrap: anywhere; }
-.pr-file .code-box { margin: 0; border: 0; border-radius: 0; overflow-x: auto; }
+.pr-file .code-box { margin: 0; border-radius: 0; overflow-x: auto; }
 .pr-file .diff-box .hunk { color: var(--text-dim); background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .pr-file-none { padding: var(--s3) var(--s4); margin: 0; }
 
 /* code host mark beside each repo, sign-in banner list */
-.gh-forge { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--r1); background: var(--surface-2); color: var(--text); }
+.gh-forge { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--r1); background: var(--fill-1); color: var(--text); }
 .gh-signin { list-style: none; margin: var(--s2) 0 var(--s4); padding: 0; display: flex; flex-direction: column; gap: var(--s2); font-size: var(--t-body); }
 .gh-signin li { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .gh-signin code { font-family: var(--mono); font-size: var(--t-sm); color: var(--text-dim); }
-.gh-signin-btn { display: inline-flex; text-decoration: none; }
 
 /* git repos inside the panel's plain folders, one click from being followed */
-.gh-found { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s5) var(--s6); margin-bottom: var(--s6); border: 1px solid var(--border); border-radius: var(--r3); background: var(--surface); }
+.gh-found { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s5) var(--s6); margin-bottom: var(--s6); border-radius: var(--r3); background: var(--surface); box-shadow: var(--shadow-card); }
 .gh-found h2 { margin: 0; font-size: var(--t-title); font-weight: 600; }
 .gh-found p { margin: 0; }
 .gh-found ul { display: flex; flex-direction: column; margin: var(--s2) 0 0; padding: 0; list-style: none; }

@@ -42,7 +42,7 @@ export function Providers() {
       </Section>
       {error && <p className="form-error" role="alert">{error}</p>}
       <Section title="Providers" description="Any vendor or gateway with an Anthropic, OpenAI-compatible or Gemini endpoint. Keys stay in the macOS Keychain."
-        action={form === null && <button className="host-connect" onClick={() => setForm("new")}><Plus size={16} aria-hidden /> Add provider</button>}>
+        action={form === null && <button className="btn-ghost" onClick={() => setForm("new")}><Plus size={16} aria-hidden /> Add provider</button>}>
         {list.length === 0 && form === null && <Row title="No providers yet" description="Agents use their own sign-in until you add one." />}
         {list.map((p) => (
           <div key={p.id} className="host-acct" data-ok="">

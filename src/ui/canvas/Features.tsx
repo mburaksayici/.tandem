@@ -40,7 +40,7 @@ export function FeaturePrompt(props: { count: number; features: Feature[]; at: P
   const [name, setName] = useState("");
   const n = `${props.count} conversation${props.count === 1 ? "" : "s"}`;
   return (
-    <form className="feature-prompt" style={{ left: props.at.x, top: props.at.y }} onSubmit={(e) => { e.preventDefault(); name.trim() && props.onNew(name.trim()); }}
+    <form className="pop feature-prompt" style={{ left: props.at.x, top: props.at.y }} onSubmit={(e) => { e.preventDefault(); name.trim() && props.onNew(name.trim()); }}
       onKeyDown={(e) => e.key === "Escape" && props.onCancel()}>
       <label>Group {n} as a feature
         <input autoFocus value={name} maxLength={80} placeholder="Name it, e.g. Dark mode" onChange={(e) => setName(e.target.value)} />
@@ -68,7 +68,7 @@ export function SuggestPanel(props: {
   const props_ = props.proposals;
   const picks = (props_ ?? []).map((p, i) => ({ ...p, name: names[i]?.trim() || p.name })).filter((_, i) => !off.has(i));
   return (
-    <section className="suggest-panel" aria-label="Suggested groups" onKeyDown={(e) => e.key === "Escape" && props.onClose()}>
+    <section className="pop suggest-panel" aria-label="Suggested groups" onKeyDown={(e) => e.key === "Escape" && props.onClose()}>
       <header>
         <strong>Suggest groups</strong>
         <button className="link-btn" onClick={props.onClose}>Close</button>

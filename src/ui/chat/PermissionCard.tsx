@@ -72,7 +72,7 @@ export function PermissionCard(props: { request: PermissionRequest; folders: Fol
           onChange={(e) => setNote(e.target.value)} />
         <button className="btn-ghost" disabled={busy} onClick={() => answer(false)}>Deny</button>
         <button className="btn-primary" disabled={busy} onClick={() => answer(true)}>Allow</button>
-        <button className="btn-danger" disabled={busy} title="Allow this, then switch to Auto: safe actions run, risky ones still ask" onClick={() => answer(true, undefined, "auto")}>Activate auto-mode</button>
+        <button className="btn-warn" disabled={busy} title="Allow this, then switch to Auto: safe actions run, risky ones still ask" onClick={() => answer(true, undefined, "auto")}>Activate auto-mode</button>
       </div>
     </section>
   );

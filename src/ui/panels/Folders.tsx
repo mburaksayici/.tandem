@@ -49,7 +49,7 @@ export function FolderDrawer({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <aside className="drawer" aria-label="Connected folders" onKeyDown={(e) => e.key === "Escape" && onClose()}>
+    <aside className="pop drawer" aria-label="Connected folders" onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <header className="drawer-head">
         <div>
           <h2>Folders</h2>

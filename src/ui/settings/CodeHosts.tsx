@@ -99,7 +99,7 @@ function Host(props: { info: ForgeInfo; accounts: ForgeAccount[]; form: string |
           <span className="host-blurb">{info.blurb}</span>
         </div>
         {props.form === null && (
-          <button className="host-connect"
+          <button className="btn-ghost"
             onClick={() => props.onForm(connected.length && info.selfHosted ? "" : info.defaultHost ?? "")}>
             {connected.length > 0 && <Plus size={16} aria-hidden />} {addLabel}
           </button>

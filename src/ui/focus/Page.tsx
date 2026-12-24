@@ -229,7 +229,7 @@ export default function FocusPage() {
           {picking && (
             <>
               <div className="focus-grid-away" onClick={() => setPicking(false)} />
-              <div className="focus-grid-pop" role="dialog" aria-label="Pane grid" onKeyDown={(e) => e.key === "Escape" && setPicking(false)}>
+              <div className="pop focus-grid-pop" role="dialog" aria-label="Pane grid" onKeyDown={(e) => e.key === "Escape" && setPicking(false)}>
                 <div className="focus-presets">
                   {PRESETS.map((g) => <button key={`${g.cols}x${g.rows}`} className="btn-ghost" onClick={() => { setGrid(g); setPicking(false); }}>{g.cols}×{g.rows}</button>)}
                 </div>
@@ -252,7 +252,7 @@ export default function FocusPage() {
           {keys && (
             <>
               <div className="focus-grid-away" onClick={closeKeys} />
-              <div className="focus-grid-pop focus-keys" role="dialog" aria-label="Keyboard in Focus" onKeyDown={(e) => e.key === "Escape" && closeKeys()}>
+              <div className="pop focus-grid-pop focus-keys" role="dialog" aria-label="Keyboard in Focus" onKeyDown={(e) => e.key === "Escape" && closeKeys()}>
                 <p>Move between panes without the mouse:</p>
                 <ul>
                   <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span><span>move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar; above the top row, the bar.</span></li>

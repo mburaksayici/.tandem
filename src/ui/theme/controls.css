@@ -1,0 +1,183 @@
+/* Every control tandem has, once. Areas place and size them; they never restyle them.
+   Loaded before the area stylesheets, so a copy left in an area would win: delete it there instead. */
+
+/* ---- buttons: one filled per view (primary), raised (ghost, bar, expand), quiet (head, icon) ---- */
+.btn-primary, .btn-ghost, .btn-danger, .btn-warn, .bar-btn, .expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--h-md);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r1);
+  font-size: var(--t-ui);
+  font-weight: 500;
+  white-space: nowrap; /* a label never breaks onto two lines */
+  text-decoration: none;
+  transition: background-color var(--d-micro) ease-out, filter var(--d-micro) ease-out, transform var(--d-micro) var(--ease-out);
+}
+.btn-ghost, .bar-btn, .expand-btn { background: var(--btn); color: var(--text); box-shadow: var(--shadow-btn); }
+:is(.btn-ghost, .bar-btn, .expand-btn):hover:not(:disabled), .bar-btn[aria-expanded="true"] { background: var(--btn-hover); }
+:is(.btn-ghost, .bar-btn)[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); }
+.bar-btn, .expand-btn { padding: 0 var(--s3); font-size: var(--t-sm); }
+:is(.bar-btn, .expand-btn) > svg { color: var(--text-dim); }
+
+.btn-primary, .bar-primary { background: var(--primary); color: var(--primary-fg); font-weight: 600; box-shadow: var(--shadow-primary); }
+.btn-danger { background: var(--err); color: var(--bg); font-weight: 600; box-shadow: var(--shadow-primary); } /* only the last step of a delete */
+.btn-warn { background: var(--warn-soft); color: var(--warn); }
+.btn-warn:hover:not(:disabled) { background: color-mix(in srgb, var(--warn) 20%, transparent); }
+:is(.btn-primary, .btn-danger):hover:not(:disabled) { filter: brightness(1.08); }
+.bar-primary:hover:not(:disabled) { background: var(--primary); filter: brightness(1.08); }
+.bar-primary > svg { color: inherit; }
+
+/* disabled drops the fill: a faded fill reads as a live grey button */
+:is(.btn-primary, .btn-danger, .btn-warn, .bar-primary):disabled { background: var(--fill-1); color: var(--text-dim); box-shadow: none; filter: none; }
+:is(.btn-ghost, .bar-btn, .expand-btn, .head-btn):disabled { opacity: 0.45; box-shadow: none; }
+
+/* press feedback: the control answers the click before the result arrives */
+:is(.btn-primary, .btn-ghost, .btn-danger, .btn-warn, .bar-btn, .expand-btn, .icon-btn, .composer-send):active:not(:disabled) { transform: scale(0.97); }
+:is(.btn-primary, .btn-danger, .bar-primary):active:not(:disabled) { filter: brightness(0.92); }
+
+.icon-btn, .head-btn {
+  flex: none;
+  height: var(--h-md);
+  border: 0;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--text-dim);
+  transition: background-color var(--d-micro) ease-out, color var(--d-micro) ease-out;
+}
+.icon-btn { width: var(--h-md); display: grid; place-items: center; padding: 0; }
+.head-btn { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0 10px; font-size: var(--t-sm); font-weight: 500; white-space: nowrap; }
+.head-btn svg { flex: none; }
+.head-icon { width: var(--h-md); padding: 0; justify-content: center; }
+:is(.icon-btn, .head-btn):hover:not(:disabled), .head-btn[aria-expanded="true"] { background: var(--fill-1); color: var(--text); }
+.head-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); }
+
+.link-btn { padding: 0; border: 0; background: none; color: var(--accent); font-size: inherit; }
+.link-btn:hover { text-decoration: underline; }
+
+/* ---- segmented control: a recessed track, the pick raised ---- */
+.seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--fill-1); }
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: var(--h-sm);
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--text-dim);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color var(--d-micro) ease-out, color var(--d-micro) ease-out;
+}
+.seg button:hover { color: var(--text); }
+.seg button:is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"]) { background: var(--btn); color: var(--text); box-shadow: var(--shadow-btn); }
+
+/* ---- fields. :where() weighs nothing, so an area can still size one; Monaco brings its own ---- */
+:where(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select):where(:not(.monaco-editor *)) {
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--h-md);
+  padding: 0 var(--s3);
+  border: var(--hairline) solid var(--line-strong);
+  border-radius: var(--r1);
+  background-color: var(--fill-1);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-ui);
+  transition: border-color var(--d-micro) ease-out, box-shadow var(--d-micro) ease-out;
+}
+:where(textarea):where(:not(.monaco-editor *)) { height: auto; padding: var(--s2) var(--s3); line-height: 1.5; resize: vertical; }
+:where(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select):where(:not(.monaco-editor *)):focus { outline: 0; border-color: var(--accent); box-shadow: var(--ring); }
+::placeholder { color: var(--text-faint); opacity: 1; }
+:root { accent-color: var(--accent); }
+
+/* One select look everywhere instead of the OS widget. !important because components set `background`/`padding` shorthands. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: default;
+  padding-right: 26px !important;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%) !important;
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52% !important;
+  background-size: 5px 5px !important;
+  background-repeat: no-repeat !important;
+}
+/* a pop-up button, not a field: raised, like the buttons beside it */
+:where(select) { border-color: transparent; background-color: var(--btn); box-shadow: var(--shadow-btn); }
+:where(select):hover:not(:disabled) { background-color: var(--btn-hover); }
+select:disabled { opacity: 0.6; }
+
+/* a search box: the pill is the field, the input inside it is bare */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  box-sizing: border-box;
+  height: var(--h-md);
+  padding: 0 var(--s3);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--fill-1);
+  color: var(--text-dim);
+  transition: border-color var(--d-micro) ease-out, box-shadow var(--d-micro) ease-out;
+}
+.search > svg { flex: none; }
+.search:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
+.search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; }
+
+/* ---- switch ---- */
+.set-switch { position: relative; width: 42px; height: 26px; flex: none; padding: 0; border: 0; border-radius: var(--r-pill); background: var(--line-strong); transition: background-color var(--d-small) ease-out; }
+.set-switch[aria-checked="true"] { background: var(--accent); }
+.set-switch-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: white; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: transform var(--d-small) var(--ease-out); }
+.set-switch[aria-checked="true"] .set-switch-knob { transform: translateX(16px); }
+
+/* ---- small labels ---- */
+.chip, .badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: var(--r-pill); background: var(--fill-1); color: var(--text-dim); font-size: var(--t-meta); white-space: nowrap; }
+.chip { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.chip[data-primary] { color: var(--text); }
+.chip svg { flex: none; }
+.badge { flex: none; font-weight: 500; }
+.badge[data-kind="ok"] { color: var(--ok); background: var(--ok-soft); }
+.badge[data-kind="warn"] { color: var(--warn); background: var(--warn-soft); }
+.badge[data-kind="err"] { color: var(--err); background: var(--err-soft); }
+.badge:is([data-kind="accent"], [data-kind="bot"]) { color: var(--accent); background: var(--accent-soft); }
+
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--fill-1);
+  box-shadow: inset 0 -1px 0 var(--line);
+  font-family: inherit;
+  font-size: var(--t-meta);
+  line-height: 20px;
+  text-align: center;
+  color: var(--text-dim);
+}
+:is(.btn-primary, .bar-primary) kbd { background: color-mix(in srgb, var(--primary-fg) 14%, transparent); box-shadow: none; color: inherit; }
+
+.dim { color: var(--text-dim); }
+.form-error { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r2); background: var(--err-soft); color: var(--err); font-size: var(--t-ui); }
+
+/* ---- glass: menus, popovers and dialogs, the only things that float ---- */
+.pop {
+  border: 0;
+  border-radius: var(--r2);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6); /* written out: older WebKit ignores a variable here */
+  backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .pop { background: var(--surface); } }
+.modal, .tk-dialog { background: var(--surface); } /* over a dimmed page, glass only turns grey */

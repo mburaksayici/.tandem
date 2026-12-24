@@ -52,7 +52,7 @@ export function ConvSettings({ conv, onError }: { conv: Conversation; onError: (
           onChange={(v) => void patch({ effort: (v || null) as Effort | null })} />
         <Select className="conv-extra" label="Thinking" value={conv.thinking ? "on" : "off"} options={[{ value: "on", label: "Thinking: on" }, { value: "off", label: "Thinking: off" }]}
           onChange={(v) => void patch({ thinking: v === "on" })} />
-        <button type="button" className="sel conv-remote" aria-pressed={conv.remote} data-live={conv.remoteUrl ? "" : undefined}
+        <button type="button" className="sel conv-remote" aria-label="Remote Control" aria-pressed={conv.remote} data-live={conv.remoteUrl ? "" : undefined}
           title={conv.remote ? (conv.remoteUrl ? "Remote Control on: continue this chat from claude.ai/code or the Claude app" : "Remote Control is connecting…") : "Remote Control off: turn on to reach this chat from your phone"}
           onClick={() => void patch({ remote: !conv.remote })}>
           <Smartphone size={15} aria-hidden /><span className="sel-label">Remote</span>
@@ -99,7 +99,7 @@ export function ConvControls({ conv, folders, onError }: { conv: Conversation; f
           <ChevronDown size={14} aria-hidden />
         </button>
         {open && (
-          <div className="conv-folders-pop" role="dialog" aria-label="Folders in this conversation">
+          <div className="pop conv-folders-pop" role="dialog" aria-label="Folders in this conversation">
             {folders.map((f) => (
               <button key={f.id} type="button" className="conv-folder" aria-pressed={conv.folderIds.includes(f.id)} title={f.path} onClick={() => toggle(f.id)}>
                 <span className="pick-mark">{conv.folderIds.includes(f.id) && <Check size={14} aria-hidden />}</span>

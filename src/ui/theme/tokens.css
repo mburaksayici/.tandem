@@ -17,8 +17,6 @@
   --accent-fg: #1f1f1f; /* text on an accent fill */
   --primary: #0078d4;   /* the one filled button per screen */
   --primary-fg: #ffffff;
-  --shadow-pop: 0 8px 28px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.06); /* menus and popovers */
-  --shadow-card: none;  /* dark elevates with a lighter surface, not a shadow */
   --ok: #3fb950;
   --warn: #d9a520;
   --err: #f85149;
@@ -32,18 +30,22 @@
   --s7: 48px;
   --s8: 64px;
 
-  --r1: 6px;  /* controls */
-  --r2: 8px;  /* cards, row groups, composer */
-  --r3: 12px; /* popovers, overlays */
+  /* concentric: an inner corner is the outer one minus the padding between them */
+  --r1: 7px;   /* controls, menu rows */
+  --r2: 11px;  /* cards, menus, code */
+  --r3: 16px;  /* dialogs, composer, the content sheet */
+  --r-pill: 999px; /* search, chips, badges */
+  --hairline: 1px; /* half a point on Retina, below */
 
-  /* type: seven sizes, nothing else (AIDEMarketing/design/DESIGN.md §3.2) */
+  /* type: eight sizes, nothing else (AIDEMarketing/design/DESIGN.md §3.2) */
   --t-meta: 13px;  /* timestamps, counts, kbd, badges */
   --t-sm: 14px;    /* secondary controls, chips, code */
   --t-ui: 15px;    /* rows, buttons, inputs, sidebar */
   --t-body: 16px;  /* chat prose, summaries */
   --t-lg: 18px;    /* section titles */
   --t-title: 20px; /* page and chat titles */
-  --t-hero: 24px;  /* empty states only */
+  --t-hero: 24px;  /* dialog and settings titles */
+  --t-display: 28px; /* empty states only */
 
   --h-sm: 28px;    /* icon buttons */
   --h-md: 32px;    /* buttons, inputs, selects */
@@ -67,12 +69,39 @@
   --ok-soft: color-mix(in srgb, var(--ok) 12%, transparent);
   --warn-soft: color-mix(in srgb, var(--warn) 12%, transparent);
   --err-soft: color-mix(in srgb, var(--err) 12%, transparent);
+
+  /* ink: translucent text colour, so one value is right on every surface, glass included */
+  --fill-1: color-mix(in srgb, var(--text) 6%, transparent);  /* hover, fields, tracks */
+  --fill-2: color-mix(in srgb, var(--text) 10%, transparent); /* selected, pressed */
+  --line: color-mix(in srgb, var(--text) 11%, transparent);   /* dividers */
+  --line-strong: color-mix(in srgb, var(--text) 24%, transparent); /* the edge of a field */
+
+  --chrome: var(--bg-app); /* title bar and sidebar. --bg-app itself stays hex: Monaco and VS Code read it */
+  --btn: color-mix(in srgb, var(--text) 10%, transparent); /* a raised secondary button, the thumb of a segmented control */
+  --btn-hover: color-mix(in srgb, var(--text) 15%, transparent);
+  --glass: color-mix(in srgb, var(--surface) 90%, transparent); /* only on things that float; readable even where the blur does not draw */
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); /* a focused field */
+
+  /* depth in dark: a lit top edge, a hairline, then the drop */
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 var(--hairline) rgb(255 255 255 / 0.09), 0 1px 2px rgb(0 0 0 / 0.24), 0 6px 18px rgb(0 0 0 / 0.16);
+  --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 var(--hairline) rgb(255 255 255 / 0.14), 0 2px 8px rgb(0 0 0 / 0.3), 0 20px 52px rgb(0 0 0 / 0.5);
+  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 var(--hairline) rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.28);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 1px 2px rgb(0 0 0 / 0.3);
 }
+@media (min-resolution: 2dppx) { :root { --hairline: 0.5px; } }
 [data-theme="light"] {
   --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
   --ok-soft: color-mix(in srgb, var(--ok) 8%, transparent);
   --warn-soft: color-mix(in srgb, var(--warn) 10%, transparent);
   --err-soft: color-mix(in srgb, var(--err) 8%, transparent);
+  --fill-1: color-mix(in srgb, var(--text) 5%, transparent);
+  --fill-2: color-mix(in srgb, var(--text) 7%, transparent);
+  --btn: var(--surface); /* light raises with white and a shadow, as paper does */
+  --btn-hover: color-mix(in srgb, var(--text) 4%, var(--surface));
+  --shadow-card: 0 0 0 var(--hairline) rgb(16 18 27 / 0.12), 0 1px 2px rgb(16 18 27 / 0.05), 0 6px 18px rgb(16 18 27 / 0.05);
+  --shadow-pop: 0 0 0 var(--hairline) rgb(16 18 27 / 0.16), 0 2px 8px rgb(16 18 27 / 0.06), 0 20px 52px rgb(16 18 27 / 0.18);
+  --shadow-btn: 0 0 0 var(--hairline) rgb(16 18 27 / 0.18), 0 1px 2px rgb(16 18 27 / 0.1);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(16 18 27 / 0.22);
 }
 
 [data-theme="light"] {
@@ -91,8 +120,6 @@
   --accent-fg: #fff;
   --primary: #005fb8;
   --primary-fg: #fff;
-  --shadow-pop: 0 8px 28px rgb(0 0 0 / 0.14), 0 0 0 1px rgb(0 0 0 / 0.04);
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.06);
   --ok: #1a7f37;
   --warn: #8a6100;
   --err: #cf222e;
@@ -116,8 +143,6 @@
   --accent: #5258dd; --accent-fg: #fff;
   --primary: #5258dd; --primary-fg: #fff;
   --ok: #17744a; --warn: #9a5b00; --err: #c8322f;
-  --shadow-pop: 0 8px 28px rgb(16 18 27 / 0.12), 0 0 0 1px rgb(16 18 27 / 0.06);
-  --shadow-card: 0 1px 2px rgb(16 18 27 / 0.05), 0 1px 3px rgb(16 18 27 / 0.06);
 }
 
 [data-style="solarized"] {
@@ -184,6 +209,14 @@
   color-scheme: light;
 }
 
+/* Contrast: lines, not light, carry the structure, and nothing is see-through */
+[data-style="contrast"][data-theme] {
+  --line: var(--border); --line-strong: var(--border); --hairline: 1px;
+  --glass: var(--surface);
+  --shadow-card: 0 0 0 1px var(--border); --shadow-pop: 0 0 0 1px var(--border); --shadow-btn: 0 0 0 1px var(--border); --shadow-primary: none;
+}
+@media (prefers-reduced-transparency: reduce) { :root { --glass: var(--surface); } }
+
 html, body, #root {
   height: 100%;
   margin: 0;
@@ -238,25 +271,6 @@ button {
   animation-duration: 0s !important;
 }
 
-/* One select look everywhere instead of the OS widget. !important because components set `background`/`padding` shorthands. */
-select {
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: default;
-  padding-right: 26px !important;
-  background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%) !important;
-  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52% !important;
-  background-size: 5px 5px !important;
-  background-repeat: no-repeat !important;
-}
-select:disabled { cursor: default; opacity: 0.6; }
-
-/* a button label never breaks onto two lines */
-:is(.btn-primary, .btn-ghost, .btn-danger, .expand-btn) { white-space: nowrap; }
-
-/* press feedback: the control answers the click before the result arrives */
-:is(.btn-primary, .btn-ghost, .btn-danger, .expand-btn, .icon-btn, .composer-send):active:not(:disabled) { transform: scale(0.97); }
-
 /* ---- Mac behaviour (AIDEMarketing/design/NATIVE.md) ---- */
 /* controls use the arrow, as AppKit does; the hand only on real links */
 a[href] { cursor: pointer; }
@@ -283,5 +297,5 @@ a[href] { cursor: pointer; }
 
 /* System Settings → Accessibility → Increase contrast */
 @media (prefers-contrast: more) {
-  html[data-style][data-theme] { --border: var(--border-strong); --text-faint: var(--text-dim); } /* beats every style block */
+  html[data-style][data-theme] { --border: var(--border-strong); --line: var(--border-strong); --line-strong: var(--border-field); --text-faint: var(--text-dim); --glass: var(--surface); } /* beats every style block */
 }

@@ -133,7 +133,7 @@ function Repos() {
                   </li>
                 ))}
               </ul>
-              <a className="btn-primary gh-signin-btn" href="#/settings/hosts">Open Code hosts settings</a>
+              <a className="btn-primary" href="#/settings/hosts">Open Code hosts settings</a>
             </div>
           </div>
         )}

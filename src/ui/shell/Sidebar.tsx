@@ -98,7 +98,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
         <span className="side-label">{s.label}</span>
         {badge > 0 && <span className="side-badge" aria-label={`${badge} need you`}>{badge}</span>}
         {n < 10 && <kbd className="side-kbd">⌃{n}</kbd>}
-        {!props.open && <span className="tip" aria-hidden>{s.label}{n < 10 && <kbd>⌃{n}</kbd>}</span>}
+        {!props.open && <span className="pop tip" aria-hidden>{s.label}{n < 10 && <kbd>⌃{n}</kbd>}</span>}
       </button>
     );
   };
@@ -137,7 +137,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
           <SettingsIcon size={18} strokeWidth={1.75} aria-hidden />
           <span className="side-label">Settings</span>
           <kbd className="side-kbd">⌘,</kbd>
-          {!props.open && <span className="tip" aria-hidden>Settings<kbd>⌘,</kbd></span>}
+          {!props.open && <span className="pop tip" aria-hidden>Settings<kbd>⌘,</kbd></span>}
         </button>
         <div className="side-foot-row">
           <button className="icon-btn" aria-label={`Switch to ${nextTheme} theme`} title={nextTheme === "light" ? "Light theme" : "Dark theme"}

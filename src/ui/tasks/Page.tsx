@@ -43,8 +43,8 @@ export default function TasksPage() {
             <p className="page-sub">{!accounts ? "Loading…" : accounts.length === 0 ? "Tasks assigned to you in Jira, Trello, Asana and others" : `${shown.length} of ${tasks.length} assigned to you`}{newest > 0 && ` · checked ${ago(newest)} ago`}</p>
           </div>
           <span className="fill" />
-          <label className="tk-search"><Search size={16} aria-hidden /><input value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} placeholder="Search tasks" aria-label="Search tasks" /></label>
-          <div className="tk-seg" role="group" aria-label="Status">
+          <label className="search tk-search"><Search size={16} aria-hidden /><input value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} placeholder="Search tasks" aria-label="Search tasks" /></label>
+          <div className="seg" role="group" aria-label="Status">
             {FILTERS.map((f) => <button key={f.id} aria-pressed={filter.category === f.id} onClick={() => setFilter({ ...filter, category: f.id })}>{f.label}</button>)}
           </div>
           <button className="btn-primary with-icon" onClick={() => setCreating(true)} disabled={!accounts?.length}><Plus size={18} aria-hidden /> New task</button>
@@ -139,7 +139,7 @@ function Connect({ info, onClose, onSaved }: { info: TrackerInfo; onClose: () =>
   };
   return (
     <div className="tk-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form className="tk-dialog" onSubmit={submit} role="dialog" aria-label={`Connect ${info.label}`}>
+      <form className="pop tk-dialog" onSubmit={submit} role="dialog" aria-label={`Connect ${info.label}`}>
         <h2><Mark kind={info.kind} size={28} /> Connect {info.label}</h2>
         <p className="dim">{info.blurb}</p>
         {info.host && <label>{info.host.label}<input value={host} onChange={(e) => setHost(e.target.value)} placeholder={info.host.placeholder} required autoFocus spellCheck={false} /></label>}
@@ -170,7 +170,7 @@ function Picker({ account, onClose }: { account: TrackerAccount; onClose: () => 
   const toggle = (id: string) => setChosen((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   return (
     <div className="tk-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="tk-dialog" role="dialog" aria-label={`Choose ${info.picks}`}>
+      <div className="pop tk-dialog" role="dialog" aria-label={`Choose ${info.picks}`}>
         <h2><Mark kind={account.kind} size={28} /> Choose {info.picks}</h2>
         <p className="dim">{info.picksRequired ? "Only what you tick is read." : "Tick none to read every board you can see (uses more of your API quota)."}</p>
         {error && <p className="form-error" role="alert">{error}</p>}
@@ -213,7 +213,7 @@ function NewTask({ accounts, onClose }: { accounts: TrackerAccount[]; onClose: (
   };
   return (
     <div className="tk-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form className="tk-dialog" onSubmit={submit} role="dialog" aria-label="New task">
+      <form className="pop tk-dialog" onSubmit={submit} role="dialog" aria-label="New task">
         <h2><Mark kind={account.kind} size={28} /> New task</h2>
         <label>Tracker<select value={acct} onChange={(e) => setAcct(e.target.value)}>{accounts.map((a) => <option key={accountKey(a)} value={accountKey(a)}>{trackerInfo(a.kind).label} · {a.login ?? a.host}</option>)}</select></label>
         <label>Where<select value={place} onChange={(e) => setPlace(e.target.value)} required disabled={!places?.length}>

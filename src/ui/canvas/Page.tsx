@@ -441,7 +441,7 @@ function Canvas() {
         )}
         <div className="page-head-fill" />
         {find !== null && (
-          <label className="canvas-find">
+          <label className="search canvas-find">
             <Search size={15} aria-hidden />
             <input ref={findInput} autoFocus value={find} onChange={(e) => setFind(e.target.value)} spellCheck={false}
               placeholder="Find in conversations…" aria-label="Find on canvas"
@@ -474,7 +474,7 @@ function Canvas() {
       {!composerAt && !open && (
         <div className="canvas-voice">
           <MicButton to={NEW} agent={getSettings().defaultAgent} onError={setError} onText={(said) => { setSpoken(said); newAt(); }} />
-          <span className="canvas-voice-hint" role="status">{heard || "Hold to talk: starts a new conversation"}</span>
+          <span className="pop canvas-voice-hint" role="status">{heard || "Hold to talk: starts a new conversation"}</span>
         </div>
       )}
 
@@ -496,7 +496,7 @@ function Canvas() {
       {importing && active && <ImportSessions panelId={active.id} folders={folders} onClose={() => setImporting(false)} />}
 
       {(error || loadError) && (
-        <div className="canvas-error" role="alert">
+        <div className="pop canvas-error" role="alert">
           {error || loadError}<button className="link-btn" onClick={() => setError(null)}>Dismiss</button>
         </div>
       )}

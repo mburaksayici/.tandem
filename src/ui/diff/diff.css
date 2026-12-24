@@ -12,14 +12,14 @@
 /* ---- changed files + diff ---- */
 .diff-main { min-width: 0; min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
 .diff-main.diff-empty { display: block; }
-.diff-files { overflow-y: auto; padding: var(--s3) var(--s2); border-right: 1px solid var(--border); background: var(--bg-app); }
+.diff-files { overflow-y: auto; padding: var(--s3) var(--s2); background: var(--bg-app); }
 .diff-files-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); margin: 0 var(--s2) var(--s3); }
 .diff-files-head h2 { margin: 0; font-size: var(--t-meta); font-weight: 550; color: var(--text-faint); }
 .diff-files-head h2 b { margin-left: var(--s1); color: var(--text); }
 .diff-files ul { list-style: none; margin: 0; padding: 0; }
 .diff-files .changed-file { width: 100%; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--t-sm); text-align: left; cursor: default; }
-.diff-files .changed-file:hover { background: var(--surface-2); }
-.diff-files .changed-file[aria-current] { background: var(--surface-3); }
+.diff-files .changed-file:hover { background: var(--fill-1); }
+.diff-files .changed-file[aria-current] { background: var(--fill-2); }
 .diff-view { position: relative; min-width: 0; min-height: 0; }
 /* arrows land on the editor whole; Enter goes in, Esc back out */
 .diff-view:focus, .vscode-frame:focus { outline: none; }
@@ -31,8 +31,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* a long chat title must not widen the column */
   gap: var(--s2);
-  padding: var(--s3) var(--s4);
-  border-bottom: 1px solid var(--border);
+  padding: 0 var(--s4) var(--s3);
 }
 .diff-turn {
   display: flex;
@@ -42,18 +41,7 @@
   color: var(--text-dim);
 }
 .diff-turn > span { width: 44px; }
-.diff-turn select {
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-  padding: 0 var(--s2);
-  border: 1px solid var(--border);
-  border-radius: var(--r2);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--t-ui);
-}
+.diff-turn select { flex: 1; }
 
 /* ---- VS Code ---- */
 .diff-code { position: relative; min-width: 0; min-height: 0; }
@@ -68,9 +56,9 @@
   transform: translateX(-50%);
   max-width: 80%;
   padding: var(--s2) var(--s4);
-  border: 1px solid var(--border);
   border-radius: var(--r2);
   background: var(--surface-2);
+  box-shadow: var(--shadow-pop);
   font-size: var(--t-ui);
 }
 .diff-status-bar[data-overlay] {
@@ -84,8 +72,8 @@
   place-content: center;
   justify-items: center;
   gap: var(--s3);
-  border: 0;
   border-radius: 0;
+  box-shadow: none;
   background: var(--bg);
   color: var(--text-dim);
   font-size: var(--t-body);
@@ -98,8 +86,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--border);
-  background: var(--surface);
+  border-left: var(--hairline) solid var(--line);
+  background: var(--bg);
 }
 .diff-chat-head {
   display: flex;
@@ -107,7 +95,6 @@
   gap: var(--s2);
   min-height: 52px;
   padding: 0 var(--s2) 0 var(--s4);
-  border-bottom: 1px solid var(--border);
 }
 .diff-chat-head h1 {
   flex: 1;

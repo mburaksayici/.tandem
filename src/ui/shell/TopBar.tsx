@@ -42,7 +42,7 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
       </div>
       <PanelTabs state={props.panels} focus={props.focus && { all: props.focus.scope === "all", pick: (id) => props.focus!.setScope(id ? `panel:${id}` : "all") }} />
       <div className="topbar-fill" data-tauri-drag-region>
-        <button className="topbar-search" onClick={openPalette} aria-keyshortcuts="Meta+K">
+        <button className="search topbar-search" onClick={openPalette} aria-keyshortcuts="Meta+K">
           <Search size={15} strokeWidth={1.75} aria-hidden /><span>Search conversations or go to…</span><kbd>⌘K</kbd>
         </button>
       </div>
@@ -56,7 +56,7 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
           {count > 0 && <span className="count">{count}</span>}
         </button>
         {open && (
-          <div className="needs-pop" role="dialog" aria-label="Needs you">
+          <div className="pop needs-pop" role="dialog" aria-label="Needs you">
             {props.waiting.map((w) => (
               <section key={w.conv.id} className="needs-item">
                 <header>
@@ -115,7 +115,7 @@ function CiChip() {
         <Icon size={16} aria-hidden /><span>{label}</span>
       </button>
       {open && (
-        <div className="needs-pop" role="dialog" aria-label="CI/CD">
+        <div className="pop needs-pop" role="dialog" aria-label="CI/CD">
           {failing.length === 0 && <p className="dim">{running ? `${running} check${running === 1 ? "" : "s"} running. You get a notification when they finish.` : "Every check and the latest deploys are green."}</p>}
           {failing.map((f, i) => (
             <button key={i} className="ci-item" onClick={() => go(f.link)}>

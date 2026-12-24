@@ -32,7 +32,7 @@ export default function PluginsPage() {
             <p className="page-sub">What Claude Code loads: {count("plugin")} plugins, {count("skill")} skills, {count("mcp")} MCP servers</p>
           </div>
           <span className="fill" />
-          <label className="plg-search">
+          <label className="search plg-search">
             <Search size={20} aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name or description" aria-label="Filter plugins"
               onKeyDown={(e) => e.key === "Escape" && setQ("")} spellCheck={false} />
