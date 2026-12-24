@@ -371,6 +371,11 @@ Most of the features, either on this conversation or within the last 3 months, i
 I still don't understand why your fix on, maybe this is third or fifth time that when I would like to go from a focus pane to left hand side, it make me have to do another click to left hand side to go to the focus mode icon on the left pane. Not one, but it requires me second click to the left. And when I would like to go to up, like which is canvas, like from focus to canvas, it doesn't do it. I just click up, then I become not even in the focus mode icon on left pane. Then I click to left again, so it make me happen to canvas then, which is very blocking, very idiotic. Spent very good time on fixing this, and I would like to never to see this again. Just keep some states or whatever the fuck is that I'm on a focus mode, which means that when I go left, nothing left on focus mode to go. Where was I? I was in focus mode. Then I need to be in the focus icon. And the state on the left pane is that, so I have canvas and focus. Then I should go up and see that I'm in canvas. That's it, man. Why it's fucking hard?
 ```
 
+### 41
+```
+are you being dumb? start on all issues mentioned and fix all
+```
+
 ---
 
 ## B. Product mottos (extended)
