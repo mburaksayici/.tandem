@@ -332,6 +332,19 @@ Just as I said, for every stuff you should do it. For every stuff you should do 
 can you commit all changes and redeploy the app as if its first time installment? i also observe that during choosing folders when first login to import, im able to choose only one folder and not more. it sohuldnt be the case
 ```
 
+### 36
+```
+modernize the look of the app completely. the buttons, eetc. all.
+
+do more work to modernise to be elegant ish app ever made like macos
+
+do mooore work and thinking think all perspective of app how it looks moderniseeeee
+
+THINNK MORE THINK MOREE EXTEEEENNND THINK MOREEEEEEE
+
+MOOORE MOOORE MOOOOOREEEE THINK MOREEEEEEEEE
+```
+
 ---
 
 ## B. Product mottos (extended)
