@@ -23,12 +23,15 @@
 .bar-btn, .expand-btn { padding: 0 var(--s3); font-size: var(--t-sm); }
 :is(.bar-btn, .expand-btn) > svg { color: var(--text-dim); }
 
-.btn-primary, .bar-primary { background: var(--primary); color: var(--primary-fg); font-weight: 600; box-shadow: var(--shadow-primary); }
+.btn-primary, .bar-primary { position: relative; overflow: hidden; background: var(--primary-fill); color: var(--primary-fg); font-weight: 600; box-shadow: var(--shadow-primary); }
+/* a glint crosses the one filled button under the pointer */
+:is(.btn-primary, .bar-primary):not(:disabled)::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.4) 50%, transparent 65%); transform: translateX(-110%); }
+:is(.btn-primary, .bar-primary):hover:not(:disabled)::after { transform: translateX(110%); transition: transform 700ms var(--ease-glide); }
 .btn-danger { background: var(--err); color: var(--bg); font-weight: 600; box-shadow: var(--shadow-primary); } /* only the last step of a delete */
 .btn-warn { background: var(--warn-soft); color: var(--warn-ink); }
 .btn-warn:hover:not(:disabled) { background: color-mix(in srgb, var(--warn) 20%, transparent); }
 :is(.btn-primary, .btn-danger):hover:not(:disabled) { filter: brightness(1.08); }
-.bar-primary:hover:not(:disabled) { background: var(--primary); filter: brightness(1.08); }
+.bar-primary:hover:not(:disabled) { background: var(--primary-fill); filter: brightness(1.08); }
 .bar-primary > svg { color: inherit; }
 
 /* disabled drops the fill: a faded fill reads as a live grey button */

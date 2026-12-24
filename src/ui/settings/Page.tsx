@@ -7,7 +7,8 @@ import { beep } from "../lib/beep";
 import { CodeHosts } from "./CodeHosts";
 import { Providers } from "./Providers";
 import "./settings.css";
-import { ONE_HALF, resolvedTheme, useSettings, type Settings, type Style } from "./store";
+import { FAMILIES } from "../theme/themes";
+import { CLASSICS, ONE_HALF, resolvedTheme, useSettings, type Settings, type Style } from "./store";
 
 const TABS = [
   { id: "general", label: "General", icon: Bell, title: "General", sub: "Sounds and alerts for conversations and CI/CD." },
@@ -143,45 +144,56 @@ const THEMES = [
   { value: "system", label: "System", icon: Monitor },
 ] as const;
 
-const STYLES: { value: Style; label: string }[] = [
-  { value: "graphite", label: "tandem" },
-  { value: "classic", label: "Modern" },
-  { value: "solarized", label: "Solarized" },
-  { value: "contrast", label: "High contrast" },
-  { value: "monokai", label: "Monokai" },
-  { value: "abyss", label: "Abyss" },
-  { value: "quiet", label: "Quiet light" },
-];
+const CLASSIC_NAMES: Record<(typeof CLASSICS)[number], string> = {
+  graphite: "tandem classic", classic: "Modern", solarized: "Solarized", contrast: "High contrast", monokai: "Monokai", abyss: "Abyss", quiet: "Quiet light",
+};
+
+/** A theme's own colours on a tiny app: the tile carries data-style + data-theme, so its real tokens apply inside. */
+const Preview = (p: { style: Style; half: "dark" | "light"; children?: React.ReactNode }) => (
+  <span className="set-theme-preview" data-style={p.style} data-theme={p.half} aria-hidden>
+    <span className="tp-rail" /><span className="tp-card"><i /><i /><i /></span><span className="tp-card tp-card-2"><i /><i /></span><span className="tp-btn" />
+    {p.children}
+  </span>
+);
+
+function StyleTile(p: { style: Style; half: "dark" | "light"; label: string }) {
+  const [s, update] = useSettings();
+  const on = s.style === p.style && resolvedTheme(s) === p.half;
+  // "System" stays on when it already lands on this half
+  const pick = () => update({ style: p.style, ...(resolvedTheme({ ...s, style: p.style }) !== p.half && { theme: p.half }) });
+  return (
+    <button role="radio" aria-checked={on} className="set-theme" onClick={pick}>
+      <Preview style={p.style} half={p.half} />
+      <span className="set-theme-label">{p.label}{on && <Check size={16} aria-hidden className="set-theme-check" />}</span>
+    </button>
+  );
+}
 
 function Appearance() {
   const [s, update] = useSettings();
   const half = ONE_HALF[s.style];
+  const family = FAMILIES.find((f) => f.id === s.style);
   return (
     <>
-      <Section title="Style" description="tandem's own colours, or a classic editor theme. Most have a dark and a light half; Monokai, Abyss and Quiet light come in one.">
-        <div className="set-themes set-styles" role="radiogroup" aria-label="Style">
-          {STYLES.map((t) => (
-            <button key={t.value} role="radio" aria-checked={s.style === t.value} className="set-theme" onClick={() => update({ style: t.value })}>
-              <span className="set-theme-preview" data-style={t.value} data-theme={resolvedTheme({ ...s, style: t.value })} aria-hidden>
-                <span className="tp-rail" /><span className="tp-card" /><span className="tp-card tp-card-2" /><span className="tp-dock" />
-              </span>
-              <span className="set-theme-label">{t.label}{s.style === t.value && <Check size={16} aria-hidden className="set-theme-check" />}</span>
-            </button>
-          ))}
+      {(["dark", "light"] as const).map((h) => (
+        <Section key={h} title={h === "dark" ? "Dark themes" : "Light themes"} description={h === "dark" ? "Each has a light partner, in the same place in the list below." : "Sand is the softest for long reading."}>
+          <div className="set-themes set-styles" role="radiogroup" aria-label={h === "dark" ? "Dark themes" : "Light themes"}>
+            {FAMILIES.map((f) => <StyleTile key={f.id} style={f.id} half={h} label={f[h]} />)}
+          </div>
+        </Section>
+      ))}
+      <Section title="Classics" description="The older styles and editor themes. High contrast draws lines instead of light.">
+        <div className="set-themes set-styles" role="radiogroup" aria-label="Classics">
+          {CLASSICS.map((c) => <StyleTile key={c} style={c} half={resolvedTheme({ ...s, style: c })} label={CLASSIC_NAMES[c]} />)}
         </div>
       </Section>
-      <Section title="Theme" description={half && `${STYLES.find((t) => t.value === s.style)!.label} only comes in ${half}; pick another style to use this.`}>
-        <div className="set-themes" role="radiogroup" aria-label="Theme">
+      <Section title="Light or dark" description={half ? `${CLASSIC_NAMES[s.style as (typeof CLASSICS)[number]]} only comes in ${half}; pick another theme to use this.` : family && `${family.dark} by night, ${family.light} by day. System follows your computer.`}>
+        <div className="set-themes" role="radiogroup" aria-label="Light or dark">
           {THEMES.map((t) => (
             <button key={t.value} role="radio" aria-checked={s.theme === t.value} className="set-theme" onClick={() => update({ theme: t.value })}>
-              <span className="set-theme-preview" data-style={s.style} data-theme={t.value === "light" ? "light" : "dark"} aria-hidden>
-                <span className="tp-rail" /><span className="tp-card" /><span className="tp-card tp-card-2" /><span className="tp-dock" />
-                {t.value === "system" && (
-                  <span className="tp-light-half" data-style={s.style} data-theme="light">
-                    <span className="tp-rail" /><span className="tp-card" /><span className="tp-card tp-card-2" /><span className="tp-dock" />
-                  </span>
-                )}
-              </span>
+              <Preview style={s.style} half={t.value === "light" ? "light" : "dark"}>
+                {t.value === "system" && <span className="tp-light-half"><Preview style={s.style} half="light" /></span>}
+              </Preview>
               <span className="set-theme-label"><t.icon size={16} aria-hidden /> {t.label}{s.theme === t.value && <Check size={16} aria-hidden className="set-theme-check" />}</span>
             </button>
           ))}

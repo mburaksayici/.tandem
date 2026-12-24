@@ -63,7 +63,7 @@
 
 .set-select { min-width: 200px; }
 
-/* theme tiles with a tiny preview of the app */
+/* theme tiles: a tiny app in the theme's own colours */
 .set-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); padding: var(--s5); }
 .set-theme { display: flex; flex-direction: column; gap: var(--s3); padding: 0; border: 0; background: none; color: var(--text); cursor: default; text-align: left; }
 .set-theme-preview {
@@ -72,20 +72,22 @@
   border-radius: var(--r2);
   border: 2px solid var(--set-line);
   overflow: hidden;
-  --p-bg: #1f1f1f; --p-surface: #181818; --p-line: #333; --p-accent: #4daafc;
-  background: var(--p-bg);
+  background: radial-gradient(90% 90% at 100% 0, color-mix(in srgb, var(--glow-1, var(--bg)) 40%, transparent), transparent), radial-gradient(80% 70% at 40% 120%, color-mix(in srgb, var(--glow-2, var(--bg)) 40%, transparent), transparent), var(--bg);
 }
-/* tiles carry data-style + data-theme, so the real tokens of the chosen style apply inside them */
-.set-theme-preview[data-style], .tp-light-half { --p-bg: var(--bg); --p-surface: var(--surface); --p-line: var(--border); --p-accent: var(--primary); }
-.set-styles { grid-template-columns: repeat(4, 1fr); }
-/* System: the light half of the same style, clipped over the dark one */
-.tp-light-half { position: absolute; inset: 0; background: var(--p-bg); clip-path: inset(0 0 0 50%); }
+.set-styles { grid-template-columns: repeat(5, 1fr); gap: var(--s4) var(--s3); }
+.set-styles .set-theme { gap: var(--s2); }
+.set-styles .set-theme-label { font-size: var(--t-sm); }
+@media (max-width: 1100px) { .set-styles { grid-template-columns: repeat(3, 1fr); } }
+/* System: the light partner, clipped over the dark one */
+.tp-light-half { position: absolute; inset: -2px; clip-path: inset(0 0 0 50%); }
+.tp-light-half > .set-theme-preview { display: block; width: 100%; height: 100%; box-sizing: border-box; aspect-ratio: auto; }
 .set-theme[aria-checked="true"] .set-theme-preview { border-color: var(--accent); }
 .set-theme:hover .set-theme-preview { border-color: color-mix(in srgb, var(--accent) 50%, var(--set-line)); }
-.tp-rail { position: absolute; inset: 0 auto 0 0; width: 11%; background: var(--p-surface); border-right: 1px solid var(--p-line); }
-.tp-card { position: absolute; left: 20%; top: 18%; width: 30%; height: 26%; border-radius: var(--r1); background: var(--p-surface); border: 1px solid var(--p-line); }
-.tp-card-2 { left: 26%; top: 54%; width: 34%; border-top: 2px solid var(--p-accent); }
-.tp-dock { position: absolute; inset: 0 0 0 auto; width: 26%; background: var(--p-surface); border-left: 1px solid var(--p-line); }
+.tp-rail { position: absolute; inset: 0 auto 0 0; width: 14%; background: var(--bg-app); border-right: 1px solid var(--border); }
+.tp-card { position: absolute; left: 22%; top: 16%; width: 38%; height: 40%; box-sizing: border-box; padding: 6% 5%; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border-strong); display: flex; flex-direction: column; gap: 4px; }
+.tp-card i { height: 3px; border-radius: 2px; background: var(--text-dim); } .tp-card i:first-child { width: 70%; height: 4px; background: var(--text); } .tp-card i:nth-child(3) { width: 80%; }
+.tp-card-2 { left: 66%; width: 26%; } .tp-card-2 i:first-child { background: var(--accent); }
+.tp-btn { position: absolute; left: 22%; bottom: 14%; width: 26%; height: 13%; border-radius: 99px; background: var(--primary); }
 .set-theme-label { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-ui); font-weight: 550; }
 .set-theme-check { margin-left: auto; color: var(--accent); }
 

@@ -2,10 +2,10 @@
   position: absolute;
   inset: 0;
   --xy-background-pattern-color: color-mix(in srgb, var(--text-dim) 16%, transparent);
-  --xy-background-color: var(--bg); /* else the library paints its own grey over every style */
+  --xy-background-color: transparent; /* else the library paints its own grey over every style */
 }
 
-.canvas .react-flow { background: var(--bg); }
+.canvas .react-flow { background: none; }
 .canvas .react-flow__node { cursor: pointer; }
 .canvas .react-flow__node.dragging { cursor: grabbing; }
 /* a hovered card rises above its neighbours as it grows */
@@ -39,10 +39,16 @@
 .canvas-voice { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--s2); pointer-events: none; }
 .canvas-voice > * { pointer-events: auto; }
 .canvas-voice .composer-mic { /* the canvas's own way in: a filled accent button with a soft glow, not a grey icon */
-  width: 68px; height: 68px; background: var(--accent); color: var(--accent-fg);
+  isolation: isolate; width: 68px; height: 68px; background: var(--accent); color: var(--accent-fg);
   box-shadow: var(--shadow-primary), 0 0 0 6px var(--accent-soft), 0 10px 32px color-mix(in srgb, var(--accent) 32%, transparent);
   transition: transform 140ms var(--ease-out), box-shadow 140ms ease-out;
 }
+.canvas-voice .composer-mic::before { /* light turning slowly inside the button */
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%;
+  background: conic-gradient(var(--accent), var(--mic-hi), var(--accent), var(--mic-lo), var(--accent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4); animation: card-spin 8s linear infinite;
+}
+[data-inactive] .canvas-voice .composer-mic::before { animation-play-state: paused; }
 .canvas-voice .composer-mic svg { width: 28px; height: 28px; }
 .canvas-voice .composer-mic:hover:not(:disabled) { background: var(--accent); color: var(--accent-fg); transform: scale(1.06); }
 .canvas-voice .composer-mic[aria-pressed="true"] { color: var(--accent-fg); animation: mic-halo 1.4s ease-out infinite; }
@@ -81,12 +87,23 @@
   row-gap: 6px;
   padding: var(--s4) var(--s4) var(--s4) 18px;
   border: 1px solid transparent; /* drawn only when the state needs it; the shadow holds the edge */
-  border-radius: 14px;
-  background: var(--surface);
+  border-radius: 18px;
+  background: var(--card-fill);
   box-shadow: var(--shadow-card);
   transform-origin: 50% 40%;
-  transition: transform 140ms var(--ease-out), box-shadow 140ms ease-out, border-color 140ms ease-out;
+  transition: transform 260ms var(--ease-glide), box-shadow 260ms ease-out, border-color 140ms ease-out;
+  animation: rise 640ms var(--ease-glide) backwards;
 }
+/* cards come up one after another; past the sixth they share the last beat, so a full canvas is never slow */
+.react-flow__node:nth-child(2) .card { animation-delay: 50ms; } .react-flow__node:nth-child(3) .card { animation-delay: 100ms; }
+.react-flow__node:nth-child(4) .card { animation-delay: 150ms; } .react-flow__node:nth-child(5) .card { animation-delay: 200ms; }
+.react-flow__node:nth-child(n + 6) .card { animation-delay: 250ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
+.card::after { /* light runs over the glass under the pointer */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(112deg, transparent 42%, color-mix(in srgb, var(--edge) 16%, transparent) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat;
+}
+.react-flow__node:hover .card::after { background-position: -40% 0; transition: background-position 1s var(--ease-glide); }
 .card > .state { margin-top: 4px; align-self: start; }
 .react-flow__node:hover .card {
   transform: scale(1.08);
@@ -139,38 +156,40 @@
 .card-meta:not(:has(.chip, .card-model)) { display: none; }
 .card-model { white-space: nowrap; font-family: var(--mono); }
 
-/* latest: active in the last 10 minutes (else the 5 newest) pop in with an accent border and a soft glow; needs-you keeps its amber edge */
-.react-flow__node.card-latest .card { box-shadow: var(--shadow-card), 0 0 0 3px var(--accent-soft), 0 0 28px color-mix(in srgb, var(--accent) 20%, transparent); animation: card-pop 560ms var(--ease-out), card-hop 2.4s 600ms ease-in-out infinite; /* no fill: hover scale takes over once it lands */ }
-.react-flow__node.card-latest:hover .card { animation-play-state: paused; } /* hold still under the pointer so the click lands */
-.react-flow__node.card-latest .card:not([data-state="needs-you"]) { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
-.react-flow__node.card-latest:hover .card { box-shadow: var(--shadow-pop), 0 0 0 3px var(--accent-soft), 0 0 36px color-mix(in srgb, var(--accent) 28%, transparent); }
+/* latest: active in the last 10 minutes (else the 5 newest) glow softly; needs-you keeps its amber edge */
+.react-flow__node.card-latest .card { box-shadow: var(--shadow-card), 0 0 30px color-mix(in srgb, var(--accent) 16%, transparent); }
+.react-flow__node.card-latest .card:not([data-state="needs-you"]) { border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
+.react-flow__node.card-latest:hover .card { box-shadow: var(--shadow-pop), 0 0 40px color-mix(in srgb, var(--accent) 26%, transparent); }
 .react-flow__node.card-latest .card-time { color: var(--accent); }
-@keyframes card-pop { 0% { transform: scale(0.9); opacity: 0.4; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: none; } }
-@keyframes card-hop { 0%, 60%, 100% { translate: 0; } 72% { translate: 0 -8px; } 84% { translate: 0 0; } 90% { translate: 0 -3px; } } /* translate, not transform: hover scale still applies */
 
-/* running and latest: a bright arc travels round the border, wherever the card is.
+/* running: a thin light travels round the border, wherever the card is.
    A static gradient spun with transform, so the compositor animates it instead of a repaint per frame */
 .card { position: relative; }
 .card-ring {
   display: none; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
-  padding: 2px; border-radius: inherit; overflow: hidden; /* 2px ring over the 1px border; overflow keeps the spinning square inside the radius */
+  padding: 1.5px; border-radius: inherit; overflow: hidden; /* the ring over the 1px border; overflow keeps the spinning square inside the radius */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.card[data-state="running"] > .card-ring, .react-flow__node.card-latest .card-ring { display: block; }
+.card[data-state="running"] > .card-ring { display: block; }
 .card-ring::before {
   content: ""; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; translate: -50% -50%; /* covers the card's diagonal at any angle */
-  background: conic-gradient(transparent 0 55%, color-mix(in srgb, var(--accent) 40%, transparent) 75%, var(--accent) 95%, transparent);
-  animation: card-spin 2.2s linear infinite;
+  background: conic-gradient(transparent 0 55%, color-mix(in srgb, var(--accent) 40%, transparent) 78%, var(--edge) 96%, transparent);
+  animation: card-spin 4.8s linear infinite;
 }
 @keyframes card-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .react-flow__node.card-latest .card { animation: none; }
   .card-ring::before { animation: none; background: var(--accent); } /* a still accent ring */
 }
 
-/* needs-you: an amber edge, no glow; error shows in its icon only */
-.card[data-state="needs-you"] { border-color: color-mix(in srgb, var(--warn) 70%, transparent); }
+/* needs-you: warm glass and an edge that breathes; error shows in its icon only */
+.card[data-state="needs-you"] { background: linear-gradient(165deg, color-mix(in srgb, var(--amber) 16%, var(--surface)), var(--surface) 62%); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.card[data-state="needs-you"]::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--warn), 0 0 34px color-mix(in srgb, var(--amber) 30%, transparent); animation: breathe 3.6s ease-in-out infinite;
+}
+[data-inactive] .card[data-state="needs-you"]::before { animation-play-state: paused; }
+@keyframes breathe { 50% { opacity: 0.35; } }
 
 /* ---- state icon (StateBadge): shape first, colour second ---- */
 .state { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; color: var(--text-faint); }
@@ -194,8 +213,11 @@
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   animation: fade-in 200ms ease-out;
 }
+.expanded :is(.msg-user, .tool, .perm) { animation: rise 420ms var(--ease-glide) backwards; }
 .expanded[data-closing]::before { animation: fade-out 200ms ease-out forwards; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }

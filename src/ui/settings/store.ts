@@ -1,9 +1,11 @@
 // App preferences: kept in localStorage, read anywhere (getSettings) or live in React (useSettings), applied to <html>.
 import type { AgentKind, PermissionMode } from "@shared/types";
 import { useSyncExternalStore } from "react";
+import { FAMILIES } from "../theme/themes";
 
-/** Token sets, see theme/tokens.css ("graphite" is the tandem house style, "classic" is Modern). */
-export const STYLES = ["graphite", "classic", "solarized", "contrast", "monokai", "abyss", "quiet"] as const;
+/** The older styles in theme/tokens.css ("graphite" was the house style, "classic" is Modern). */
+export const CLASSICS = ["graphite", "classic", "solarized", "contrast", "monokai", "abyss", "quiet"] as const;
+export const STYLES = [...FAMILIES.map((f) => f.id), ...CLASSICS] as const;
 export type Style = (typeof STYLES)[number];
 /** Styles with only one half: they ignore the Theme setting. */
 export const ONE_HALF: Partial<Record<Style, "dark" | "light">> = { monokai: "dark", abyss: "dark", quiet: "light" };
@@ -11,6 +13,7 @@ export const ONE_HALF: Partial<Record<Style, "dark" | "light">> = { monokai: "da
 export interface Settings {
   theme: "dark" | "light" | "system";
   style: Style;
+  look: number; // 2: the 30 themes. Saved without it, the old house style moves to the new one, once
   scale: number; // whole-UI zoom: 0.9 … 1.3
   reduceMotion: boolean;
   sounds: boolean; // beeps for "needs you" and "done"
@@ -24,7 +27,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  theme: "dark", style: "graphite", scale: 1, reduceMotion: false, sounds: true, systemNotifications: true, ciFailures: true, ciPasses: true,
+  theme: "dark", style: "midnight", look: 2, scale: 1, reduceMotion: false, sounds: true, systemNotifications: true, ciFailures: true, ciPasses: true,
   defaultAgent: "claude", defaultModel: "claude-opus-5-6", defaultMode: "acceptEdits", sidebarLatest: 5,
 };
 
@@ -35,8 +38,8 @@ function load(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings>;
     const legacyTheme = localStorage.getItem("tandem.theme"); // before Settings existed
-    const style = STYLES.includes(saved.style as Style) ? saved.style! : "graphite"; // studio and console were retired
-    return { ...DEFAULTS, ...(legacyTheme === "light" && { theme: "light" as const }), ...saved, style, ...(saved.defaultModel == null && (saved.defaultAgent ?? "claude") === "claude" && { defaultModel: DEFAULTS.defaultModel }) };
+    const style = STYLES.includes(saved.style as Style) && (saved.look || saved.style !== "graphite") ? saved.style! : "midnight"; // studio and console were retired
+    return { ...DEFAULTS, ...(legacyTheme === "light" && { theme: "light" as const }), ...saved, style, look: 2, ...(saved.defaultModel == null && (saved.defaultAgent ?? "claude") === "claude" && { defaultModel: DEFAULTS.defaultModel }) };
   } catch {
     return DEFAULTS;
   }

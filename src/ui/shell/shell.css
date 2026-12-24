@@ -3,8 +3,27 @@
   grid-template-columns: var(--sidebar) 1fr;
   grid-template-rows: var(--h-bar) 1fr;
   height: 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   background: var(--chrome);
 }
+/* two slow lights behind the window. The content sheet is solid, so it carries the same pair, offset to line up with these.
+   Only transform moves, on the compositor; an inactive window holds still */
+:is(.shell, .content)::before, :is(.shell, .content)::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+:is(.shell, .content)::before {
+  top: -520px; right: -300px; width: 1300px; height: 900px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-1) var(--glow-a), transparent), color-mix(in srgb, var(--glow-1) calc(var(--glow-a) / 3), transparent) 55%, transparent);
+  animation: drift 24s ease-in-out infinite alternate;
+}
+:is(.shell, .content)::after {
+  bottom: -560px; right: 140px; width: 1200px; height: 780px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-2) var(--glow-a), transparent), transparent);
+  animation: drift 32s ease-in-out infinite alternate-reverse;
+}
+.content::before { top: calc(-520px - var(--h-bar)); }
+@keyframes drift { to { transform: translate(-200px, 70px) scale(1.15); } }
+[data-inactive] :is(.shell, .content)::before, [data-inactive] :is(.shell, .content)::after { animation-play-state: paused; }
 .shell[data-sidebar="closed"] { grid-template-columns: var(--rail) 1fr; }
 
 /* ---- title bar: panels left, search centre, what needs you right ---- */
@@ -172,7 +191,12 @@
 }
 .side-item svg { flex: none; }
 .side-item:hover { background: var(--fill-1); color: var(--text); }
-.side-item[aria-current="page"] { background: var(--fill-2); color: var(--text); font-weight: 550; }
+.side-item[aria-current="page"] { background: linear-gradient(90deg, color-mix(in srgb, var(--edge) 18%, transparent), color-mix(in srgb, var(--edge) 5%, transparent)); color: var(--text); font-weight: 550; }
+.side-item[aria-current="page"]::before { /* a thin light beside the page you are on */
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px;
+  background: var(--edge); box-shadow: 0 0 10px color-mix(in srgb, var(--edge) 70%, transparent); animation: side-light 360ms var(--ease-glide);
+}
+@keyframes side-light { from { transform: scaleY(0); opacity: 0; } }
 .side-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-conv { font-weight: 450; }
 .side-meta { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--text-faint); }
@@ -246,11 +270,16 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  isolation: isolate;
   background: var(--bg);
   /* one sheet on the chrome: a single soft corner where the two meet, flush with the window elsewhere so no room is lost */
   border-top-left-radius: var(--r3);
   box-shadow: 0 0 0 var(--hairline) var(--line), 0 0 24px rgb(0 0 0 / 0.06);
 }
+
+/* a page arrives instead of appearing; the canvas brings its cards in itself */
+.content > *:not(.canvas) { animation: page-in 380ms var(--ease-glide); }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
 
 .empty {
   height: 100%;
@@ -328,7 +357,6 @@
   min-height: 52px;
   padding: 0 var(--s4) 0 var(--s5);
   box-sizing: border-box;
-  background: var(--bg);
 }
 .page-head-in { flex: 1; min-width: 0; max-width: var(--pcol, none); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: 6px 0; } /* narrow: the tools wrap under the title */
 .page-head-in > div:first-child { display: flex; align-items: baseline; gap: var(--s3); min-width: 0; }

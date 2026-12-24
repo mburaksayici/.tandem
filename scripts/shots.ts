@@ -1,7 +1,7 @@
 // Screenshots of every page, both themes, for design review (AIDEMarketing/design/DESIGN.md §7 P0).
 // Needs a sandboxed dev server first (never the real ~/.tandem):
 //   TANDEM_DATA_DIR=$(mktemp -d) TANDEM_PORT=7420 TANDEM_TOKEN=dev bun src/server/main.ts & bunx vite &
-// then: bun scripts/shots.ts [outDir] [width,width…] [style] [page,page…]   (defaults: /tmp/tandem-shots, 1440, graphite, all)
+// then: bun scripts/shots.ts [outDir] [width,width…] [style] [page,page…]   (defaults: /tmp/tandem-shots, 1440, midnight, all)
 // SHOTS_BROWSER=webkit renders as the Mac app does (WKWebView).
 import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -10,7 +10,7 @@ import { chromium, webkit, type Page } from "playwright-core";
 
 const out = process.argv[2] ?? "/tmp/tandem-shots";
 const widths = (process.argv[3] ?? "1440").split(",").map(Number);
-const style = process.argv[4] ?? "graphite";
+const style = process.argv[4] ?? "midnight";
 const only = process.argv[5]?.split(",");
 mkdirSync(out, { recursive: true });
 
@@ -44,7 +44,7 @@ async function shoot({ width, theme, id }: (typeof jobs)[number]) {
   await page.addInitScript(([settings, guide]) => {
     localStorage.setItem("tandem.settings", settings!);
     if (!guide) localStorage.setItem("tandem.onboarded", "1"); // else the first-run guide covers every page
-  }, [JSON.stringify({ theme, style }), id === "onboarding" ? "1" : ""]);
+  }, [JSON.stringify({ theme, style, look: 2 }), id === "onboarding" ? "1" : ""]);
   await page.goto(`http://localhost:5173/?fake=1${id === "repos" ? "&ghfake=1" : ""}`, { timeout: 20_000 });
   await page.waitForSelector(".sidebar");
   await page.waitForTimeout(700);
