@@ -22,7 +22,7 @@ import { MicButton, useLive } from "../chat/Dictation";
 import { getSettings } from "../settings/store";
 import { intoPage } from "../shell/arrows";
 import { latest } from "./time";
-import { shown, SHOWS, type Show } from "./show";
+import { KINDS, parseShow, SHOW_MAX, showLabel, shown, type Show, type ShowKind } from "./show";
 import { useConversations } from "./useConversations";
 
 const nodeTypes = { conv: Card };
@@ -30,12 +30,14 @@ const GROW_MS = 200;
 let lastComposerAt: { x: number; y: number; featureId?: string } | null = null; // survives leaving the canvas
 const RECENT_GAP = 40;
 // xyflow reads a bare number as pixels (0.2 became 0px): clear the toolbar on top and the mic below
-const FIT_PAD = { top: "96px", bottom: "128px", left: "48px", right: "48px" } as const;
+const FIT_PAD = { top: "44px", bottom: "128px", left: "48px", right: "48px" } as const;
 /** As many columns as fit at full size (readable type beats more cards), at least two. */
 const recentCols = (width: number, margin: number) => Math.max(2, Math.floor((width - 2 * margin + RECENT_GAP) / (CARD_W + RECENT_GAP)));
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SUB_KEY = "tandem.subpanel."; // + panel id: the group the canvas is opened on
 const SHOW_KEY = "tandem.show."; // + panel id: which cards are on show
+/** The Show menu's rows: words before and after the row's own number. */
+const SHOW_ROWS: Record<ShowKind, [string, string]> = { all: ["All conversations", ""], days: ["Active in the last", "days"], latest: ["Latest", "conversations"], group: ["Latest", "per group"] };
 
 /** The near-full-screen chat window: fades and scales in, and back out when `closing`. */
 function Expanded(props: { closing: boolean; onClosed: () => void; fill?: boolean; children: React.ReactNode }) {
@@ -66,8 +68,8 @@ function Canvas() {
   const [open, setOpen] = useState<{ id: string; full: boolean; closing: boolean } | null>(null);
   const [now, setNow] = useState(Date.now); // a minute tick: lit cards go dark once they age out, old ones leave the Show filter
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
-  const [show, setShow] = useState<Show>(() => (localStorage.getItem(SHOW_KEY + active?.id) as Show | null) ?? "all");
-  useEffect(() => { localStorage.setItem(SHOW_KEY + active?.id, show); }, [show]);
+  const [show, setShow] = useState<Show>(() => parseShow(localStorage.getItem(SHOW_KEY + active?.id)));
+  useEffect(() => { localStorage.setItem(SHOW_KEY + active?.id, JSON.stringify(show)); }, [show]);
   const inSub = sub ? convs.filter((c) => c.featureId === sub) : convs;
   const onShow = shown(inSub, show, now);
   // the open conversation stays drawn even when the filter would hide it (History's "Bring back" opens old ones)
@@ -90,7 +92,7 @@ function Canvas() {
   const [fitted, setFitted] = useState(false); // the first fit has landed: opening a card before it would be zoomed back out
   const [features, setFeatures] = useState<Feature[]>([]);
   const [lassoing, setLassoing] = useState(false);
-  const [suggest, setSuggest] = useState<{ agent: AgentKind; max: number; busy: boolean; proposals: GroupProposal[] | null } | null>(null);
+  const [suggest, setSuggest] = useState<{ agent: AgentKind; count: number; busy: boolean; proposals: GroupProposal[] | null } | null>(null);
   const [recentColumns, setRecentColumns] = useState(2);
   const [recent, setRecent] = useState(false); // cards temporarily laid out newest-first; their saved positions are untouched
   const [tween, setTween] = useState(false); // keep the slide animation on while cards settle back
@@ -279,7 +281,7 @@ function Canvas() {
 
   const runSuggest = () => {
     setSuggest((s) => ({ ...s!, busy: true }));
-    api("POST /api/panels/:id/features/suggest", { params: { id: active!.id }, body: { agent: suggest!.agent, max: suggest!.max } })
+    api("POST /api/panels/:id/features/suggest", { params: { id: active!.id }, body: { agent: suggest!.agent, count: suggest!.count } })
       .then((proposals) => setSuggest((s) => s && { ...s, busy: false, proposals }), (err: Error) => { setSuggest((s) => s && { ...s, busy: false }); setError(err.message); });
   };
 
@@ -435,7 +437,7 @@ function Canvas() {
       {picked && <FeaturePrompt count={picked.ids.length} features={features} at={picked.at} onNew={groupNew} onJoin={group} onCancel={() => setPicked(null)} />}
 
       {suggest && (
-        <SuggestPanel {...suggest} titles={new Map(convs.map((c) => [c.id, c.title]))} onAgent={(agent) => setSuggest({ ...suggest, agent })} onMax={(max) => setSuggest({ ...suggest, max })}
+        <SuggestPanel {...suggest} titles={new Map(convs.map((c) => [c.id, c.title]))} onAgent={(agent) => setSuggest({ ...suggest, agent })} onCount={(count) => setSuggest({ ...suggest, count })}
           onRun={runSuggest} onApply={applySuggest} onClose={() => setSuggest(null)} />
       )}
 
@@ -455,15 +457,25 @@ function Canvas() {
             {matches && <span className="canvas-find-n">{matches.size}</span>}
           </label>
         )}
-        {hidden > 0 && <button className="link-btn canvas-hidden" title="Out of view, not closed. Click to show all" aria-label={`${hidden} hidden: show all`} onClick={() => setShow("all")}>{hidden} hidden</button>}
         <div className="head-menu-wrap">
           <button className="head-btn" aria-haspopup="menu" aria-expanded={menu === "show"} title="Hide older conversations from view; nothing is closed or moved"
             onClick={() => setMenu(menu === "show" ? null : "show")}>
-            <Eye size={16} aria-hidden /> {SHOWS.find((o) => o.id === show)!.short} <ChevronDown size={14} aria-hidden />
+            <Eye size={16} aria-hidden /> {showLabel(show)}{hidden > 0 && <span className="show-hidden">{hidden} out of view</span>} <ChevronDown size={14} aria-hidden />
           </button>
           {menu === "show" && (
-            <div className="pop composer-menu head-menu" role="menu">
-              {SHOWS.map((o) => <button key={o.id} role="menuitemradio" aria-checked={show === o.id} onClick={() => { setShow(o.id); setMenu(null); }}>{o.label}</button>)}
+            <div className="pop composer-menu head-menu show-menu" role="menu" aria-label="Show">
+              {KINDS.map((k) => (
+                <div key={k} className="show-row">
+                  <button role="menuitemradio" aria-checked={show.kind === k} onClick={() => { setShow({ ...show, kind: k }); setMenu(null); }}>{SHOW_ROWS[k][0]}</button>
+                  {k !== "all" && (
+                    <label className="show-n">
+                      <input type="number" min={1} max={SHOW_MAX} value={show[k]} aria-label={`${SHOW_ROWS[k][0]} how many ${SHOW_ROWS[k][1]}`}
+                        onChange={(e) => setShow({ ...show, kind: k, [k]: Math.min(SHOW_MAX, Math.max(1, Math.round(+e.target.value) || 1)) })} />
+                      {SHOW_ROWS[k][1]}
+                    </label>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -494,7 +506,7 @@ function Canvas() {
           <Group size={16} aria-hidden /> Group
         </button>
         <button className="head-btn" aria-pressed={!!suggest} data-hint={(!suggest && !features.length && convs.filter((c) => !c.featureId).length >= 4) || undefined} title="Let an agent propose groups for the conversations that have none; you approve before anything moves"
-          disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, max: 5, busy: false, proposals: null })}>
+          disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, count: 5, busy: false, proposals: null })}>
           <Sparkles size={16} aria-hidden /> Suggest groups
         </button>
         <button className="head-btn" data-hint={nothingYet || undefined} title="Bring your Claude Code, Codex, Gemini CLI and OpenCode sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>

@@ -18,18 +18,18 @@ const schema = {
 };
 
 /** Numbered 1..N so the model can't invent a real id and the prompt stays short. */
-export function buildPrompt(cands: Candidate[], features: Pick<Feature, "name">[], max: number): string {
+export function buildPrompt(cands: Candidate[], features: Pick<Feature, "name">[], count: number): string {
   return [
     `Existing groups: ${features.length ? features.map((f) => JSON.stringify(f.name)).join(", ") : "(none)"}`,
-    "Group these coding conversations by topic. Put one in an existing group if it fits (use the exact name). Create a new group only for 2 or more conversations. Leave unrelated ones out.",
-    `Make at most ${max} groups in total.`,
+    `Sort these coding conversations by topic into exactly ${count} groups, no fewer and no more. Every conversation goes into one group.`,
+    `An existing group can take conversations that fit it (use its exact name) and counts toward the ${count}.`,
     'Reply with JSON only: {"groups":[{"name":"...","ids":[1,2]}]}',
     ...cands.map((c, i) => `${i + 1}: ${c.title.replace(/\s+/g, " ").trim()}`),
   ].join("\n");
 }
 
-/** Model output to proposals. Drops unknown or repeated ids, new groups with fewer than 2 members, and all but the `max` biggest. */
-export function toProposals(raw: unknown, cands: Candidate[], features: Pick<Feature, "id" | "name">[], max: number): GroupProposal[] {
+/** Model output to proposals. Drops unknown or repeated ids, and all but the `count` biggest groups. */
+export function toProposals(raw: unknown, cands: Candidate[], features: Pick<Feature, "id" | "name">[], count: number): GroupProposal[] {
   const { groups } = zOut.parse(raw);
   const taken = new Set<number>();
   const byName = new Map(features.map((f) => [f.name.toLowerCase(), f]));
@@ -44,16 +44,16 @@ export function toProposals(raw: unknown, cands: Candidate[], features: Pick<Fea
     if (prev) prev.convIds.push(...ids.map((n) => cands[n - 1]!.id));
     else merged.set(key, { featureId: byName.get(key)?.id, name: byName.get(key)?.name ?? name, convIds: ids.map((n) => cands[n - 1]!.id) });
   }
-  const all = [...merged.values()].filter((p) => p.featureId || p.convIds.length >= 2);
-  const keep = new Set([...all].sort((a, b) => b.convIds.length - a.convIds.length).slice(0, max)); // the model may ignore the cap
+  const all = [...merged.values()];
+  const keep = new Set([...all].sort((a, b) => b.convIds.length - a.convIds.length).slice(0, count)); // the model may make too many
   return all.filter((p) => keep.has(p)).map(({ featureId, ...p }) => (featureId ? { featureId, ...p } : p));
 }
 
 export async function suggestGroups(
-  run: (prompt: string) => Promise<unknown>, cands: Candidate[], features: Pick<Feature, "id" | "name">[], max: number,
+  run: (prompt: string) => Promise<unknown>, cands: Candidate[], features: Pick<Feature, "id" | "name">[], count: number,
 ): Promise<GroupProposal[]> {
   if (!cands.length) return [];
-  return toProposals(await run(buildPrompt(cands.slice(0, MAX_CANDIDATES), features, max)), cands, features, max);
+  return toProposals(await run(buildPrompt(cands.slice(0, MAX_CANDIDATES), features, count)), cands, features, count);
 }
 
 /** The JSON schema of the answer, for the helper's `ask`. */

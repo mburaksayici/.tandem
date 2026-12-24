@@ -1,11 +1,13 @@
 .canvas {
   position: absolute;
   inset: 0;
+  --canvas-head: 52px; /* .page-head's height */
   --xy-background-pattern-color: color-mix(in srgb, var(--text-dim) 16%, transparent);
   --xy-background-color: transparent; /* else the library paints its own grey over every style */
 }
 
-.canvas .react-flow { background: none; }
+/* the cards live below the head, never under it: its words never mix with a card's, in any theme */
+.canvas .react-flow { background: none; position: absolute; inset: var(--canvas-head) 0 0 0; width: auto; height: auto; }
 .canvas .react-flow__node { cursor: pointer; }
 .canvas .react-flow__node.dragging { cursor: grabbing; }
 /* a hovered card rises above its neighbours as it grows */
@@ -34,7 +36,7 @@
 .canvas .react-flow__controls-button svg { width: 12px; height: 12px; fill: currentColor; }
 
 /* ---- header: folders left; find, recent, group, new right; the mic sits bottom centre ---- */
-.canvas-head { position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
+.canvas-head { position: absolute; top: 0; left: 0; right: 0; z-index: 10; height: var(--canvas-head); }
 .bar-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-faint); font-weight: 400; }
 .canvas-voice { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--s2); pointer-events: none; }
 .canvas-voice > * { pointer-events: auto; }
@@ -387,10 +389,16 @@
 .canvas-head > button:first-child { flex: 0 1 auto; overflow: hidden; }
 .head-menu-wrap { position: relative; }
 .head-menu { top: calc(100% + var(--s2)); bottom: auto; max-height: 60vh; overflow-y: auto; }
+.pop:is(.head-menu, .suggest-panel) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } /* solid, not glass: cards behind must not show through the words */
 .head-menu [aria-checked="true"] { background: var(--fill-1); font-weight: 600; }
 .groups-btn { height: 36px; padding: 0 var(--s3); font-size: var(--t-ui); font-weight: 550; max-width: 240px; }
 .groups-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.canvas-hidden { flex: none; font-size: var(--t-sm); color: var(--text-dim); }
+.show-hidden { margin-left: 2px; font-size: var(--t-meta); color: var(--text-dim); }
+.show-menu { min-width: 340px; }
+.show-row { display: flex; align-items: center; gap: var(--s2); }
+.show-row > button { flex: 1; }
+.show-n { width: 11em; flex: none; display: inline-flex; align-items: center; gap: var(--s1); padding-right: var(--s2); font-size: var(--t-sm); color: var(--text-dim); white-space: nowrap; }
+.show-n input { width: 4.5em; }
 .suggest-max { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-sm); white-space: nowrap; }
 .suggest-max input { width: 3.5em; }
 
