@@ -1,4 +1,4 @@
-// Timeline entries: one per closed conversation (automatic) or per "log this" (on demand).
+// Timeline entries: one per conversation (on close, or backfilled for open and imported ones) or per "log this" (on demand).
 import type { Database } from "bun:sqlite";
 import type { Conversation, Id, Ms, TimelineCommit, TimelineEntry, TurnDiff } from "@shared/types";
 import { getConversation, listMessages } from "../agent/store";
@@ -38,17 +38,17 @@ const diffFolders = (db: Database, convId: Id): Id[] => [...new Set(
 
 /**
  * Log the work of one conversation since its previous entry (or since it started) until it closed (or now).
- * `writer` null = no model: title + summary only. `forClose` reuses an entry already made for this close instead
- * of adding a second (the close hook and a GET backfill may race).
+ * `writer` null = no model: title + summary only. `at` logs an open conversation at that time instead of now.
+ * `forClose` reuses an entry already made at that time instead of adding a second (the close hook and a GET backfill may race).
  */
 export async function createTimelineEntry(
-  ctx: ServerCtx, convId: Id, opts: { writer: WorkLogWriter | null; forClose?: boolean },
+  ctx: ServerCtx, convId: Id, opts: { writer: WorkLogWriter | null; forClose?: boolean; at?: Ms },
 ): Promise<TimelineEntry> {
   const { db, emit } = ctx;
   const conv = getConversation(db, convId);
   if (!conv) throw new Error(`conversation ${convId} not found`);
   const earlier = entriesOf(db, convId);
-  const ts: Ms = conv.closedAt ?? Date.now();
+  const ts: Ms = conv.closedAt ?? opts.at ?? Date.now();
   const since: Ms = earlier.at(-1)?.ts ?? conv.createdAt;
 
   const folders = foldersOf(db, conv);
@@ -64,7 +64,7 @@ export async function createTimelineEntry(
   const recent = all.filter((m) => m.ts > since);
   const messages = earlier.length && recent.length ? recent : all;
 
-  const existing = opts.forClose && conv.closedAt ? entriesOf(db, convId).find((e) => e.ts === conv.closedAt) : undefined;
+  const existing = opts.forClose ? entriesOf(db, convId).find((e) => e.ts === ts) : undefined;
   let entry = existing ?? insertEntry(db, {
     panelId: conv.panelId, convId, ts, folderIds, commits,
     title: conv.title || "Untitled conversation",
@@ -84,10 +84,14 @@ export async function createTimelineEntry(
   return entry;
 }
 
-/** Closed conversations of the panel that have no entry yet get one now, without the model. */
+/**
+ * Conversations of the panel with no entry yet get one now, without the model: closed ones at their close,
+ * open ones with messages (imported sessions, work not closed yet) at their last activity.
+ */
 export async function backfill(ctx: ServerCtx, panelId: Id): Promise<void> {
-  const missing = ctx.db.query<{ id: string }, [string]>(
-    `SELECT c.id FROM conversations c WHERE c.panel_id = ? AND c.status = 'closed'
+  const missing = ctx.db.query<{ id: string; updated_at: number }, [string]>(
+    `SELECT c.id, c.updated_at FROM conversations c WHERE c.panel_id = ?
+     AND (c.status = 'closed' OR EXISTS (SELECT 1 FROM messages m WHERE m.conv_id = c.id))
      AND NOT EXISTS (SELECT 1 FROM timeline_entries t WHERE t.conv_id = c.id)`).all(panelId);
-  for (const { id } of missing) await createTimelineEntry(ctx, id, { writer: null, forClose: true });
+  for (const { id, updated_at } of missing) await createTimelineEntry(ctx, id, { writer: null, forClose: true, at: updated_at });
 }

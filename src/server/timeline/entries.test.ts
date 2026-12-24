@@ -58,12 +58,13 @@ test("log this twice gives two entries, the second covering only commits after t
   expect(second.commits.map((x) => x.subject)).toEqual(["test: signed fixture"]);
 });
 
-test("backfill logs closed conversations without an entry once, without the model, and skips open ones", async () => {
+test("backfill logs each conversation once without the model: closed at close, open (e.g. imported) at last activity, empty never", async () => {
   conv(["docs"], T + 100_000);
-  conv(["docs"], null);
-  await backfill(ctx(), "p1");
-  await backfill(ctx(), "p1");
-  expect(listEntries(db, "p1").map((e) => e.title)).toEqual(["Webhook"]);
+  conv(["docs"], null, T - 5000);
+  insertConversation(db, { panelId: "p1", agent: "claude", agentSessionId: null, title: "Empty", summary: "",
+    state: "idle", status: "open", folderIds: ["docs"], x: 0, y: 0, isApp: false, closedAt: null }, T);
+  await Promise.all([backfill(ctx(), "p1"), backfill(ctx(), "p1")]); // two GETs racing still log once
+  expect(listEntries(db, "p1").map((e) => e.ts)).toEqual([T - 5000, T + 100_000]);
 });
 
 test("the close hook upgrades an entry backfill already made for that close instead of adding one", async () => {

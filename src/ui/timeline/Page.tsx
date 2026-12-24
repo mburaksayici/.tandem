@@ -153,7 +153,7 @@ export default function TimelinePage() {
   if (entries?.length === 0) {
     return (
       <EmptyState icon={GitGraph} title="No work logged yet"
-        text="Close a conversation and what it did lands here as a title and a paragraph, on a lane per folder, like a git graph."
+        text="What each conversation did lands here as a title and a paragraph, on a lane per folder, like a git graph. Import past sessions or start one on the canvas."
         action="Go to the canvas" onAction={() => go("#/canvas")} />
     );
   }
