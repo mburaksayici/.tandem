@@ -126,7 +126,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     try {
       for (const [i, p] of made.entries()) {
         setProgress(`${agentOf(grouper).label} is grouping ${p.name} by topic (${i + 1} of ${made.length})…`);
-        const proposals = await api("POST /api/panels/:id/features/suggest", { params: { id: p.id }, body: { agent: grouper } });
+        const proposals = await api("POST /api/panels/:id/features/suggest", { params: { id: p.id }, body: { agent: grouper, max: 12 } }); // first run sorts every imported session: the cap, not the canvas default
         const into = new Map<string, string>();
         for (const g of proposals) {
           const fid = g.featureId ?? (await api("POST /api/features", { body: { panelId: p.id, name: g.name } })).id;

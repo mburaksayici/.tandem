@@ -55,7 +55,7 @@ export const zSaveProvider = z.object({
 });
 export const zBindProvider = z.object({ agent: zAgentKind, providerId: z.string().nullable() }); // null = the agent's own sign-in
 export const zCreateFeature = z.object({ panelId: z.string(), name: z.string().trim().min(1).max(80) });
-export const zSuggestGroups = z.object({ agent: zAgentKind }); // the agent whose quota the one call spends
+export const zSuggestGroups = z.object({ agent: zAgentKind, max: z.number().int().min(1).max(12).default(5) }); // the agent whose quota the one call spends; at most `max` groups
 export const zHelper = z.object({ agent: zAgentKind }); // the agent tandem runs its own jobs on (titles, groups, work log, apps)
 /** A proposed grouping. `featureId` set = attach to that existing group; absent = create a group called `name`. */
 export interface GroupProposal { featureId?: string; name: string; convIds: string[] }

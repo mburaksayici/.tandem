@@ -10,9 +10,10 @@ const cands = ["a", "b", "c", "d"].map((id) => ({ id, title: `title ${id}` }));
 const features = [{ id: "f1", name: "Billing" }];
 
 test("prompt numbers the titles and lists existing groups", () => {
-  const p = buildPrompt(cands.slice(0, 2), features);
+  const p = buildPrompt(cands.slice(0, 2), features, 2);
   expect(p).toContain('"Billing"');
   expect(p).toContain("1: title a\n2: title b");
+  expect(p).toContain("at most 2 groups");
 });
 
 test("proposals: attach by name, new needs 2+, unknown and repeated ids dropped", () => {
@@ -21,21 +22,28 @@ test("proposals: attach by name, new needs 2+, unknown and repeated ids dropped"
     { name: "Docs", ids: [2, 3, 1] }, // 1 is already taken
     { name: "Solo", ids: [4] }, // a new group of one is dropped
   ] };
-  expect(toProposals(raw, cands, features)).toEqual([
+  expect(toProposals(raw, cands, features, 5)).toEqual([
     { featureId: "f1", name: "Billing", convIds: ["a"] },
     { name: "Docs", convIds: ["b", "c"] },
   ]);
 });
 
 test("off-schema model output throws", () => {
-  expect(() => toProposals({ groups: "x" }, cands, features)).toThrow();
+  expect(() => toProposals({ groups: "x" }, cands, features, 5)).toThrow();
+});
+
+test("proposals: only the max biggest groups survive", () => {
+  const raw = { groups: [{ name: "Small", ids: [1, 2] }, { name: "Big", ids: [3, 4, 5] }] };
+  const five = [...cands, { id: "e", title: "title e" }];
+  expect(toProposals(raw, five, [], 1)).toEqual([{ name: "Big", convIds: ["c", "d", "e"] }]);
+  expect(toProposals(raw, five, [], 5)).toHaveLength(2);
 });
 
 test("suggestGroups sends one prompt and skips the call when nothing is ungrouped", async () => {
   const prompts: string[] = [];
   const run = async (p: string) => (prompts.push(p), { groups: [{ name: "X", ids: [1, 2] }] });
-  expect(await suggestGroups(run, cands, [])).toEqual([{ name: "X", convIds: ["a", "b"] }]);
-  expect(await suggestGroups(run, [], [])).toEqual([]);
+  expect(await suggestGroups(run, cands, [], 5)).toEqual([{ name: "X", convIds: ["a", "b"] }]);
+  expect(await suggestGroups(run, [], [], 5)).toEqual([]);
   expect(prompts).toHaveLength(1);
 });
 
@@ -54,7 +62,7 @@ test("suggest route proposes from ungrouped open conversations and writes nothin
   let prompt = "";
   const sdk = { query: ({ prompt: p }: { prompt: string }) => { prompt = p; return (async function* () { yield { type: "result", subtype: "success", structured_output: { groups: [{ name: "Billing", ids: [1, 2] }] } }; })(); } } as unknown as AgentSdk;
   const r = featureRoutes({ db, dataDir: "/tmp", emit: () => {} }, () => sdk).find((x) => x.key === "POST /api/panels/:id/features/suggest")!;
-  const out = await r.handler({ params: { id: "p1" }, body: { agent: "claude" }, url: new URL("http://x") });
+  const out = await r.handler({ params: { id: "p1" }, body: { agent: "claude", max: 5 }, url: new URL("http://x") });
   expect(out).toEqual([{ name: "Billing", convIds: [two!.id, one!.id] }]); // newest first
   expect(prompt).not.toContain("closed one");
   expect(db.query("SELECT COUNT(*) AS n FROM features").get()).toEqual({ n: 0 });

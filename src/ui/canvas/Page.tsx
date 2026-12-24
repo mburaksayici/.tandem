@@ -2,7 +2,7 @@ import type { GroupProposal } from "@shared/api";
 import type { AgentKind, Conversation, Feature, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { Clock, Download, FolderGit2, Group, LayoutGrid, Plus, Search, Sparkles, SquarePlus } from "lucide-react";
+import { ChevronDown, Clock, Download, Eye, FolderGit2, Group, Layers, LayoutGrid, Plus, Search, Sparkles, SquarePlus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
@@ -22,6 +22,7 @@ import { MicButton, useLive } from "../chat/Dictation";
 import { getSettings } from "../settings/store";
 import { intoPage } from "../shell/arrows";
 import { latest } from "./time";
+import { shown, SHOWS, type Show } from "./show";
 import { useConversations } from "./useConversations";
 
 const nodeTypes = { conv: Card };
@@ -34,6 +35,7 @@ const FIT_PAD = { top: "96px", bottom: "128px", left: "48px", right: "48px" } as
 const recentCols = (width: number, margin: number) => Math.max(2, Math.floor((width - 2 * margin + RECENT_GAP) / (CARD_W + RECENT_GAP)));
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SUB_KEY = "tandem.subpanel."; // + panel id: the group the canvas is opened on
+const SHOW_KEY = "tandem.show."; // + panel id: which cards are on show
 
 /** The near-full-screen chat window: fades and scales in, and back out when `closing`. */
 function Expanded(props: { closing: boolean; onClosed: () => void; fill?: boolean; children: React.ReactNode }) {
@@ -57,12 +59,27 @@ function Canvas() {
   const [sub, setSub] = useState(() => localStorage.getItem(SUB_KEY + active?.id));
   useEffect(() => { if (sub) localStorage.setItem(SUB_KEY + active?.id, sub); else localStorage.removeItem(SUB_KEY + active?.id); }, [sub]);
   useEffect(() => { if (sub && loaded && !convs.some((c) => c.featureId === sub)) setSub(null); }, [sub, loaded, convs]); // ungrouped or all closed
-  const visible = sub ? convs.filter((c) => c.featureId === sub) : convs;
   const flow = useReactFlow();
   const initialized = useNodesInitialized();
   const wrap = useRef<HTMLDivElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<CardNode>([]);
   const [open, setOpen] = useState<{ id: string; full: boolean; closing: boolean } | null>(null);
+  const [now, setNow] = useState(Date.now); // a minute tick: lit cards go dark once they age out, old ones leave the Show filter
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  const [show, setShow] = useState<Show>(() => (localStorage.getItem(SHOW_KEY + active?.id) as Show | null) ?? "all");
+  useEffect(() => { localStorage.setItem(SHOW_KEY + active?.id, show); }, [show]);
+  const inSub = sub ? convs.filter((c) => c.featureId === sub) : convs;
+  const onShow = shown(inSub, show, now);
+  // the open conversation stays drawn even when the filter would hide it (History's "Bring back" opens old ones)
+  const visible = open && !onShow.some((c) => c.id === open.id) ? [...onShow, ...inSub.filter((c) => c.id === open.id)] : onShow;
+  const hidden = inSub.length - visible.length;
+  const [menu, setMenu] = useState<"groups" | "show" | null>(null); // the head's two drop-down lists
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: MouseEvent) => (e.target as Element).closest(".head-menu-wrap") || setMenu(null);
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, [menu]);
   const [composerAt, setComposerAt] = useState(() => (getDraft(NEW) ? lastComposerAt : null)); // a half-written new conversation reopens
   useEffect(() => { lastComposerAt = composerAt; }, [composerAt]);
   const heard = useLive(NEW); // the canvas mic, as it is typed out
@@ -70,9 +87,10 @@ function Canvas() {
   const [drawer, setDrawer] = useState(false);
   const [importing, setImporting] = useState(false);
   const fittedFor = useRef<string | null>(null);
+  const [fitted, setFitted] = useState(false); // the first fit has landed: opening a card before it would be zoomed back out
   const [features, setFeatures] = useState<Feature[]>([]);
   const [lassoing, setLassoing] = useState(false);
-  const [suggest, setSuggest] = useState<{ agent: AgentKind; busy: boolean; proposals: GroupProposal[] | null } | null>(null);
+  const [suggest, setSuggest] = useState<{ agent: AgentKind; max: number; busy: boolean; proposals: GroupProposal[] | null } | null>(null);
   const [recentColumns, setRecentColumns] = useState(2);
   const [recent, setRecent] = useState(false); // cards temporarily laid out newest-first; their saved positions are untouched
   const [tween, setTween] = useState(false); // keep the slide animation on while cards settle back
@@ -87,8 +105,6 @@ function Canvas() {
   ]) : null;
   const matchKey = matches ? [...matches].join() : "";
   const [picked, setPicked] = useState<{ ids: string[]; at: Pt } | null>(null); // the conversations inside the loop, and where to ask
-  const [now, setNow] = useState(Date.now); // a minute tick: lit cards go dark once they age out
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
 
   // features follow the conversations: a refetch whenever anyone joins, leaves or closes
   const memberKey = convs.map((c) => c.featureId).join();
@@ -137,15 +153,14 @@ function Canvas() {
         : { id: conv.id, type: "conv" as const, position: home, data, ...extra };
       });
     });
-  }, [convs, sub, folders, close, inCard, recent, recentColumns, matchKey, now]);
+  }, [convs, sub, show, open?.id, folders, close, inCard, recent, recentColumns, matchKey, now]);
 
   // entering or leaving a subpanel fits what is now on the canvas; arrows carry on from its first card, or from the group just left
-  const subMounted = useRef(false);
   const lastSub = useRef(sub);
   useEffect(() => {
     const left = lastSub.current;
     lastSub.current = sub;
-    if (!subMounted.current) { subMounted.current = true; return; }
+    if (left === sub) return; // the first run (and StrictMode's rerun of it): nothing entered or left
     setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : 500 }).then(() => {
       const at = document.activeElement;
       if (at !== document.body && !at?.matches(".card-grouped")) return; // a tab or control the user is on keeps the focus
@@ -211,7 +226,7 @@ function Canvas() {
   useEffect(() => {
     if (!initialized || !active || fittedFor.current === active.id) return;
     fittedFor.current = active.id;
-    void flow.fitView({ padding: FIT_PAD, maxZoom: 1 });
+    void flow.fitView({ padding: FIT_PAD, maxZoom: 1 }).then(() => setFitted(true)); // queued by xyflow: it lands later, not now
   }, [initialized, active?.id]);
 
   // re-fit when the window is resized so cards are never cut off at the edge
@@ -264,7 +279,7 @@ function Canvas() {
 
   const runSuggest = () => {
     setSuggest((s) => ({ ...s!, busy: true }));
-    api("POST /api/panels/:id/features/suggest", { params: { id: active!.id }, body: { agent: suggest!.agent } })
+    api("POST /api/panels/:id/features/suggest", { params: { id: active!.id }, body: { agent: suggest!.agent, max: suggest!.max } })
       .then((proposals) => setSuggest((s) => s && { ...s, busy: false, proposals }), (err: Error) => { setSuggest((s) => s && { ...s, busy: false }); setError(err.message); });
   };
 
@@ -357,6 +372,7 @@ function Canvas() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (menu && e.key === "Escape") { setMenu(null); return; } // a list closes before anything else
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f" && !open?.full && !composerAt) { e.preventDefault(); setFind((f) => f ?? ""); findInput.current?.focus(); }
       if (find !== null && e.key === "Escape" && !open) setFind(null);
       if (e.metaKey && e.key.toLowerCase() === "n") { e.preventDefault(); newAt(); }
@@ -379,11 +395,11 @@ function Canvas() {
   }, []);
   useEffect(() => {
     if (target === NEW) { history.replaceState(null, "", "#/canvas"); setTarget(undefined); newAt(); return; } // `#/canvas/new`: Tasks' "Work on this"
-    if (!target || !convs.some((c) => c.id === target)) return;
+    if (!target || !fitted || !convs.some((c) => c.id === target)) return;
     history.replaceState(null, "", "#/canvas");
     setTarget(undefined);
     openChat(target);
-  }, [target, convs]);
+  }, [target, convs, fitted]);
 
   const openConv = open && convs.find((c) => c.id === open.id);
   const nothingYet = loaded && visible.length === 0;
@@ -419,7 +435,7 @@ function Canvas() {
       {picked && <FeaturePrompt count={picked.ids.length} features={features} at={picked.at} onNew={groupNew} onJoin={group} onCancel={() => setPicked(null)} />}
 
       {suggest && (
-        <SuggestPanel {...suggest} titles={new Map(convs.map((c) => [c.id, c.title]))} onAgent={(agent) => setSuggest({ ...suggest, agent })}
+        <SuggestPanel {...suggest} titles={new Map(convs.map((c) => [c.id, c.title]))} onAgent={(agent) => setSuggest({ ...suggest, agent })} onMax={(max) => setSuggest({ ...suggest, max })}
           onRun={runSuggest} onApply={applySuggest} onClose={() => setSuggest(null)} />
       )}
 
@@ -429,16 +445,6 @@ function Canvas() {
           {folders.length ? `${folders.length} folder${folders.length === 1 ? "" : "s"}` : "Connect folders"}
           {folders.length > 0 && <span className="bar-names">{folders.slice(0, 3).map((f) => f.name).join(" · ")}{folders.length > 3 ? " …" : ""}</span>}
         </button>
-        {groups.length > 0 && (
-          <nav className="subpanels" aria-label="Subpanels">
-            <button className="head-btn" data-nav aria-pressed={!sub} title="The whole panel" onClick={() => setSub(null)}>All</button>
-            {groups.map((f) => (
-              <button key={f.id} className="head-btn" data-nav aria-pressed={sub === f.id} title={`Only ${f.name}; new conversations join it. Esc goes back to All`} onClick={() => setSub(f.id)}>
-                {f.name}<span className="subpanel-n">{convs.filter((c) => c.featureId === f.id).length}</span>
-              </button>
-            ))}
-          </nav>
-        )}
         <div className="page-head-fill" />
         {find !== null && (
           <label className="search canvas-find">
@@ -449,6 +455,36 @@ function Canvas() {
             {matches && <span className="canvas-find-n">{matches.size}</span>}
           </label>
         )}
+        {hidden > 0 && <button className="link-btn canvas-hidden" title="Out of view, not closed. Click to show all" aria-label={`${hidden} hidden: show all`} onClick={() => setShow("all")}>{hidden} hidden</button>}
+        <div className="head-menu-wrap">
+          <button className="head-btn" aria-haspopup="menu" aria-expanded={menu === "show"} title="Hide older conversations from view; nothing is closed or moved"
+            onClick={() => setMenu(menu === "show" ? null : "show")}>
+            <Eye size={16} aria-hidden /> {SHOWS.find((o) => o.id === show)!.short} <ChevronDown size={14} aria-hidden />
+          </button>
+          {menu === "show" && (
+            <div className="pop composer-menu head-menu" role="menu">
+              {SHOWS.map((o) => <button key={o.id} role="menuitemradio" aria-checked={show === o.id} onClick={() => { setShow(o.id); setMenu(null); }}>{o.label}</button>)}
+            </div>
+          )}
+        </div>
+        {groups.length > 0 && (
+          <div className="head-menu-wrap">
+            <button className="head-btn groups-btn" aria-haspopup="menu" aria-expanded={menu === "groups"} aria-pressed={!!sub} title="Open one group on its own; new conversations join it. Esc goes back to All groups"
+              onClick={() => setMenu(menu === "groups" ? null : "groups")}>
+              <Layers size={18} aria-hidden /> <span className="groups-name">{groups.find((f) => f.id === sub)?.name ?? "All groups"}</span> <ChevronDown size={14} aria-hidden />
+            </button>
+            {menu === "groups" && (
+              <div className="pop composer-menu head-menu" role="menu" aria-label="Groups">
+                <button role="menuitemradio" aria-checked={!sub} onClick={() => { setSub(null); setMenu(null); }}>All groups<span className="dim">{convs.length}</span></button>
+                {groups.map((f) => (
+                  <button key={f.id} role="menuitemradio" aria-checked={sub === f.id} onClick={() => { setSub(f.id); setMenu(null); }}>
+                    {f.name}<span className="dim">{convs.filter((c) => c.featureId === f.id).length}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <button className="head-btn" aria-pressed={recent} title="Lay every chat out newest first; press again to put them back"
           onClick={toggleRecent}>
           <Clock size={16} aria-hidden /> Recent
@@ -458,8 +494,8 @@ function Canvas() {
           <Group size={16} aria-hidden /> Group
         </button>
         <button className="head-btn" aria-pressed={!!suggest} data-hint={(!suggest && !features.length && convs.filter((c) => !c.featureId).length >= 4) || undefined} title="Let an agent propose groups for the conversations that have none; you approve before anything moves"
-          disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, busy: false, proposals: null })}>
-          <Sparkles size={16} aria-hidden /> Suggest
+          disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, max: 5, busy: false, proposals: null })}>
+          <Sparkles size={16} aria-hidden /> Suggest groups
         </button>
         <button className="head-btn" data-hint={nothingYet || undefined} title="Bring your Claude Code, Codex, Gemini CLI and OpenCode sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>
           <Download size={16} aria-hidden /> Import

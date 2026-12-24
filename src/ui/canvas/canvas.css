@@ -382,11 +382,17 @@
 .import-cwd { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sm); color: var(--text-dim); }
 .import-age { width: 4.5em; flex: none; text-align: right; font-size: var(--t-sm); color: var(--text-dim); }
 
-/* subpanels: the panel's groups as tabs in the canvas head */
-.subpanels { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.subpanels .head-btn { flex: none; }
-.canvas-head > button { flex: none; } /* the group tabs scroll; the actions never squash */
-.subpanel-n { margin-left: var(--s1); font-size: var(--t-meta); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+/* the head's drop-down lists: Show (which cards) and Groups (open one on its own) */
+.canvas-head > button, .head-menu-wrap { flex: none; } /* the actions never squash; the folder button gives way first */
+.canvas-head > button:first-child { flex: 0 1 auto; overflow: hidden; }
+.head-menu-wrap { position: relative; }
+.head-menu { top: calc(100% + var(--s2)); bottom: auto; max-height: 60vh; overflow-y: auto; }
+.head-menu [aria-checked="true"] { background: var(--fill-1); font-weight: 600; }
+.groups-btn { height: 36px; padding: 0 var(--s3); font-size: var(--t-ui); font-weight: 550; max-width: 240px; }
+.groups-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.canvas-hidden { flex: none; font-size: var(--t-sm); color: var(--text-dim); }
+.suggest-max { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-sm); white-space: nowrap; }
+.suggest-max input { width: 3.5em; }
 
 /* arrow keys travel the cards: show where you are */
 .canvas .react-flow__node:focus { outline: none; }

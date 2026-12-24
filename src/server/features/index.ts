@@ -27,7 +27,7 @@ export const featureRoutes = ({ db }: ServerCtx, sdkFor: (kind: AgentKind) => Ag
       "SELECT id, title FROM conversations WHERE panel_id = ? AND status = 'open' AND feature_id IS NULL ORDER BY updated_at DESC LIMIT ?",
     ).all(params.id!, MAX_CANDIDATES);
     const env = withProvider(await agentProvider(db, body.agent));
-    return suggestGroups((prompt) => ask(sdkFor(body.agent), body.agent, { prompt, schema: groupsSchema, model: null, env }), cands, listed(params.id!)); // the default model: grouping is worth more than Haiku
+    return suggestGroups((prompt) => ask(sdkFor(body.agent), body.agent, { prompt, schema: groupsSchema, model: null, env }), cands, listed(params.id!), body.max); // the default model: grouping is worth more than Haiku
   }, zSuggestGroups),
 
   route("POST /api/features", ({ body }) => {

@@ -58,9 +58,9 @@ export function FeaturePrompt(props: { count: number; features: Feature[]; at: P
   );
 }
 
-/** The AI's proposed groups to review: pick the agent that runs the call, tick what to apply, rename new groups. Nothing changes until Apply. */
+/** The AI's proposed groups to review: pick the agent that runs the call and the most groups, tick what to apply, rename new groups. Nothing changes until Apply. */
 export function SuggestPanel(props: {
-  agent: AgentKind; onAgent: (a: AgentKind) => void; busy: boolean; proposals: GroupProposal[] | null; titles: Map<string, string>;
+  agent: AgentKind; onAgent: (a: AgentKind) => void; max: number; onMax: (n: number) => void; busy: boolean; proposals: GroupProposal[] | null; titles: Map<string, string>;
   onRun: () => void; onApply: (picks: GroupProposal[]) => void; onClose: () => void;
 }) {
   const [off, setOff] = useState<Set<number>>(new Set());
@@ -77,6 +77,10 @@ export function SuggestPanel(props: {
         <select aria-label="Agent that groups" value={props.agent} disabled={props.busy} onChange={(e) => props.onAgent(e.target.value as AgentKind)}>
           {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
+        <label className="suggest-max">At most
+          <input type="number" min={1} max={12} value={props.max} disabled={props.busy} aria-label="Most groups to suggest"
+            onChange={(e) => props.onMax(Math.min(12, Math.max(1, Math.round(+e.target.value) || 1)))} /> groups
+        </label>
         <button className="bar-btn bar-primary" disabled={props.busy} onClick={() => { setOff(new Set()); setNames({}); props.onRun(); }}>{props.busy ? "Thinking…" : props_ ? "Again" : "Suggest"}</button>
       </div>
       <p className="dim">One call on {agentOf(props.agent).label}'s quota. It reads the ungrouped titles; existing groups stay as they are.</p>
