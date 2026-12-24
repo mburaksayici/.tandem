@@ -7,7 +7,7 @@ Target agents: Claude Code, Codex, Gemini CLI, OpenClaw, OpenCode, Cline, Hermes
 - **Every feature ships for all targets:** every supported agent and model (Claude, Codex, Gemini, OpenCode, ...) and macOS, Windows and Linux. Never build a feature for only Claude or only macOS. If a target can't have it, say why in the report and leave a `shortcut:` comment.
 - **Read `MOTTOS.md` first.** Section A holds the user's words, verbatim: never edit them, only append. B is the product, C is how we build.
 - Plan: `~/.claude/plans/i-like-infinite-sparkling-swan.md`. Research, design, gaps and every other doc: see the rule below.
-- Skills to follow: `lean-code`, `swe-principles`, `testing-lean`, `ui-craft`, `local-app-security`, `git-hygiene`, `why-log` (in `.claude/skills/`).
+- Skills to follow: `lean-code`, `swe-principles`, `testing-lean`, `ui-craft`, `local-app-security`, `git-hygiene`, `why-log`, `db-change`, `release` (in `.claude/skills/`).
 - Contracts: `src/shared/types.ts` and `src/shared/api.ts`. Change them only on purpose, and say so.
 
 Layout:
