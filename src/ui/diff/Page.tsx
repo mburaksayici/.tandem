@@ -2,6 +2,7 @@ import type { ChangedFile, Conversation, TurnDiff } from "@shared/types";
 import { FileDiff, FileText, MessageSquare, PanelLeftClose, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useConversations } from "../canvas/useConversations";
+import { ConvTitle } from "../chat/ConvTitle";
 import { ChatView } from "../chat/ChatView";
 import { api, serverUrl, subscribe } from "../lib/api";
 import { usePanelsContext } from "../panels/usePanels";
@@ -132,7 +133,7 @@ function CodeChat() {
   return (
     <aside className="diff-chat code-chat" aria-label="Conversation" hidden={!open}>
       <header className="diff-chat-head">
-        <h1 title={conv?.title}>{conv?.title || "Conversation"}</h1>
+        {conv ? <ConvTitle conv={conv} /> : <h1>Conversation</h1>}
         <button className="icon-btn" aria-label="Hide chat" title="Hide chat" onClick={() => setOpen(false)}><PanelLeftClose size={18} aria-hidden /></button>
       </header>
       {conv ? <ChatView conv={conv} folders={folders} compact /> : <p className="diff-chat-none">No open conversation in this panel. Start one on the canvas to chat about this code.</p>}
@@ -285,7 +286,7 @@ function DiffPage({ visible }: { visible: boolean }) {
       {chatOpen ? (
         <aside className="diff-chat" aria-label="Conversation">
           <header className="diff-chat-head">
-            <h1 title={conv?.title}>{conv?.title || "Conversation"}</h1>
+            {conv ? <ConvTitle conv={conv} /> : <h1>Conversation</h1>}
             {conv && <button className="expand-btn" title="Back to this conversation, full screen" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /> Back to chat</button>}
             <button className="icon-btn" aria-label="Hide chat" title="Hide chat (⇧⌘L)" onClick={() => setChatOpen(false)}><PanelRightClose size={18} aria-hidden /></button>
           </header>

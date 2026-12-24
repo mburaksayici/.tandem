@@ -52,7 +52,7 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
       await rt.setRemote(before.id, remote);
       return found(before.id);
     }, zUpdateConversation),
-    route("POST /api/conversations/:id/fork", ({ params, body }) => rt.fork(open(params.id!).id, body.prompt), zFork),
+    route("POST /api/conversations/:id/fork", ({ params, body }) => rt.fork(open(params.id!).id, body.prompt, body.turn), zFork),
     route("GET /api/conversations/:id/commands", ({ params }) => rt.commands(found(params.id!).id)),
     route("GET /api/conversations/:id/files", async ({ params, url }) => {
       const q = (url.searchParams.get("q") ?? "").toLowerCase();

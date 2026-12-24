@@ -5,7 +5,7 @@ import type { ServerEvent } from "@shared/api";
 import { openDb } from "../store/db";
 import { createAgentRuntime, type TurnHooks } from "./runtime";
 import type { AgentSdk } from "./sdk";
-import { getConversation, insertConversation, listMessages } from "./store";
+import { getConversation, insertConversation, listMessages, updateConversation } from "./store";
 
 // ---- a fake SDK: each user message runs `turn`, which yields SDK messages and may call canUseTool ----
 type Turn = (t: { text: string; options: Options; aborted: Promise<void> }) => AsyncGenerator<any>;
@@ -205,6 +205,38 @@ test("reopen without a transcript starts fresh with a context preamble", async (
   expect(mainCalls[1]!.prompts[0]).toContain("assistant: README written");
   expect(mainCalls[1]!.prompts[0]).toEndWith("---\n\nnow add a licence");
   expect(listMessages(db, conv.id).findLast((m) => m.role === "user")).toMatchObject({ turn: 2, text: "now add a licence" });
+});
+
+test("fork at an earlier turn copies only that history and cuts the transcript at its last entry", async () => {
+  let n = 0;
+  const rt = runtime(async function* ({ text }) { yield { ...say(`re ${text}`), uuid: `u${++n}` }; yield ok("ok"); });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.state === "done");
+  await rt.send(conv.id, "second");
+  await until(() => mainCalls[0]!.prompts.length === 2 && getConversation(db, conv.id)!.state === "done");
+  const latest = await rt.fork(conv.id);
+  const early = await rt.fork(conv.id, "branch", 1);
+  await until(() => mainCalls[1]?.prompts.length === 1);
+  expect(mainCalls[1]!.options).toMatchObject({ resume: "sess-1", forkSession: true, resumeSessionAt: "u1" });
+  expect(listMessages(db, early.id).slice(0, 3).map((m) => [m.turn, m.text])).toEqual([[1, "add a README"], [1, "re add a README"], [2, "branch"]]);
+  expect(listMessages(db, latest.id)).toHaveLength(4);
+  await rt.send(latest.id, "go on");
+  await until(() => mainCalls[2]?.prompts.length === 1);
+  expect(mainCalls[2]!.options).toMatchObject({ forkSession: true });
+  expect(mainCalls[2]!.options.resumeSessionAt).toBeUndefined();
+});
+
+test("forks are numbered per original, stay with its group, and never land on a card", async () => {
+  const rt = runtime(async function* ({ text }) { yield say(`re ${text}`); yield ok("ok"); });
+  const conv = await rt.create(conv0);
+  await until(() => getConversation(db, conv.id)!.state === "done");
+  const name = getConversation(db, conv.id)!.title;
+  db.run("INSERT INTO features (id, panel_id, name, created_at) VALUES ('g1', 'p1', 'G', 0)");
+  updateConversation(db, conv.id, { featureId: "g1" });
+  const one = await rt.fork(conv.id), two = await rt.fork(conv.id), three = await rt.fork(one.id);
+  expect([one, two, three].map((c) => c.title)).toEqual([1, 2, 3].map((n) => `Fork ${n} of ${name}`)); // a fork of a fork counts with them
+  expect([one.forkedFrom, three.forkedFrom, one.featureId]).toEqual([conv.id, one.id, "g1"]);
+  expect(new Set([conv, one, two, three].map((c) => `${c.x},${c.y}`)).size).toBe(4);
 });
 
 test("server start turns live conversations idle with a note", () => {

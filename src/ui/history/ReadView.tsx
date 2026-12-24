@@ -2,6 +2,7 @@ import type { Folder, HistoryHit } from "@shared/types";
 import { ArrowLeft, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Items, TurnDiffRow } from "../chat/ChatView";
+import { ConvTitle } from "../chat/ConvTitle";
 import { toTurns } from "../chat/render";
 import { useChat } from "../chat/useChat";
 import { FolderChips } from "../panels/Folders";
@@ -30,7 +31,7 @@ export function ReadView(props: {
     <div className="chat read">
       <header className="chat-head">
         <button className="icon-btn" aria-label="Back to results" title="Back to results (Esc)" onClick={props.onBack}><ArrowLeft size={20} aria-hidden /></button>
-        <h1 className="chat-title" title={conv.title}>{conv.title || "Untitled conversation"}</h1>
+        <ConvTitle conv={conv} className="chat-title" fallback="Untitled conversation" />
         <Status conv={conv} />
         <span className="chat-head-fill" />
         <button className={confirming ? "btn-danger" : "link-btn"} onClick={() => (confirming ? props.onDelete() : setConfirming(true))} onBlur={() => setConfirming(false)} disabled={props.busy}>

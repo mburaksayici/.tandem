@@ -4,7 +4,7 @@ import { useReactFlow, ViewportPortal } from "@xyflow/react";
 import { Maximize2, Plus, Ungroup } from "lucide-react";
 import { useRef, useState } from "react";
 import { AGENTS, agentOf } from "../chat/agents";
-import { CARD_W } from "./Card";
+import { CARD_W, type CardNode } from "./Card";
 import { arrange, type Pt } from "./lasso";
 
 export const BOX_PAD = 44;
@@ -24,6 +24,20 @@ export function tidyShown<C extends Parameters<typeof tidyLayout>[0][number]>(co
   return convs.map((c) => at.get(c.id)!);
 }
 export interface Box { feature: Feature; x: number; y: number; w: number; h: number }
+
+/** A line from each fork to the conversation it came from, under the cards. Both must be on show. */
+export function ForkLines({ nodes }: { nodes: CardNode[] }) {
+  const mid = new Map(nodes.map((n) => [n.id, { x: n.position.x + CARD_W / 2, y: n.position.y + (n.data.open ? 80 : (n.measured?.height ?? 160) / 2) }]));
+  const lines = nodes.flatMap((n) => { const a = mid.get(n.data.conv.forkedFrom ?? ""); return a ? [{ id: n.id, a, b: mid.get(n.id)! }] : []; });
+  if (!lines.length) return null;
+  return (
+    <ViewportPortal>
+      <svg className="fork-lines" aria-hidden>
+        {lines.map(({ id, a, b }) => { const bend = (b.x - a.x) / 2; return <path key={id} d={`M${a.x} ${a.y}C${a.x + bend} ${a.y} ${b.x - bend} ${b.y} ${b.x} ${b.y}`} />; })}
+      </svg>
+    </ViewportPortal>
+  );
+}
 
 /** The freehand loop: a full-canvas layer that records the pointer and hands back the closed shape in client coordinates. */
 export function Lasso(props: { onDone: (loop: Pt[]) => void }) {

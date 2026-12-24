@@ -10,6 +10,7 @@ import { api, serverUrl, subscribe } from "../lib/api";
 import { getDraft, setDraft } from "../lib/drafts";
 import { isSameCode, refLabel, refPrompt } from "./codeRefs";
 import { ChangedFiles } from "./ChangedFiles";
+import { ConvTitle } from "./ConvTitle";
 import { ConvControls, ConvSettings, useAddFolder } from "./ConvControls";
 import { PermissionCard } from "./PermissionCard";
 import { toTurns, type ChatItem } from "./render";
@@ -93,7 +94,7 @@ export async function toImages(files: Iterable<File>, onError: (message: string)
 let copied: (CodeRef & { panelId: string }) | null = null; // the lines last selected in VS Code, for any composer's paste
 
 function Composer(props: { conv: Conversation; running: boolean; settings: React.ReactNode; compact?: boolean; codeTarget?: boolean; onError: (message: string) => void;
-  attachRef: React.MutableRefObject<(files: File[]) => void>; onSend: (text: string, images: Image[]) => Promise<boolean>; onFork: (text: string) => Promise<void>; onStop: () => void }) {
+  attachRef: React.MutableRefObject<(files: File[]) => void>; onSend: (text: string, images: Image[]) => Promise<boolean>; onStop: () => void }) {
   const { running, onSend, onStop, onError } = props;
   const convId = props.conv.id;
   const [text, setText] = useState(() => getDraft(convId));
@@ -135,14 +136,6 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
       setText((t) => t || draft); setImages((p) => (p.length ? p : pics)); setRefs((p) => (p.length ? p : sent));
     }
   };
-  const fork = () => {
-    const prompt = text.trim();
-    if (!prompt) return;
-    setText("");
-    setRefs([]);
-    setMenu(null);
-    void props.onFork(withRefs(prompt));
-  };
 
   // "@" opens a file picker over the conversation's folders; picking writes `@path`, which Claude Code reads as a file mention
   const [caret, setCaret] = useState(0);
@@ -172,7 +165,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
     setDismissed(false);
     requestAnimationFrame(() => { el.focus(); const pos = at + pre.length; el.setSelectionRange(pos, pos); setCaret(pos); });
   };
-  const [menu, setMenu] = useState<"send" | "add" | null>(null);
+  const [menu, setMenu] = useState<"add" | null>(null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu) return;
@@ -284,16 +277,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
             <Square size={12} fill="currentColor" aria-hidden />
           </button>
         )}
-        <div className="composer-split">
-          <button className="composer-send" aria-label="Send" title="Send (Enter)" disabled={!canSend} onClick={() => void send()}><ArrowUp size={18} aria-hidden /></button>
-          <button className="composer-more" aria-label="More send options" aria-expanded={menu === "send"} disabled={!text.trim()} onClick={() => setMenu((m) => (m === "send" ? null : "send"))}><ChevronDown size={14} aria-hidden /></button>
-          {menu === "send" && (
-            <div className="pop composer-menu" role="menu">
-              <button role="menuitem" onClick={() => void send()}><ArrowUp size={14} aria-hidden /> Send</button>
-              <button role="menuitem" onClick={fork}><GitFork size={14} aria-hidden /> Fork and send<span className="dim">a new card, same history</span></button>
-            </div>
-          )}
-        </div>
+        <button className="composer-send" aria-label="Send" title="Send (Enter)" disabled={!canSend} onClick={() => void send()}><ArrowUp size={18} aria-hidden /></button>
       </div>
     </div>
   );
@@ -319,6 +303,9 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
   const fromBottom = useRef<number | null>(null);
   const showAll = () => { const el = scroller.current; if (all || !el) return; fromBottom.current = el.scrollHeight - el.scrollTop; setAll(true); };
   const shownTurns = all ? turns : turns.slice(-1);
+  // on the canvas the fork opens; in Focus it arrives as its own pane
+  const fork = (turn: number) => api("POST /api/conversations/:id/fork", { params: { id: conv.id }, body: { turn } })
+    .then((copy) => { if (props.onCollapse) location.hash = `#/canvas/${copy.id}`; }, (err: Error) => chat.setError(err.message));
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -337,7 +324,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       onDrop={(e) => { setDragging(false); if (!e.dataTransfer.files.length) return; e.preventDefault(); attachRef.current([...e.dataTransfer.files]); }}>
       {(!props.compact || props.onExpand) && <header className="chat-head">
         <StateBadge state={conv.state} />
-        <h1 className="chat-title" title={conv.title}>{conv.title || "New conversation"}</h1>
+        <ConvTitle conv={conv} className="chat-title" />
         <FolderChips folders={convFolders} />
         <span className="chat-head-fill" />
         {conv.tokens > 0 && <span className="chat-usage" title="Tokens (input + output) and cost so far in this conversation">{formatTokens(conv.tokens)} tokens · ${conv.costUsd.toFixed(2)}</span>}
@@ -360,10 +347,13 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
           {shownTurns.map((t) => {
             const diff = chat.diffs.find((d) => d.turn === t.turn);
             return (
-              <section key={t.turn} className="turn" aria-label={`Turn ${t.turn}`}>
+              <section key={t.turn} className="turn" aria-label={`Turn ${t.turn}`} data-latest={t === turns.at(-1) || undefined}>
                 <Items items={t.items} folders={props.folders} live={running && t === turns.at(-1)} />
                 {t === turns.at(-1) && chat.streaming && <Prose text={chat.streaming} live />}
                 {diff && diff.files.length > 0 && <TurnDiffRow diff={diff} />}
+                {!(running && t === turns.at(-1)) && <div className="turn-actions">
+                  <button className="fork-btn" aria-label={`Fork from turn ${t.turn}`} title="Fork: a new chat with the history up to here; this one stays as it is" onClick={() => fork(t.turn)}><GitFork size={15} aria-hidden /> Fork</button>
+                </div>}
               </section>
             );
           })}
@@ -378,9 +368,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       <footer className="chat-foot">
         <Composer conv={conv} running={running} compact={props.compact} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} onSend={chat.send} onStop={chat.interrupt} onError={chat.setError}
           settings={<><ConvControls conv={conv} folders={props.folders} onError={chat.setError} /><ConvSettings conv={conv} onError={chat.setError} /></>}
-          onFork={(prompt) => api("POST /api/conversations/:id/fork", { params: { id: conv.id }, body: { prompt } })
-            .then(() => { if (!props.compact) props.onCollapse(); }, (err: Error) => chat.setError(err.message))} />
-        {!props.compact && <p className="chat-hint"><GitFork size={14} aria-hidden /><span>The send button's menu has <b>Fork and send</b>: branch from here into a new card.</span></p>}
+          />
       </footer>
       </div>
       {!props.compact && <ChangedFiles convId={conv.id} folders={props.folders} diffs={chat.diffs} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}

@@ -71,7 +71,7 @@ function seed(panelId: string, folders: Folder[]) {
   const now = Date.now();
   const make = (i: number, title: string, summary: string, state: SessionState, folderIds: string[], age: number): Conversation => {
     const conv: Conversation = {
-      id: uid(), panelId, featureId: null, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, agentSessionId: null, title, summary, state, status: "open", folderIds,
+      id: uid(), panelId, featureId: null, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, forkedFrom: null, agentSessionId: null, title, summary, state, status: "open", folderIds,
       x: (i % 3) * 430, y: Math.floor(i / 3) * 300, costUsd: 0, tokens: 0, isApp: false, createdAt: now - age - 30 * MIN, updatedAt: now - age, closedAt: null,
     };
     convs.set(conv.id, conv);
@@ -200,7 +200,7 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (area === "conversations" && !id && method === "POST") {
     const now = Date.now();
     const c: Conversation = {
-      id: uid(), panelId: body.panelId, featureId: null, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, agentSessionId: null, title: body.prompt.slice(0, 48), summary: "", state: "running",
+      id: uid(), panelId: body.panelId, featureId: null, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, forkedFrom: null, agentSessionId: null, title: body.prompt.slice(0, 48), summary: "", state: "running",
       status: "open", folderIds: body.folderIds, x: body.x, y: body.y, costUsd: 0, tokens: 0, isApp: false, createdAt: now, updatedAt: now, closedAt: null,
     };
     convs.set(c.id, c);
@@ -262,7 +262,7 @@ function pastConvs(): Conversation[] {
     ["Feature flags for the new checkout", "Checkout v2 behind a per-account flag; support can flip it from the admin tool.", 130],
     ["Fix invoice rounding", "Three bags at 9.99 showed 29.96. Money now works in integer cents and rounds once, at the end, with a test for 3 × 9.99.", 152],
   ].map(([title, summary, days], i) => ({
-    id: `past-${i}`, panelId: "", featureId: null, agent: i % 3 === 2 ? "codex" : "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, agentSessionId: null,
+    id: `past-${i}`, panelId: "", featureId: null, agent: i % 3 === 2 ? "codex" : "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, forkedFrom: null, agentSessionId: null,
     title: title as string, summary: summary as string, state: "done", status: "closed", folderIds: [], x: 0, y: 0, isApp: false, costUsd: 0, tokens: 0,
     createdAt: now - (days as number) * DAY - 40 * MIN, updatedAt: now - (days as number) * DAY, closedAt: now - (days as number) * DAY,
   }));

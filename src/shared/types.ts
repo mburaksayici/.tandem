@@ -132,6 +132,7 @@ export interface Conversation {
   thinking: boolean; // false = extended thinking off
   remote: boolean; // Remote Control on: the live session is reachable from claude.ai/code and the Claude app (Claude only)
   remoteUrl: string | null; // that session's link while it is connected, else null
+  forkedFrom: Id | null; // the conversation this one was forked from
   agentSessionId: string | null; // Claude Agent SDK session id, used for resume
   title: string;
   summary: string;

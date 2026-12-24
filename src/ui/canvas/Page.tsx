@@ -14,7 +14,7 @@ import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "./canvas.css";
 import { Card, CARD_W, OPEN_H, OPEN_W, type CardNode } from "./Card";
-import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, Lasso, SuggestPanel, tidyLayout, tidyShown, type Box } from "./Features";
+import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, ForkLines, Lasso, SuggestPanel, tidyLayout, tidyShown, type Box } from "./Features";
 import { gridSlots, inside, type Pt } from "./lasso";
 import { ImportSessions } from "./ImportSessions";
 import { Choice, NewConversation } from "./NewConversation";
@@ -446,6 +446,7 @@ function Canvas() {
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.25} />
         <Controls showInteractive={false} position="bottom-right" orientation="horizontal" />
+        {!recent && <ForkLines nodes={nodes} />}
         <FeatureBoxes boxes={boxes} onUngroup={ungroup} onMove={moveGroup} onDrop={dropGroup} onNew={(f) => setComposerAt({ x: 0, y: 0, featureId: f.id })}
           onEnter={sub ? undefined : (f) => setSub(f.id)} />
       </ReactFlow>

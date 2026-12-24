@@ -4,7 +4,7 @@ import { knownHosts, toFolder, type FolderRow } from "../forges/hosts";
 import type { AgentKind, Conversation, Effort, Folder, Id, Message, PermissionMode, SessionState } from "@shared/types";
 
 interface ConvRow {
-  id: string; panel_id: string; feature_id: string | null; agent: AgentKind; model: string | null; permission_mode: PermissionMode; effort: Effort | null; thinking: number; remote: number; remote_session_url: string | null; agent_session_id: string | null; title: string; summary: string;
+  id: string; panel_id: string; feature_id: string | null; forked_from: string | null; agent: AgentKind; model: string | null; permission_mode: PermissionMode; effort: Effort | null; thinking: number; remote: number; remote_session_url: string | null; agent_session_id: string | null; title: string; summary: string;
   state: SessionState; status: "open" | "closed"; x: number; y: number; is_app: number; cost_usd: number; tokens: number;
   created_at: number; updated_at: number; closed_at: number | null;
 }
@@ -13,7 +13,7 @@ const folderIdsOf = (db: Database, convId: Id) =>
   db.query<{ folder_id: string }, [string]>("SELECT folder_id FROM conversation_folders WHERE conv_id = ? ORDER BY position").all(convId).map((r) => r.folder_id);
 
 const toConversation = (db: Database, r: ConvRow): Conversation => ({
-  id: r.id, panelId: r.panel_id, featureId: r.feature_id, agent: r.agent, model: r.model, permissionMode: r.permission_mode, effort: r.effort, thinking: !!r.thinking, remote: !!r.remote, remoteUrl: r.remote_session_url, agentSessionId: r.agent_session_id, title: r.title, summary: r.summary,
+  id: r.id, panelId: r.panel_id, featureId: r.feature_id, forkedFrom: r.forked_from, agent: r.agent, model: r.model, permissionMode: r.permission_mode, effort: r.effort, thinking: !!r.thinking, remote: !!r.remote, remoteUrl: r.remote_session_url, agentSessionId: r.agent_session_id, title: r.title, summary: r.summary,
   state: r.state, status: r.status, folderIds: folderIdsOf(db, r.id), x: r.x, y: r.y, isApp: !!r.is_app, costUsd: r.cost_usd, tokens: r.tokens,
   createdAt: r.created_at, updatedAt: r.updated_at, closedAt: r.closed_at,
 });
@@ -59,13 +59,13 @@ function indexConversation(db: Database, c: Conversation) {
   db.run("INSERT INTO search_index (conv_id, kind, text) VALUES (?, 'conv', ?)", [c.id, `${c.title}\n${c.summary}`]);
 }
 
-export function insertConversation(db: Database, c: Omit<Conversation, "id" | "featureId" | "createdAt" | "updatedAt" | "costUsd" | "tokens" | "model" | "permissionMode" | "effort" | "thinking" | "remote" | "remoteUrl"> & { model?: string | null; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean }, now = Date.now()): Conversation {
-  const conv: Conversation = { ...c, featureId: null, model: c.model ?? null, permissionMode: c.permissionMode ?? "default", effort: c.effort ?? null, thinking: c.thinking ?? true, remote: false, remoteUrl: null, costUsd: 0, tokens: 0, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+export function insertConversation(db: Database, c: Omit<Conversation, "id" | "featureId" | "forkedFrom" | "createdAt" | "updatedAt" | "costUsd" | "tokens" | "model" | "permissionMode" | "effort" | "thinking" | "remote" | "remoteUrl"> & { forkedFrom?: Id | null; model?: string | null; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean }, now = Date.now()): Conversation {
+  const conv: Conversation = { ...c, featureId: null, forkedFrom: c.forkedFrom ?? null, model: c.model ?? null, permissionMode: c.permissionMode ?? "default", effort: c.effort ?? null, thinking: c.thinking ?? true, remote: false, remoteUrl: null, costUsd: 0, tokens: 0, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
   db.transaction(() => {
     db.run(
-      `INSERT INTO conversations (id, panel_id, agent, model, permission_mode, effort, thinking, agent_session_id, title, summary, state, status, x, y, is_app, created_at, updated_at, closed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [conv.id, conv.panelId, conv.agent, conv.model, conv.permissionMode, conv.effort, conv.thinking ? 1 : 0, conv.agentSessionId, conv.title, conv.summary, conv.state, conv.status, conv.x, conv.y, conv.isApp ? 1 : 0, now, now, conv.closedAt],
+      `INSERT INTO conversations (id, panel_id, agent, model, permission_mode, effort, thinking, agent_session_id, title, summary, state, status, x, y, is_app, forked_from, created_at, updated_at, closed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [conv.id, conv.panelId, conv.agent, conv.model, conv.permissionMode, conv.effort, conv.thinking ? 1 : 0, conv.agentSessionId, conv.title, conv.summary, conv.state, conv.status, conv.x, conv.y, conv.isApp ? 1 : 0, conv.forkedFrom, now, now, conv.closedAt],
     );
     conv.folderIds.forEach((f, i) => db.run("INSERT INTO conversation_folders (conv_id, folder_id, position) VALUES (?, ?, ?)", [conv.id, f, i]));
     indexConversation(db, conv);
@@ -89,7 +89,7 @@ const COLUMNS: Record<keyof ConversationPatch, string> = {
 /** Apply a patch, bump updatedAt, re-index title/summary when they change. Throws if the conversation is gone. */
 export function updateConversation(db: Database, id: Id, patch: ConversationPatch, now = Date.now()): Conversation {
   const keys = (Object.keys(patch) as (keyof ConversationPatch)[]).filter((k) => patch[k] !== undefined);
-  const moved = keys.length > 0 && keys.every((k) => k === "x" || k === "y" || k === "featureId"); // tidying the canvas is not activity
+  const moved = keys.length > 0 && keys.every((k) => k === "x" || k === "y" || k === "featureId" || k === "title"); // tidying the canvas or renaming is not activity
   db.run(
     `UPDATE conversations SET ${[...keys.map((k) => `${COLUMNS[k]} = ?`), moved ? "updated_at = updated_at" : "updated_at = ?"].join(", ")} WHERE id = ?`,
     [...keys.map((k) => (k === "thinking" || k === "remote" ? (patch[k] ? 1 : 0) : patch[k]) as string | number | null), ...(moved ? [] : [now]), id],
@@ -118,7 +118,15 @@ export const listMessages = (db: Database, convId: Id): Message[] =>
 export const lastTurn = (db: Database, convId: Id): number =>
   db.query<{ t: number | null }, [string]>("SELECT MAX(turn) AS t FROM messages WHERE conv_id = ?").get(convId)?.t ?? 0;
 
-/** Copy a conversation's messages into a fork, keeping turn numbers so the chat reads as one history. */
-export function copyMessages(db: Database, fromId: Id, toId: Id) {
-  for (const m of listMessages(db, fromId)) insertMessage(db, { convId: toId, turn: m.turn, role: m.role, text: m.text, raw: m.raw });
+/** "Fork 2 of Fix login": the next free number among the panel's forks of the same original; a fork of a fork counts with them. */
+export function forkTitle(db: Database, from: Pick<Conversation, "panelId" | "title">): string {
+  const base = from.title.replace(/^(?:Fork (?:\d+ )?of )+/, "") || "New conversation";
+  const taken = db.query<{ title: string }, [string]>("SELECT title FROM conversations WHERE panel_id = ? AND title LIKE 'Fork %'").all(from.panelId)
+    .map((r) => /^Fork (\d+) of (.*)$/s.exec(r.title)).filter((m) => m?.[2] === base).map((m) => Number(m![1]));
+  return `Fork ${Math.max(0, ...taken) + 1} of ${base}`;
+}
+
+/** Copy a conversation's messages up to `upTo` into a fork, keeping turn numbers so the chat reads as one history. */
+export function copyMessages(db: Database, fromId: Id, toId: Id, upTo = Infinity) {
+  for (const m of listMessages(db, fromId).filter((m) => m.turn <= upTo)) insertMessage(db, { convId: toId, turn: m.turn, role: m.role, text: m.text, raw: m.raw });
 }

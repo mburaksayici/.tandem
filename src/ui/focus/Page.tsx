@@ -3,6 +3,7 @@ import { Focus, Keyboard, LayoutGrid, Maximize2, Minimize2, Plus, X } from "luci
 import { createContext, memo, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Choice, NewConversation } from "../canvas/NewConversation";
 import { StateBadge } from "../canvas/StateBadge";
+import { ConvTitle } from "../chat/ConvTitle";
 import { ChatView } from "../chat/ChatView";
 import { isDictating } from "../chat/Dictation";
 import type { Image } from "../chat/useChat";
@@ -108,7 +109,7 @@ const Pane = memo(function Pane(props: { conv: Conversation; index: number; aler
       }}>
       <header className="fp-head">
         <StateBadge state={c.state} />
-        <h2 title={c.title}>{c.title || "New conversation"}</h2>
+        <ConvTitle conv={c} as="h2" />
         {props.panel && <span className="fp-panel">{props.panel}</span>}
         <button className="icon-btn" aria-label={props.zoomed ? "Back to the grid" : "Enlarge pane"} title={props.zoomed ? "Back to the grid (Esc)" : "Enlarge pane (F)"} onClick={zoom}>
           {props.zoomed ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}

@@ -13,7 +13,7 @@ import { chromeArgs, realSdk, withProvider, type AgentQuery, type AgentSdk } fro
 import { transition, type AgentEvent } from "./state";
 import {
   copyMessages, deleteConversation, getConversation, remoteConversations, insertConversation, insertMessage, lastTurn, listMessages, liveConversationIds, panelFolders,
-  updateConversation, type ConversationPatch,
+  updateConversation, type ConversationPatch, forkTitle, listOpenConversations,
 } from "./store";
 import { askHelper } from "./helper";
 import { clip, contextPreamble, generateTitle, lastAssistantText } from "./title";
@@ -52,7 +52,7 @@ function createInbox() {
 }
 
 /** Forks wait here until their first session starts: they resume the parent's transcript under a new session id. */
-const forkPending = new Set<string>();
+const forkPending = new Map<string, string | null>(); // fork conv id -> transcript entry to cut at (null: keep it all)
 
 interface Session { q: AgentQuery; inbox: ReturnType<typeof createInbox>; turn: number; billed?: { cost: number; tokens: number }; idleTimer?: ReturnType<typeof setTimeout> }
 interface Pending { req: PermissionRequest; resolve(r: PermissionResult): void }
@@ -210,12 +210,13 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     const folders = panelFolders(db, conv.panelId, conv.folderIds);
     const resume = conv.agentSessionId && sdkFor(conv.agent).sessionExists(conv.agentSessionId) ? conv.agentSessionId : null;
     if (conv.agentSessionId && !resume) patch(conv.id, { agentSessionId: null });
+    const cutAt = forkPending.get(conv.id), forking = !!resume && forkPending.delete(conv.id);
     const inbox = createInbox();
     const options: Options = {
       cwd: folders[0]!.path,
       additionalDirectories: folders.slice(1).map((f) => f.path),
       ...(resume && { resume }),
-      ...(resume && forkPending.delete(conv.id) && { forkSession: true }),
+      ...(forking && { forkSession: true, ...(cutAt && { resumeSessionAt: cutAt }) }),
       ...(conv.effort && { effort: conv.effort }),
       ...(!conv.thinking && { thinking: { type: "disabled" as const } }),
       // a provider's model wins (a gateway knows no Claude ids); unset = the agent's own default; TANDEM_AGENT_MODEL pins one (smoke runs use haiku)
@@ -299,16 +300,26 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     return mustGet(conv.id);
   }
 
-  /** Branch from the current turn: a new card on the canvas that continues the same transcript, and optionally sends its first message. */
-  async function fork(convId: Id, prompt?: string) {
+  /** Branch after `turn` (default: the latest): a new card on the canvas that continues that history, and optionally sends its first message. */
+  async function fork(convId: Id, prompt?: string, turn?: number) {
     const from = mustGet(convId);
-    const copy = insertConversation(db, {
+    const last = lastTurn(db, convId), upTo = Math.min(turn ?? last, last);
+    // Claude Code cuts its transcript at the turn's last chain entry; no such entry means the preamble carries the history instead
+    const cut = upTo < last ? listMessages(db, convId).filter((m) => m.turn === upTo).map((m) => m.raw as { type?: string; uuid?: string } | null)
+      .findLast((r) => (r?.type === "assistant" || r?.type === "user") && r.uuid)?.uuid ?? null : null;
+    // shortcut: ACP agents have no stable session fork, so their fork starts fresh with the preamble; use session/fork once agents ship it
+    const session = from.agent === "claude" && (upTo === last || cut) ? from.agentSessionId : null;
+    // beside its original, in the first gap downward, so the two read as a pair
+    const at = { x: from.x + 440, y: from.y }, cards = listOpenConversations(db, from.panelId);
+    while (cards.some((c) => Math.abs(c.x - at.x) < 380 && Math.abs(c.y - at.y) < 230)) at.y += 240;
+    let copy = insertConversation(db, {
       panelId: from.panelId, agent: from.agent, model: from.model, permissionMode: from.permissionMode, effort: from.effort, thinking: from.thinking,
-      agentSessionId: from.agentSessionId, title: `Fork of ${from.title}`, summary: from.summary, state: "idle", status: "open",
-      folderIds: from.folderIds, x: from.x + 48, y: from.y + 48, isApp: false, closedAt: null,
+      agentSessionId: session, title: forkTitle(db, from), forkedFrom: from.id, summary: from.summary, state: "idle", status: "open",
+      folderIds: from.folderIds, ...at, isApp: false, closedAt: null,
     });
-    copyMessages(db, from.id, copy.id);
-    if (from.agentSessionId) forkPending.add(copy.id);
+    if (from.featureId) copy = updateConversation(db, copy.id, { featureId: from.featureId });
+    copyMessages(db, from.id, copy.id, upTo);
+    if (session) forkPending.set(copy.id, cut);
     emit({ type: "conversation.updated", conversation: copy });
     if (prompt) await send(copy.id, prompt);
     return mustGet(copy.id);

@@ -1,6 +1,6 @@
 import type { Conversation, Folder } from "@shared/types";
 import type { Node, NodeProps } from "@xyflow/react";
-import { X } from "lucide-react";
+import { GitFork, X } from "lucide-react";
 import { memo } from "react";
 import { AgentIcon } from "../chat/AgentIcon";
 import { ChatView } from "../chat/ChatView";
@@ -42,6 +42,7 @@ export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
       </div>
       <p className="card-summary">{conv.summary || "Claude is reading the task…"}</p>
       <div className="card-meta">
+        {conv.forkedFrom && <span className="card-fork" title="Forked from another conversation"><GitFork size={13} aria-hidden /> Fork</span>}
         <AgentIcon agent={conv.agent} size={14} />
         {conv.model && <span className="card-model">{conv.model}</span>}
         <FolderChips folders={folders} max={2} />

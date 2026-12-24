@@ -381,6 +381,11 @@ are you being dumb? start on all issues mentioned and fix all
 can you also add some feature that places groups acnvases convos in an order? sometimes its being too messy
 ```
 
+### 43
+```
+branching/forking should be more visiblle, and name should be fork 1 of, fork 2 of etc.  and chats , all chats should be renameable when its title is clicked.
+```
+
 ---
 
 ## B. Product mottos (extended)

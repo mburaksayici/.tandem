@@ -32,7 +32,7 @@ export const zCreateConversation = z.object({
   y: z.number(),
 }).refine((b) => b.prompt.trim() || b.images?.length, "Type a message or attach an image.");
 export const zUpdateConversation = z.object({
-  title: z.string().optional(),
+  title: z.string().trim().min(1).max(200).optional(),
   model: z.string().min(1).nullable().optional(), // applies from the next turn
   permissionMode: zPermissionMode.optional(), // applies at once to a live session
   effort: zEffort.nullable().optional(), // applies from the next turn
@@ -61,7 +61,7 @@ export const zHelper = z.object({ agent: zAgentKind }); // the agent tandem runs
 export interface GroupProposal { featureId?: string; name: string; convIds: string[] }
 /** An agent on this computer, for the first-run guide. `install` and `login` are the Terminal commands that fix what is missing. */
 export interface AgentSetup { agent: z.infer<typeof zAgentKind>; installed: boolean; signedIn: boolean | null; install: string; login: string } // signedIn null: unknown until it runs (it asks over ACP); login "" = no separate command
-export const zFork = z.object({ prompt: z.string().min(1).optional() }); // branch from the current turn into a new conversation
+export const zFork = z.object({ prompt: z.string().min(1).optional(), turn: z.number().int().min(1).optional() }); // branch after `turn` (default: the latest) into a new conversation
 export const zSendMessage = z.object({ prompt: z.string(), images: z.array(zImage).max(8).optional() })
   .refine((b) => b.prompt.trim() || b.images?.length, "Type a message or attach an image.");
 export const zAnswerPermission = z.object({ allow: z.boolean(), message: z.string().optional() });
