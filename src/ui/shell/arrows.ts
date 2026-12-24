@@ -162,7 +162,9 @@ export function free(el: Element | null, dir: Dir) {
 /** One window listener. Bubble phase, so a page that handles an arrow itself (Focus turning pages, a list picking) wins by calling preventDefault. */
 export function useArrowNav() {
   useEffect(() => {
+    const html = document.documentElement;
     const onKey = (e: KeyboardEvent) => {
+      if (e.key.startsWith("Arrow") || e.key === "Tab") html.dataset.keys = ""; // moving by keys: tokens.css rings what has focus
       if (e.defaultPrevented) return;
       const at = document.activeElement as HTMLElement | null;
       // Enter on a pane goes inside it (a canvas card opens, as a click does); Esc inside one steps back out to it
@@ -223,9 +225,11 @@ export function useArrowNav() {
       const pane = ed.closest<HTMLElement>(PANES);
       if (pane) { e.preventDefault(); e.stopPropagation(); pane.focus(); }
     };
+    const onPointer = () => { delete html.dataset.keys; };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keydown", onEsc, true);
     window.addEventListener("focusin", onFocus);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keydown", onEsc, true); window.removeEventListener("focusin", onFocus); };
+    window.addEventListener("pointerdown", onPointer, true);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keydown", onEsc, true); window.removeEventListener("focusin", onFocus); window.removeEventListener("pointerdown", onPointer, true); };
   }, []);
 }

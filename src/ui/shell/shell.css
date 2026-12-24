@@ -260,7 +260,8 @@
 }
 
 .side-item:hover .tip,
-.side-item:focus-visible .tip {
+.side-item:focus-visible .tip,
+[data-keys] .side-item:focus .tip {
   opacity: 1;
 }
 

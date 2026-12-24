@@ -283,6 +283,12 @@ button {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* moving by keys (arrows.ts sets data-keys): ring what has focus even when the engine guesses it is not focus-visible.
+   macOS WebKit after a click into a pane draws no ring on the sidebar icon the arrows moved to, so it looked like it took two presses */
+:where([data-keys]) :where(button, a[href], summary, [role="tab"], .tab):focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
