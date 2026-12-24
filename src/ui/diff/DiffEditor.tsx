@@ -19,19 +19,22 @@ self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 function applyTheme() {
   const css = getComputedStyle(document.documentElement);
   const v = (t: string) => css.getPropertyValue(`--${t}`).trim().replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, "#$1$1$2$2$3$3");
+  const light = document.documentElement.dataset.theme === "light";
+  // halfway from the quiet text to the full one: a comment must still read on a changed line
+  const comment = [1, 3, 5].map((i) => Math.round((parseInt(v("text-dim").slice(i, i + 2), 16) + parseInt(v("text").slice(i, i + 2), 16)) / 2).toString(16).padStart(2, "0")).join("");
   const colors = {
     "editor.background": v("bg"), "editorGutter.background": v("bg"), "editor.foreground": v("text"),
     "editorLineNumber.foreground": v("text-faint"), "editorLineNumber.activeForeground": v("text"),
     "editorWidget.background": v("surface-2"), "editorWidget.border": v("border"), "diffEditor.border": v("border"), "focusBorder": v("accent"),
-    // added and removed in tandem's own green and red; the changed words a step stronger than their line
-    "diffEditor.insertedLineBackground": v("ok") + "1a", "diffEditor.insertedTextBackground": v("ok") + "26",
-    "diffEditor.removedLineBackground": v("err") + "1a", "diffEditor.removedTextBackground": v("err") + "26",
+    // added and removed in tandem's own green and red; the changed words carry the tint twice
+    "diffEditor.insertedLineBackground": v("ok") + "1a", "diffEditor.insertedTextBackground": v("ok") + "1a",
+    "diffEditor.removedLineBackground": v("err") + "1a", "diffEditor.removedTextBackground": v("err") + "1a",
     "diffEditorOverview.insertedForeground": v("ok") + "99", "diffEditorOverview.removedForeground": v("err") + "99",
     "editor.selectionBackground": v("accent") + "4d", "editor.lineHighlightBorder": "#00000000", "editor.lineHighlightBackground": v("text") + "0a",
+    ...(light && { "editorBracketHighlight.foreground2": v("text") }), // Monaco's own green is too pale on a changed line
     "scrollbar.shadow": "#00000000", "scrollbarSlider.background": v("text") + "14", "scrollbarSlider.hoverBackground": v("text") + "33", "scrollbarSlider.activeBackground": v("text") + "47",
   };
-  const light = document.documentElement.dataset.theme === "light";
-  monaco.editor.defineTheme("tandem", { base: light ? "vs" : "vs-dark", inherit: true, rules: [], colors: Object.fromEntries(Object.entries(colors).filter(([, c]) => /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(c))) });
+  monaco.editor.defineTheme("tandem", { base: light ? "vs" : "vs-dark", inherit: true, rules: [{ token: "comment", foreground: comment }], colors: Object.fromEntries(Object.entries(colors).filter(([, c]) => /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(c))) });
   monaco.editor.setTheme("tandem");
 }
 

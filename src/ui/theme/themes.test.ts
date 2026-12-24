@@ -30,3 +30,17 @@ for (const f of FAMILIES) for (const half of ["dark", "light"] as const) {
     expect(ratio(rgb(t["accent-fg"]!), rgb(t.accent!))).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+// the older themes (tokens.css) keep their known colours, so body text has a lower floor than in the 30
+const classics = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
+for (const id of ["graphite", "solarized", "contrast", "monokai", "abyss", "quiet", "classic"]) for (const half of ["dark", "light"] as const) {
+  const selector = id === "classic" ? (half === "dark" ? ':root, [data-style="classic"]' : '[data-theme="light"]') : `[data-style="${id}"]${half === "light" ? '[data-theme="light"]' : ""}`;
+  const body = classics.split(`\n${selector} {`).slice(1).map((b) => b.split("\n}")[0]!).find((b) => b.includes("--bg-app:"));
+  if (!body) continue; // one-half themes
+  test(`${id} ${half} is readable`, () => {
+    const t = Object.fromEntries([...body.matchAll(/--([\w-]+): (#[0-9a-f]{3,6});/g)].map((m) => [m[1]!, m[2]!.length === 4 ? m[2]!.replace(/[0-9a-f]/g, "$&$&") : m[2]!]));
+    for (const ink of ["text", "text-dim", "text-faint", "accent", "ok", "warn", "err"]) for (const g of ["bg-app", "bg", "surface", "surface-2"])
+      expect(ratio(rgb(t[ink]!), rgb(t[g]!))).toBeGreaterThanOrEqual(4.5);
+    for (const fill of ["primary", "accent"]) expect(ratio(rgb(t[`${fill}-fg`]!), rgb(t[fill]!))).toBeGreaterThanOrEqual(4.5);
+  });
+}
