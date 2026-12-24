@@ -135,6 +135,7 @@ export default function FocusPage() {
   const [composing, setComposing] = useState(() => !!getDraft(NEW)); // a half-written new conversation reopens
   const [group, setGroup] = useState(""); // the new conversation's group, "" = none
   const panesRef = useRef<HTMLDivElement>(null);
+  const newBtn = useRef<HTMLButtonElement>(null);
   const at = useRef(0); // the pane last clicked or focused: a click in a transcript leaves focus on the body
   const land = useRef<number | null>(null); // the pane to focus once a page turn has drawn
   useEffect(() => { localStorage.setItem(GRID_KEY, `${grid.cols}x${grid.rows}`); }, [grid]);
@@ -166,7 +167,11 @@ export default function FocusPage() {
       const { cols, count, pg, pages, zoomed } = nav.current;
       if (zoomed) return false; // an enlarged pane is alone: the arrows leave for the bar and sidebar
       const i = current(), m = move(i, key, cols, count);
-      if (!m.turn && m.i === i && panes()[i]?.contains(document.activeElement)) return false; // off the top or bottom row: the page's controls
+      if (!m.turn && m.i === i && panes()[i]?.contains(document.activeElement)) { // off the top row: "+ New" first; off the bottom: the page's controls
+        if (key !== "ArrowUp" || !newBtn.current || newBtn.current.disabled) return false;
+        newBtn.current.focus();
+        return true;
+      }
       if (!m.turn) { focusPane(m.i); return true; }
       if (pg + m.turn < 0 || pg + m.turn >= pages) return false;
       land.current = m.i;
@@ -187,6 +192,21 @@ export default function FocusPage() {
   // the new conversation joins a group of the active panel, at first the one Focus shows
   const groups = data.features.filter((f) => f.panelId === active?.id);
   const compose = () => { setGroup(groups.find((f) => scope === `feature:${f.id}`)?.id ?? ""); setComposing(true); };
+
+  // N or C (tmux's new window) outside a text field, or ⌘N / Ctrl+N anywhere as on the canvas: a new conversation. e.code: any keyboard layout
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || !!el?.isContentEditable;
+      const plain = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && (e.code === "KeyN" || e.code === "KeyC") && !typing;
+      const chord = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === "KeyN";
+      if (!active || composing || e.defaultPrevented || !(plain || chord)) return;
+      e.preventDefault();
+      compose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   // the new conversation is the freshest, so it takes the first pane (the only one in 1x1)
   const create = async (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => {
@@ -209,7 +229,7 @@ export default function FocusPage() {
     <div className="focus">
       <header className="page-head focus-bar">
         <h1>Focus</h1>
-        <button className="btn-ghost" disabled={!active} title="New conversation" onClick={compose}><Plus size={18} aria-hidden /> New</button>
+        <button ref={newBtn} className="btn-ghost" disabled={!active} title="New conversation (N or C)" aria-keyshortcuts="N C" onClick={compose}><Plus size={18} aria-hidden /> New</button>
         <select className="focus-scope" aria-label="Show conversations from" value={known ? scope : "all"} onChange={(e) => pick(e.target.value as Scope)}>
           <option value="all">All projects</option>
           {panels.map((p) => {
@@ -255,7 +275,8 @@ export default function FocusPage() {
               <div className="pop focus-grid-pop focus-keys" role="dialog" aria-label="Keyboard in Focus" onKeyDown={(e) => e.key === "Escape" && closeKeys()}>
                 <p>Move between panes without the mouse:</p>
                 <ul>
-                  <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span><span>move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar; above the top row, the bar.</span></li>
+                  <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span><span>move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar; above the top row, <b>+ New</b>.</span></li>
+                  <li><span><kbd>N</kbd> <kbd>C</kbd></span><span>a new conversation, from anywhere outside a reply box (<kbd>C</kbd> as in tmux). <kbd>⌘N</kbd> works too, even while typing.</span></li>
                   <li><span><kbd>Esc</kbd></span><span>step out of the reply box. Then the arrows move, even with a draft. On an enlarged pane, back to the grid.</span></li>
                   <li><span><kbd>Enter</kbd></span><span>step back into the reply box.</span></li>
                   <li><span><kbd>F</kbd></span><span>on a pane, enlarge it to read the whole reply; <kbd>F</kbd> again or <kbd>Esc</kbd> puts it back in the grid. The button at the pane's top right does the same. Inside an enlarged pane, <kbd>↑</kbd> <kbd>↓</kbd> scroll the reply and reach its buttons (tool calls, Allow, Deny).</span></li>
