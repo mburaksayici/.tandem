@@ -108,7 +108,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
   useEffect(() => subscribe((e) => {
     if (e.type !== "code.copied" && e.type !== "code.added") return;
     if (e.type === "code.copied") copied = { ...e.ref, panelId: e.panelId };
-    else if (codeTarget && e.panelId === panelId) { setRefs((p) => [...p, e.ref]); ref.current?.focus(); } // ⌘L in VS Code
+    else if (codeTarget && e.panelId === panelId) { setRefs((p) => [...p, e.ref]); requestAnimationFrame(() => ref.current?.focus()); } // ⌘L in VS Code; next frame: a hidden chat shows first
   }), [panelId, codeTarget]);
   const fileInput = useRef<HTMLInputElement>(null);
   const addFolder = useAddFolder(props.conv, onError);

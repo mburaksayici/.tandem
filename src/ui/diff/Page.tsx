@@ -1,5 +1,5 @@
 import type { ChangedFile, Conversation, TurnDiff } from "@shared/types";
-import { FileDiff, FileText, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { FileDiff, FileText, MessageSquare, PanelLeftClose, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useConversations } from "../canvas/useConversations";
 import { ChatView } from "../chat/ChatView";
@@ -108,10 +108,35 @@ export default function Workbench({ section = "diff" }: { section?: "diff" | "co
   return (
     <div className="diff">
       <div className="diff-code" hidden={section !== "code"}>
-        {panels.filter((p) => opened.has(p.id)).map((p) => <Frame key={p.id} panelId={p.id} look={look} hidden={p.id !== active?.id} />)}
+        {section === "code" && <CodeChat key={active?.id} />}
+        <div className="code-frames">
+          {panels.filter((p) => opened.has(p.id)).map((p) => <Frame key={p.id} panelId={p.id} look={look} hidden={p.id !== active?.id} />)}
+        </div>
       </div>
       <DiffPage key={active?.id} visible={section === "diff"} />
     </div>
+  );
+}
+
+/** VS Code mode's chat, left of the code: hidden until "Add to tandem Chat" (⌘L) sends lines, but mounted so its composer
+ *  catches that first add. Shows the panel's most recent conversation, and stays on it while open. */
+function CodeChat() {
+  const { active, folders } = usePanelsContext();
+  const { convs } = useConversations(active?.id);
+  const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState<string>();
+  const newest = convs.toSorted((a, b) => b.updatedAt - a.updatedAt)[0];
+  useEffect(() => { if (!open) setPinned(newest?.id); }, [open, newest?.id]);
+  useEffect(() => subscribe((e) => { if (e.type === "code.added" && e.panelId === active?.id) setOpen(true); }), [active?.id]);
+  const conv = convs.find((c) => c.id === pinned) ?? newest;
+  return (
+    <aside className="diff-chat code-chat" aria-label="Conversation" hidden={!open}>
+      <header className="diff-chat-head">
+        <h1 title={conv?.title}>{conv?.title || "Conversation"}</h1>
+        <button className="icon-btn" aria-label="Hide chat" title="Hide chat" onClick={() => setOpen(false)}><PanelLeftClose size={18} aria-hidden /></button>
+      </header>
+      {conv ? <ChatView conv={conv} folders={folders} compact /> : <p className="diff-chat-none">No open conversation in this panel. Start one on the canvas to chat about this code.</p>}
+    </aside>
   );
 }
 
