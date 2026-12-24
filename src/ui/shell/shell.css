@@ -9,7 +9,7 @@
   background: var(--chrome);
 }
 /* two slow lights behind the window. The content sheet is solid, so it carries the same pair, offset to line up with these.
-   Only transform moves, on the compositor; an inactive window holds still */
+   Only transform moves, on the compositor, and only while an agent on screen works: an idle or inactive window costs no battery */
 :is(.shell, .content)::before, :is(.shell, .content)::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
 :is(.shell, .content)::before {
   top: -520px; right: -300px; width: 1300px; height: 900px;
@@ -23,7 +23,8 @@
 }
 .content::before { top: calc(-520px - var(--h-bar)); }
 @keyframes drift { to { transform: translate(-200px, 70px) scale(1.15); } }
-[data-inactive] :is(.shell, .content)::before, [data-inactive] :is(.shell, .content)::after { animation-play-state: paused; }
+:is([data-inactive] .shell, .shell:not(:has(.state[data-state="running"])))::before, :is([data-inactive] .shell, .shell:not(:has(.state[data-state="running"])))::after,
+:is([data-inactive] .shell, .shell:not(:has(.state[data-state="running"]))) .content::before, :is([data-inactive] .shell, .shell:not(:has(.state[data-state="running"]))) .content::after { animation-play-state: paused; }
 .shell[data-sidebar="closed"] { grid-template-columns: var(--rail) 1fr; }
 
 /* ---- title bar: panels left, search centre, what needs you right ---- */
