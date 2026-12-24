@@ -44,9 +44,16 @@ if [ "${1:-}" != "--skip-checks" ]; then
 fi
 # rustup's toolchain first: Homebrew's older rustc in /usr/local/bin is too old for Tauri
 export PATH="$HOME/.cargo/bin:$PATH"
+# macOS ties permissions (microphone, folders) to the signature. An unsigned build is a new app every time and asks for all of them again;
+# signed with the same certificate it stays the same app. No hardened runtime: only notarized releases need it, and it would block agents' AppleScript.
+# shortcut: a Mac without a Developer ID certificate still builds unsigned and is asked again
+ID=$(security find-identity -v -p codesigning | awk '/Developer ID Application/ {print $2; exit}')
+SIGN='{"bundle":{"macOS":{"hardenedRuntime":false}}}'
+[ -n "$ID" ] && export APPLE_SIGNING_IDENTITY="$ID" || echo "no Developer ID certificate: macOS will ask for permissions again" | tee -a "$LOG"
 echo "[build $(date +%T)] tauri build" | tee -a "$LOG"
-bun run tauri build --config src-tauri/tauri.release.conf.json >>"$LOG" 2>&1 || { echo "build failed, the running app is untouched; see $LOG" | tee -a "$LOG"; tail -30 "$LOG"; exit 1; }
+bun run tauri build --config src-tauri/tauri.release.conf.json --config "$SIGN" >>"$LOG" 2>&1 || { echo "build failed, the running app is untouched; see $LOG" | tee -a "$LOG"; tail -30 "$LOG"; exit 1; }
 [ -d "$BUILT" ] || { echo "no bundle at $BUILT" | tee -a "$LOG"; exit 1; }
+[ -z "$ID" ] || codesign --verify --deep --strict "$BUILT" 2>>"$LOG" || { echo "bad signature, the running app is untouched; see $LOG" | tee -a "$LOG"; exit 1; }
 
 echo "[build $(date +%T)] built; handing off the swap (this shell may die if it runs inside tandem)" | tee -a "$LOG"
 # setsid via python: macOS has no setsid(1); a new session survives tandem killing its children. Fork first: setsid fails (EPERM) in a group leader
