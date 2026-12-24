@@ -1,6 +1,6 @@
 import type { HistoryHit } from "@shared/types";
 import { useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { api, subscribe } from "../lib/api";
 
 export interface HistoryFilters { panelId?: string; folderId?: string; from?: number }
 
@@ -8,7 +8,9 @@ export interface HistoryFilters { panelId?: string; folderId?: string; from?: nu
 export function useHistorySearch(q: string | null, filters: HistoryFilters = {}, delayMs = 120) {
   const [hits, setHits] = useState<HistoryHit[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const key = JSON.stringify({ q, ...filters });
+  const [changed, setChanged] = useState(0); // a conversation was added or changed (an import, a close): search again
+  useEffect(() => subscribe((e) => { if (e.type === "conversation.updated") setChanged((n) => n + 1); }), []);
+  const key = JSON.stringify({ q, ...filters, changed });
 
   useEffect(() => {
     if (q === null) return setHits(null);
