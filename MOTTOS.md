@@ -354,6 +354,23 @@ BETS IDE ONE PLEASE WITH SEXY ANIMATIONS COME UP WITH SEXIEST FORMAL SUITE ELEGA
 IMPLEMET 20 USER FRIENDLY READ FRIENDLY 30 THEMES. ELEGANT SEXY COOL BUT USER FRIENDLY FIRST. THEN I LL LET YOU MODERNIZE THE APP MOREE AND MORE LATER ON. COME UP WITH 30 THEMES. THEN MERGE TO MAIN AND REDEPLOY ON THIS MAC
 ```
 
+### 38
+```
+FİRST CLICK ON LATEST, DOESNT WORK. SECOND CLICK ON ANOTHER CONVO ON LATEST ON LEFT PANE WORKS. 
+
+I NEED SHORTCUT TO CREATE NEW CONVO ON FOCUS MODE, MAY BE LETTER N OR C OR JUST FIND WHAT TMUX DOES, WAS IT CTRL B? B OR AND C BOTH COULD BE TO GENERATE NEW CONVO. ALSO IF IM ON TOP PANES, GOING UP SHOULD GO TO THE +NEW  FIRST.
+```
+
+### 39
+```
+Most of the features, either on this conversation or within the last 3 months, is missing. I said like the top part on showing all groups, recents, group, suggesting groups, should be on the right hand side. You didn't implement it. Let's say it's okay. You should just make it untouchable, so that it's not where is it? You should just make it I understand. Okay, do you try to show it on the folder last 5 days, all groups, recent group, suggest group thing should still be at the top, not interviewing with the canvas conversation windows. The reason is the texts are being mixed up, so it can stay like this, but I want in every Teams it should be not glass. And you have fucked up the grouping thing. It should be 4 groups, 5 groups, okay? 6 groups, 7 groups, not at most. When you make it, it just creates 1 group. Yet I don't know why. And in the visibility section is like the last 5 days, for example. Make it like a non-group wise. Make it choosable by user, like last 2 days, for example, or all, or last 10 conversation, but not by per group, okay? It says 16 hidden. I click on it, then I can't revert it. Within the show, you may have another option to, you can grow it like a big option. Like the one part of should be hidden. I'm just thinking, like I'm living how it should be done to you. Hidden. To make like hide. We show this stuff, which means we don't really require hiddens. We may say it like show all or hidden. Actually, it's fine. Show all, or last 10 conversation, or 2 per group, 3 per group. So we need to have these kind of options with numbers being left to user. Okay. And I right now realize that the speech button on Canvas is missing. It shouldn't be the case. Why it's missing? Bring it back for all teams. Do it and redeploy.
+```
+
+### 40
+```
+I still don't understand why your fix on, maybe this is third or fifth time that when I would like to go from a focus pane to left hand side, it make me have to do another click to left hand side to go to the focus mode icon on the left pane. Not one, but it requires me second click to the left. And when I would like to go to up, like which is canvas, like from focus to canvas, it doesn't do it. I just click up, then I become not even in the focus mode icon on left pane. Then I click to left again, so it make me happen to canvas then, which is very blocking, very idiotic. Spent very good time on fixing this, and I would like to never to see this again. Just keep some states or whatever the fuck is that I'm on a focus mode, which means that when I go left, nothing left on focus mode to go. Where was I? I was in focus mode. Then I need to be in the focus icon. And the state on the left pane is that, so I have canvas and focus. Then I should go up and see that I'm in canvas. That's it, man. Why it's fucking hard?
+```
+
 ---
 
 ## B. Product mottos (extended)
