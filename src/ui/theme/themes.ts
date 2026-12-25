@@ -15,4 +15,5 @@ export const FAMILIES = [
   { id: "cobalt", dark: "Cobalt", light: "Porcelain" },
   { id: "carbon", dark: "Carbon", light: "Chalk" },
   { id: "dusk", dark: "Dusk", light: "Sand" },
+  { id: "hologram", dark: "Hologram", light: "Prism" },
 ] as const;

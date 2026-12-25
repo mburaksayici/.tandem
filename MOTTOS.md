@@ -446,6 +446,13 @@ last n days stays under the left pane. should be fixed. may be it should be more
 Suggest group should also have keep groups section that given the group which one you want to keep, you just click to checkbox, and others that are not kept either goes into those groups or be in the group that will be created new, so that it doesn't read ungrouped titles only. Existing group can stay but may not stay if user does not click that. And you should assume that we are grouping every conversation. Even though it's, let's say, chosen as last 3 days, okay?
 ```
 
+### 53
+```
+add another theme for .tandem
+
+theme should be a very futuristic one.
+```
+
 ---
 
 ## B. Product mottos (extended)

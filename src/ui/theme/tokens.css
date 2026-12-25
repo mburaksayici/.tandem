@@ -1,6 +1,6 @@
 /* tandem design tokens (AIDEMarketing/design/DESIGN.md §3). Components use only these (ui-craft skill). Dark by default.
    A style (Settings → Appearance) is a token set: html[data-style] picks it, html[data-theme] its light half.
-   The 30 themes are in themes.css; the ones here are the older classics; Monokai, Abyss and Quiet light have one half (settings/store.ts ONE_HALF). */
+   The 32 themes are in themes.css; the ones here are the older classics; Monokai, Abyss and Quiet light have one half (settings/store.ts ONE_HALF). */
 :root, [data-style="classic"] {
   --bg-app: #181818;    /* title bar, sidebar */
   --bg: #1f1f1f;        /* content */

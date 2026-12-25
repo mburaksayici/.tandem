@@ -1,4 +1,4 @@
-/* The 30 themes: 15 families, each a dark and a light one (names in themes.ts), so the light/dark switch always has a partner.
+/* The 32 themes: 16 families, each a dark and a light one (names in themes.ts), so the light/dark switch always has a partner.
    Only colours live here; cards, buttons, light and motion are built from them in tokens.css and the area stylesheets.
    themes.test.ts holds every theme to its contrast: change a colour and run it. Hex only: Monaco and VS Code read these. */
 /* Midnight · Pearl */
@@ -269,5 +269,23 @@
   --accent: #884922; --accent-fg: #ffffff; --primary: #884922; --primary-fg: #ffffff;
   --ok: #0a693c; --warn: #825100; --err: #b51522;
   --glow-1: #eccfae; --glow-2: #f5d2c3;
+  color-scheme: light;
+}
+/* Hologram · Prism */
+[data-style="hologram"] {
+  --bg-app: #02030c; --bg: #050714; --surface: #0a0e21; --surface-2: #121830; --surface-3: #1b2342;
+  --border: #1a2240; --border-strong: #303b62; --border-field: #616e98;
+  --text: #e6f1ff; --text-dim: #a0aecb; --text-faint: #8b98b8;
+  --accent: #3df2ff; --accent-fg: #020b14; --primary: #3df2ff; --primary-fg: #020b14;
+  --ok: #5ff5b0; --warn: #ffc857; --err: #ff8296;
+  --glow-1: #7a1fe0; --glow-2: #008cff;
+}
+[data-style="hologram"][data-theme="light"] {
+  --bg-app: #eceffa; --bg: #f9faff; --surface: #ffffff; --surface-2: #f0f3fc; --surface-3: #e3e8f6;
+  --border: #dbe1f1; --border-strong: #c2cae0; --border-field: #808aa8;
+  --text: #12162a; --text-dim: #474e68; --text-faint: #535a75;
+  --accent: #4a2fe0; --accent-fg: #ffffff; --primary: #4a2fe0; --primary-fg: #ffffff;
+  --ok: #07633a; --warn: #784800; --err: #ad1230;
+  --glow-1: #a8ecfb; --glow-2: #dcc2ff;
   color-scheme: light;
 }

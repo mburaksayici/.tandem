@@ -13,8 +13,8 @@ const lum = (c: number[]) => { const [r, g, b] = c.map((v) => (v /= 255) <= 0.03
 const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
 const mix = (a: string, b: string, t: number) => rgb(a).map((v, i) => v * (1 - t) + rgb(b)[i]! * t);
 
-test("there are 30 themes with their own names", () => {
-  expect(new Set(FAMILIES.flatMap((f) => [f.dark, f.light])).size).toBe(30);
+test("there are 32 themes with their own names", () => {
+  expect(new Set(FAMILIES.flatMap((f) => [f.dark, f.light])).size).toBe(32);
 });
 
 for (const f of FAMILIES) for (const half of ["dark", "light"] as const) {
@@ -31,7 +31,7 @@ for (const f of FAMILIES) for (const half of ["dark", "light"] as const) {
   });
 }
 
-// the older themes (tokens.css) keep their known colours, so body text has a lower floor than in the 30
+// the older themes (tokens.css) keep their known colours, so body text has a lower floor than in the 32
 const classics = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
 for (const id of ["graphite", "solarized", "contrast", "monokai", "abyss", "quiet", "classic"]) for (const half of ["dark", "light"] as const) {
   const selector = id === "classic" ? (half === "dark" ? ':root, [data-style="classic"]' : '[data-theme="light"]') : `[data-style="${id}"]${half === "light" ? '[data-theme="light"]' : ""}`;

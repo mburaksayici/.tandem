@@ -13,7 +13,7 @@ export const ONE_HALF: Partial<Record<Style, "dark" | "light">> = { monokai: "da
 export interface Settings {
   theme: "dark" | "light" | "system";
   style: Style;
-  look: number; // 2: the 30 themes. Saved without it, the old house style moves to the new one, once
+  look: number; // 2: the 32 themes. Saved without it, the old house style moves to the new one, once
   scale: number; // whole-UI zoom: 0.9 … 1.3
   reduceMotion: boolean;
   sounds: boolean; // beeps for "needs you" and "done"
