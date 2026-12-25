@@ -278,7 +278,7 @@ function repos(): RepoStatus[] {
   const now = Date.now();
   const check = (id: number, name: string, conclusion: "success" | "failure" | null, status: "completed" | "in_progress" = "completed") => ({ id, name, status, conclusion, url: "https://github.com", headSha: "a1b2c3d" });
   const pr = (number: number, title: string, author: string, branch: string, decision: "approved" | "changes_requested" | "review_required" | null, checks: ReturnType<typeof check>[], hours: number) =>
-    ({ number, title, author, url: "https://github.com", branch, draft: false, reviewDecision: decision, checks, comments: [], updatedAt: now - hours * 60 * MIN });
+    ({ number, title, author, url: "https://github.com", branch, headSha: "a1b2c3d", draft: false, reviewDecision: decision, checks, comments: [], unresolvedThreads: 0, updatedAt: now - hours * 60 * MIN });
   return [
     { folderId: seededFolders[0]?.id ?? "f-api", forge: "github", host: "github.com", repo: "acme/payments-api", fetchedAt: now, error: null,
       pulls: [

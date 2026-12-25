@@ -1,5 +1,5 @@
-import type { ForgeKind, PullDetail, ReviewComment } from "@shared/types";
-import { ArrowLeft, Bot, Check, CircleAlert, CircleCheck, CircleDot, Copy, ExternalLink as LinkIcon, FileDiff, GitCommit, GitMerge, GitPullRequest, MessageSquare, RefreshCw, Tag, Users } from "lucide-react";
+import type { ReviewComment } from "@shared/types";
+import { ArrowLeft, Bot, Check, CircleAlert, CircleCheck, CircleDot, Copy, ExternalLink as LinkIcon, FileDiff, GitCommit, GitMerge, GitPullRequest, MessageSquare, RefreshCw, Sparkles, Tag, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Streamdown } from "streamdown";
 import { api, subscribe } from "../lib/api";
@@ -7,6 +7,7 @@ import { ExternalLink } from "./ExternalLink";
 import { ForgeIcon } from "./ForgeIcon";
 import { forgeInfo } from "./forges";
 import { checkSummary, since } from "./model";
+import { FixBar, Threads, useFixer, type Pull } from "./Threads";
 
 const Markdown = ({ text }: { text: string }) => (
   <div className="prose gh-body">
@@ -39,8 +40,7 @@ const STATE = {
 
 type Tab = "summary" | "timeline" | "code";
 
-/** One PR: header with branch and size, then Summary / Timeline / Code; merge and comment from here. */
-type Pull = PullDetail & { forge: ForgeKind; host: string };
+/** One PR: header with branch and size, then Summary / Timeline / Code; merge, comment, and hand threads or red checks to an agent from here. */
 
 export function PullView({ folderId, number }: { folderId: string; number: number }) {
   const [pr, setPr] = useState<Pull | null>(null);
@@ -126,9 +126,11 @@ function CopyCode({ text }: { text: string }) {
   );
 }
 
-function Summary({ pr, params, onChanged }: { pr: Pull; params: Record<string, string>; onChanged: () => void }) {
+function Summary({ pr, params, onChanged }: { pr: Pull; params: { folderId: string; number: string }; onChanged: () => void }) {
+  const fixer = useFixer(pr, params, onChanged);
   return (
     <>
+      {pr.state !== "merged" && pr.state !== "closed" && <FixBar pr={pr} fixer={fixer} />}
       <dl className="pr-facts">
         <dt><Users size={16} aria-hidden /> Reviewers</dt><dd>{pr.reviewers.join(", ") || "None"}{pr.reviewDecision && <span className="dim"> · {pr.reviewDecision.replace("_", " ")}</span>}</dd>
         <dt><Tag size={16} aria-hidden /> Labels</dt><dd>{pr.labels.length ? pr.labels.map((l) => <span key={l} className="badge">{l}</span>) : "None"}</dd>
@@ -147,14 +149,18 @@ function Summary({ pr, params, onChanged }: { pr: Pull; params: Record<string, s
                 <Icon size={16} aria-hidden />
                 <ExternalLink href={c.url}>{c.name}</ExternalLink>
                 <span className="dim">{c.status === "completed" ? c.conclusion?.replace("_", " ") : c.status.replace("_", " ")}</span>
+                {kind === "err" && pr.state !== "merged" && (
+                  <button className="btn-ghost with-icon" disabled={fixer.busy} onClick={() => void fixer.fixCheck(c)} title="Send the end of its log to the agent">
+                    <Sparkles size={16} aria-hidden /> Fix with agent
+                  </button>
+                )}
               </li>
             );
           })}
         </ul>
       )}
 
-      <h3 className="gh-sub">Comments <span className="dim">{pr.comments.length}</span></h3>
-      {pr.comments.length > 0 && <ul className="gh-comments">{pr.comments.map((c) => <Comment key={c.id} c={c} />)}</ul>}
+      <Threads pr={pr} params={params} fixer={fixer} onChanged={onChanged} />
       {pr.state !== "merged" && <CommentBox params={params} onDone={onChanged} />}
       {(pr.state === "open" || pr.state === "draft") && <MergeBox pr={pr} params={params} onDone={onChanged} />}
     </>

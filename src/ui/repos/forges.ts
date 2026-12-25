@@ -76,3 +76,10 @@ export function repoUrl(r: { forge: ForgeKind; host: string; repo: string }): st
   if (r.forge === "aws") return `https://${r.host}.console.aws.amazon.com/codesuite/codecommit/repositories/${r.repo}/browse?region=${r.host}`;
   return `https://${r.host}/${r.repo}`;
 }
+
+/** One commit's page on its host. */
+export function commitUrl(r: { forge: ForgeKind; host: string; repo: string }, sha: string): string {
+  if (r.forge === "aws") return `https://${r.host}.console.aws.amazon.com/codesuite/codecommit/repositories/${r.repo}/commit/${sha}?region=${r.host}`;
+  const path = { github: "commit", gitlab: "-/commit", bitbucket: "commits", azure: "commit", gitea: "commit" }[r.forge];
+  return `${repoUrl(r)}/${path}/${sha}`;
+}

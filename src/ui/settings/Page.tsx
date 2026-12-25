@@ -133,6 +133,7 @@ function General() {
       <Section title="CI/CD" description="From every connected code host, checked once a minute.">
         <Toggle k="ciFailures" title="Failures" description="A check turns red, or a deployment fails." />
         <Toggle k="ciPasses" title="Passes and deploys" description="A pull request's checks all turn green, or a deployment lands." />
+        <Toggle k="prComments" title="PR comments" description="Someone, or a review bot, comments on an open pull request. Your own comments never alert." />
       </Section>
     </>
   );

@@ -1,6 +1,7 @@
 // Pure helpers for the Repos page: check counts and per-repo grouping, for every code host.
-import type { CheckRun, Folder, ForgeKind, RepoStatus } from "@shared/types";
+import type { CheckRun, Deployment, Folder, ForgeKind, RepoStatus } from "@shared/types";
 import { ago } from "../canvas/time";
+import { commitUrl, forgeInfo } from "./forges";
 
 const FAILED = new Set(["failure", "timed_out", "cancelled", "action_required"]);
 
@@ -73,4 +74,49 @@ export function ciOverview(statuses: RepoStatus[]) {
     for (const d of s.deployments.slice(0, 1)) if (d.state === "failure" || d.state === "error") failing.push({ repo: s.repo, label: `Deploy to ${d.environment} failed`, link: "#/repos" });
   }
   return { failing, running };
+}
+
+/** One decision the Repos inbox asks for, with the action that settles it. */
+export interface InboxItem {
+  key: string;
+  repo: string;
+  kind: "check" | "threads" | "deploy" | "merge";
+  title: string;
+  detail: string;
+  link: string; // in-app hash, or the commit on the host for a deploy
+  convId: string | null;
+}
+
+const RANK: Record<InboxItem["kind"], number> = { check: 0, threads: 1, deploy: 2, merge: 3 };
+
+/** What needs a decision across repos, most urgent first: red checks, open review threads, a failed latest deploy, PRs ready to merge. */
+export function inbox(statuses: RepoStatus[]): InboxItem[] {
+  const out: InboxItem[] = [];
+  const seen = new Set<string>();
+  for (const s of statuses) {
+    const key = repoKey(s);
+    if (seen.has(key) || s.fetchedAt === 0) continue;
+    seen.add(key);
+    for (const pr of s.pulls) {
+      const link = `#/repos/${s.folderId}/pull/${pr.number}`;
+      const sum = checkSummary(pr.checks);
+      const base = { repo: s.repo, link, convId: pr.convId ?? null, title: `${forgeInfo(s.forge).prefix}${pr.number} ${pr.title}` };
+      if (sum.fail) out.push({ ...base, key: `${key}:${pr.number}:check`, kind: "check", detail: `${sum.fail} failing check${sum.fail === 1 ? "" : "s"} on ${pr.branch}` });
+      if (pr.unresolvedThreads) out.push({ ...base, key: `${key}:${pr.number}:threads`, kind: "threads", detail: `${pr.unresolvedThreads} open review thread${pr.unresolvedThreads === 1 ? "" : "s"}` });
+      else if (!sum.fail && !sum.pending && !pr.draft && pr.reviewDecision === "approved") out.push({ ...base, key: `${key}:${pr.number}:merge`, kind: "merge", detail: "Approved and green" });
+    }
+    for (const d of lanes(s.deployments)) {
+      const top = d.list[0]!;
+      if (top.state !== "failure" && top.state !== "error") continue;
+      out.push({ key: `${key}:deploy:${d.environment}`, repo: s.repo, kind: "deploy", title: `Deploy to ${d.environment} failed`, detail: `${top.branch ?? top.ref} ${top.sha.slice(0, 7)}`.trim(), link: top.sha ? commitUrl(s, top.sha) : "#/repos", convId: top.convId ?? null });
+    }
+  }
+  return out.sort((a, b) => RANK[a.kind] - RANK[b.kind]);
+}
+
+/** Deployments as one lane per environment, newest first in each; lanes ordered by their latest deploy. */
+export function lanes(list: Deployment[]): { environment: string; list: Deployment[] }[] {
+  const by = new Map<string, Deployment[]>();
+  for (const d of [...list].sort((a, b) => b.createdAt - a.createdAt)) by.set(d.environment, [...(by.get(d.environment) ?? []), d]);
+  return [...by].map(([environment, list]) => ({ environment, list }));
 }

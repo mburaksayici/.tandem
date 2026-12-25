@@ -20,6 +20,7 @@ export interface Settings {
   systemNotifications: boolean;
   ciFailures: boolean; // alert when CI or a deploy fails
   ciPasses: boolean; // alert when checks turn green or a deploy lands
+  prComments: boolean; // alert when someone (or a review bot) comments on an open PR
   defaultAgent: AgentKind;
   defaultModel: string | null;
   defaultMode: PermissionMode;
@@ -27,7 +28,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  theme: "dark", style: "midnight", look: 2, scale: 1, reduceMotion: false, sounds: true, systemNotifications: true, ciFailures: true, ciPasses: true,
+  theme: "dark", style: "midnight", look: 2, scale: 1, reduceMotion: false, sounds: true, systemNotifications: true, ciFailures: true, ciPasses: true, prComments: true,
   defaultAgent: "claude", defaultModel: "claude-opus-5-6", defaultMode: "acceptEdits", sidebarLatest: 5,
 };
 

@@ -1,6 +1,6 @@
 import type { Api } from "@shared/api";
-import type { Deployment, PullRequest } from "@shared/types";
-import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, ExternalLink as LinkIcon, FolderGit2, GitPullRequest, KeyRound, Plus, RefreshCw, Rocket } from "lucide-react";
+import type { Deployment, PullRequest, RepoStatus } from "@shared/types";
+import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, ExternalLink as LinkIcon, FolderGit2, GitCommit, GitMerge, GitPullRequest, KeyRound, MessagesSquare, MessageSquareText, Plus, RefreshCw, Rocket, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import "../chat/chat.css";
@@ -9,8 +9,9 @@ import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import { ExternalLink } from "./ExternalLink";
 import { ForgeIcon } from "./ForgeIcon";
-import { forgeInfo, repoUrl } from "./forges";
-import { checkSummary, groupRepos, parsePrHash, signInNeeded, since, type RepoGroup } from "./model";
+import { autoFixOn, setAutoFix } from "./autofix";
+import { commitUrl, forgeInfo, repoUrl } from "./forges";
+import { checkSummary, groupRepos, inbox, lanes, parsePrHash, signInNeeded, since, type InboxItem, type RepoGroup } from "./model";
 import { Comment, PullView } from "./PullView";
 import "./repos.css";
 import { useAllFolders } from "./useAllFolders";
@@ -137,6 +138,7 @@ function Repos() {
             </div>
           </div>
         )}
+        <Inbox items={inbox(shown.map((g) => g.status))} />
         {shown.map((g) => (
           <Repo key={g.key} group={g} />
         ))}
@@ -154,6 +156,7 @@ function Repo({ group }: { group: RepoGroup }) {
         <h2><ExternalLink href={repoUrl(s)}>{group.repo}</ExternalLink></h2>
         <span className="gh-folders">{group.folders.map((f) => f.name).join(" · ")}</span>
         <span className="fill" />
+        <AutoFix repo={s.repo} />
         {s.fetchedAt > 0 && <span className="dim">checked {since(s.fetchedAt)}</span>}
       </header>
       {s.error && <RepoError error={s.error} fetchedAt={s.fetchedAt} label={forgeInfo(s.forge).label} />}
@@ -181,7 +184,7 @@ function Repo({ group }: { group: RepoGroup }) {
       )}
 
       <h3 className="gh-sub">Deployments <span className="dim">{s.deployments.length}</span></h3>
-      {s.deployments.length === 0 ? <p className="dim gh-none">No deployments.</p> : <Deployments list={s.deployments} />}
+      {s.deployments.length === 0 ? <p className="dim gh-none">No deployments.</p> : <Deployments status={s} />}
     </section>
   );
 }
@@ -213,6 +216,8 @@ function PullRow({ folderId, prefix, label, pr }: { folderId: string; prefix: st
         <ExternalLink href={pr.url} className="icon-btn" title={`Open on ${label}`}><LinkIcon size={16} aria-label={`Open on ${label}`} /></ExternalLink>
         {pr.draft && <span className="badge">Draft</span>}
         {decision && <span className="badge" data-kind={decision.kind}>{decision.label}</span>}
+        {pr.unresolvedThreads > 0 && <span className="badge" data-kind="warn"><MessagesSquare size={14} aria-hidden /> {pr.unresolvedThreads} open thread{pr.unresolvedThreads === 1 ? "" : "s"}</span>}
+        {pr.convId && <ConvLink id={pr.convId} />}
         <span className="fill" />
         {pr.checks.length > 0 && (
           <span className="gh-sum" aria-label={`${sum.pass} passing, ${sum.fail} failing, ${sum.pending} pending checks`}>
@@ -238,22 +243,109 @@ function PullRow({ folderId, prefix, label, pr }: { folderId: string; prefix: st
   );
 }
 
-function Deployments({ list }: { list: Deployment[] }) {
-  const kind = (s: Deployment["state"]) => (s === "success" ? "ok" : s === "failure" || s === "error" ? "err" : s === "inactive" ? undefined : "warn");
+const DEPLOY_KIND = (s: Deployment["state"]) => (s === "success" ? "ok" : s === "failure" || s === "error" ? "err" : s === "inactive" ? undefined : "warn");
+
+/** One lane per environment: what is live now (commit, branch or tag, message, author, how far behind) and the deploys before it. */
+function Deployments({ status }: { status: RepoStatus }) {
   return (
-    <table className="gh-deploys">
-      <thead><tr><th>Environment</th><th>State</th><th>Ref</th><th>When</th><th /></tr></thead>
-      <tbody>
-        {list.map((d) => (
-          <tr key={d.id}>
-            <td><Rocket size={16} aria-hidden className="dim" /> {d.environment}</td>
-            <td><span className="badge" data-kind={kind(d.state)}>{d.state.replace("_", " ")}</span></td>
-            <td><code>{d.ref}</code></td>
-            <td className="dim">{since(d.createdAt)}</td>
-            <td>{d.url && <ExternalLink href={d.url} className="link-btn">Open</ExternalLink>}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="gh-lanes">
+      {lanes(status.deployments).map((lane) => <Lane key={lane.environment} status={status} environment={lane.environment} list={lane.list} />)}
+    </div>
+  );
+}
+
+function Lane({ status, environment, list }: { status: RepoStatus; environment: string; list: Deployment[] }) {
+  const [open, setOpen] = useState(false);
+  const [top, ...rest] = list;
+  return (
+    <section className="gh-lane" aria-label={environment}>
+      <header className="gh-lane-head">
+        <Rocket size={18} aria-hidden className="dim" />
+        <h4>{environment}</h4>
+        <span className="badge" data-kind={DEPLOY_KIND(top!.state)}>{top!.state.replace("_", " ")}</span>
+        <span className="fill" />
+        {top!.url && <ExternalLink href={top!.url} className="link-btn">Open</ExternalLink>}
+      </header>
+      <DeployRow status={status} d={top!} current />
+      {rest.length > 0 && (
+        <>
+          <button className="link-btn gh-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />} {rest.length} earlier
+          </button>
+          {open && rest.map((d) => <DeployRow key={d.id} status={status} d={d} />)}
+        </>
+      )}
+    </section>
+  );
+}
+
+function DeployRow({ status, d, current }: { status: RepoStatus; d: Deployment; current?: boolean }) {
+  const short = d.sha.slice(0, 7);
+  // a branch when one was deployed; else the tag, or "commit" when the host only knows the commit
+  const what = d.branch ?? (d.ref && !d.sha.startsWith(d.ref) && d.ref !== short ? d.ref : null);
+  return (
+    <div className="gh-deploy" data-current={current || undefined}>
+      <div className="gh-deploy-main">
+        {d.sha ? <ExternalLink href={commitUrl(status, d.sha)} className="gh-sha" title="Open the commit"><GitCommit size={14} aria-hidden /> {short}</ExternalLink> : null}
+        <code className="gh-ref" title={d.branch ? "branch" : what ? "tag" : "no branch"}>{what ?? "commit, no branch"}</code>
+        <span className="gh-deploy-msg">{d.message ?? <span className="dim">No commit message from the host</span>}</span>
+      </div>
+      <div className="gh-deploy-meta dim">
+        {d.author && <span>{d.author}</span>}
+        <span>{since(d.createdAt)}</span>
+        {current && d.behind != null && <span>{d.behind === 0 ? "up to date with the default branch" : `${d.behind} commit${d.behind === 1 ? "" : "s"} behind the default branch`}</span>}
+        {d.pull != null && <a href={`#/repos/${status.folderId}/pull/${d.pull}`}>{forgeInfo(status.forge).prefix}{d.pull}</a>}
+        {d.convId && <ConvLink id={d.convId} />}
+        {!current && <span className="badge" data-kind={DEPLOY_KIND(d.state)}>{d.state.replace("_", " ")}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** The conversation that made a commit or pushed a branch. */
+function ConvLink({ id }: { id: string }) {
+  const panels = usePanelsContext();
+  const open = async () => {
+    const conv = await api("GET /api/conversations/:id", { params: { id } });
+    panels.select(conv.panelId);
+    location.hash = `#/canvas/${id}`;
+  };
+  return <button className="link-btn with-icon gh-conv" onClick={() => void open()} title="Open the conversation that made it"><MessageSquareText size={14} aria-hidden /> Conversation</button>;
+}
+
+function AutoFix({ repo }: { repo: string }) {
+  const [on, setOn] = useState(() => autoFixOn(repo));
+  return (
+    <label className="gh-autofix" title="New review-bot threads on a PR go to the conversation that pushed it. You still review and push.">
+      <input type="checkbox" checked={on} onChange={(e) => { setAutoFix(repo, e.target.checked); setOn(e.target.checked); }} /> Auto-fix bot reviews
+    </label>
+  );
+}
+
+const INBOX_ICON = { check: CircleAlert, threads: MessagesSquare, deploy: Rocket, merge: GitMerge } as const;
+const INBOX_ACTION = { check: "Fix with agent", threads: "Review threads", deploy: "Open commit", merge: "Merge" } as const;
+
+/** What needs a decision across this panel's repos, each with the one action that settles it. */
+function Inbox({ items }: { items: InboxItem[] }) {
+  if (!items.length) return null;
+  return (
+    <section className="gh-inbox" aria-label="Needs a decision">
+      <h2>Needs a decision <span className="dim">{items.length}</span></h2>
+      <ul>
+        {items.map((i) => {
+          const Icon = INBOX_ICON[i.kind];
+          return (
+            <li key={i.key} data-kind={i.kind}>
+              <Icon size={18} aria-hidden />
+              <span className="gh-inbox-text"><b>{i.repo}</b> {i.title} <span className="dim">· {i.detail}</span></span>
+              <span className="fill" />
+              {i.convId && <ConvLink id={i.convId} />}
+              {i.link.startsWith("#") ? <a className="btn-ghost with-icon" href={i.link}>{i.kind === "check" && <Sparkles size={16} aria-hidden />} {INBOX_ACTION[i.kind]}</a>
+                : <ExternalLink className="btn-ghost with-icon" href={i.link}>{INBOX_ACTION[i.kind]}</ExternalLink>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

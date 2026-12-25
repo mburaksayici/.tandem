@@ -1,40 +1,21 @@
-import { Bell, CircleAlert, CircleCheck, CircleDot, Mic, Search } from "lucide-react";
+import { Bell, CircleAlert, CircleCheck, MessageSquareText, MessagesSquare, Mic, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { stopDictation, useDictation } from "../chat/Dictation";
 import { PermissionCard } from "../chat/PermissionCard";
 import { answerPermission } from "../chat/useChat";
-import { ciOverview } from "../repos/model";
+import { ciOverview, since } from "../repos/model";
 import { useRepos } from "../repos/useRepos";
 import { openPalette } from "../palette/Palette";
 import { PanelTabs } from "../panels/PanelTabs";
 import type { PanelsState } from "../panels/usePanels";
 import type { useFocusData } from "../focus/Page";
 import { SidebarToggle } from "./Sidebar";
+import { byRepo, useGitFeed, type FeedItem } from "./useGitFeed";
 import type { Waiting } from "./useNeedsYou";
 
-/** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). Left: panels; centre: search; right: what needs you. */
+/** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). Left: panels; centre: search; right: the bell (Needs you, Git). */
 export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?: ReturnType<typeof useFocusData>; sidebarOpen: boolean; onSidebar: () => void }) {
-  const count = props.waiting.length;
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => box.current?.contains(e.target as Node) || setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
-  }, [open]);
-  useEffect(() => { if (!count) setOpen(false); }, [count]);
-
-  const goTo = (w: Waiting) => {
-    props.panels.select(w.conv.panelId);
-    location.hash = `#/canvas/${w.conv.id}`;
-    setOpen(false);
-  };
-
   return (
     <header className="topbar" data-tauri-drag-region>
       <div className="topbar-side" data-tauri-drag-region>
@@ -48,31 +29,118 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
         </button>
       </div>
       <DictationChip />
-      <CiChip />
-      <div className="needs-you-wrap" ref={box}>
-        <button className="needs-you" data-waiting={count > 0 || undefined} disabled={!count} aria-expanded={open} aria-haspopup="dialog"
-          onClick={() => setOpen((o) => !o)}>
-          <Bell size={16} strokeWidth={1.75} aria-hidden />
-          <span>{count ? "Needs you" : "All clear"}</span>
-          {count > 0 && <span className="count">{count}</span>}
-        </button>
-        {open && (
-          <div className="pop needs-pop" role="dialog" aria-label="Needs you">
-            {props.waiting.map((w) => (
-              <section key={w.conv.id} className="needs-item">
-                <header>
-                  <b>{w.conv.title}</b>
-                  <button className="btn-ghost" onClick={() => goTo(w)}>Open conversation</button>
-                </header>
-                {w.requests.map((r) => (
-                  <PermissionCard key={r.id} request={r} folders={[]} onAnswer={(...a) => answerPermission(r, ...a)} />
-                ))}
-              </section>
-            ))}
-          </div>
-        )}
-      </div>
+      <Bellbox waiting={props.waiting} panels={props.panels} />
     </header>
+  );
+}
+
+type Tab = "needs" | "git";
+
+/** One bell, two tabs: conversations waiting on you, and code-host news (CI, deploys, PR comments) by repo. Opens on whichever fired last. */
+function Bellbox({ waiting, panels }: { waiting: Waiting[]; panels: PanelsState }) {
+  const feed = useGitFeed();
+  const { statuses } = useRepos();
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("needs");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => box.current?.contains(e.target as Node) || setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
+  }, [open]);
+  useEffect(() => { if (open && tab === "git") feed.markRead(); }, [open, tab, feed.unread]);
+
+  const live = (statuses ?? []).filter((s) => s.fetchedAt > 0);
+  const ci = ciOverview(live);
+  const newestNeed = Math.max(0, ...waiting.flatMap((w) => w.requests.map((r) => r.ts)));
+  const failingUnread = feed.items.some((i) => !i.read && i.kind === "ci-failed");
+  const toggle = () => {
+    if (!open) setTab(waiting.length && (newestNeed >= feed.newest || !feed.unread) ? "needs" : "git");
+    setOpen(!open);
+  };
+  const goConv = async (id: string) => {
+    const conv = await api("GET /api/conversations/:id", { params: { id } });
+    panels.select(conv.panelId);
+    location.hash = `#/canvas/${id}`;
+    setOpen(false);
+  };
+  const go = (link: string) => { location.hash = link; setOpen(false); };
+
+  const label = waiting.length ? "Needs you" : ci.failing.length ? `CI ${ci.failing.length} failing` : feed.unread ? "Git news" : ci.running ? `CI ${ci.running} running` : "All clear";
+  const count = waiting.length + feed.unread;
+  return (
+    <div className="needs-you-wrap" ref={box}>
+      <button className="needs-you" data-waiting={waiting.length > 0 || undefined} data-kind={!waiting.length && (ci.failing.length || failingUnread) ? "err" : undefined}
+        aria-expanded={open} aria-haspopup="dialog" onClick={toggle}>
+        <Bell size={16} strokeWidth={1.75} aria-hidden />
+        <span>{label}</span>
+        {count > 0 && <span className="count">{count}</span>}
+      </button>
+      {open && (
+        <div className="pop needs-pop" role="dialog" aria-label="Notifications">
+          <div className="seg bell-tabs" role="tablist">
+            <button role="tab" aria-selected={tab === "needs"} onClick={() => setTab("needs")}>Needs you{waiting.length > 0 && <span className="count"> {waiting.length}</span>}</button>
+            <button role="tab" aria-selected={tab === "git"} onClick={() => setTab("git")}>Git{feed.unread > 0 && <span className="count"> {feed.unread}</span>}</button>
+          </div>
+          {tab === "needs" && (waiting.length === 0 ? <p className="dim">No conversation is waiting on you.</p> : waiting.map((w) => (
+            <section key={w.conv.id} className="needs-item">
+              <header>
+                <b>{w.conv.title}</b>
+                <button className="btn-ghost" onClick={() => void goConv(w.conv.id)}>Open conversation</button>
+              </header>
+              {w.requests.map((r) => (
+                <PermissionCard key={r.id} request={r} folders={[]} onAnswer={(...a) => answerPermission(r, ...a)} />
+              ))}
+            </section>
+          )))}
+          {tab === "git" && (
+            <>
+              {ci.failing.length > 0 && (
+                <section className="bell-group" aria-label="Failing now">
+                  <h3>Failing now</h3>
+                  {ci.failing.map((f, i) => (
+                    <button key={i} className="ci-item" onClick={() => go(f.link)}>
+                      <CircleAlert size={16} aria-hidden /><span><b>{f.repo}</b> {f.label}</span>
+                    </button>
+                  ))}
+                </section>
+              )}
+              {ci.failing.length === 0 && live.length > 0 && <p className="dim">{ci.running ? `${ci.running} check${ci.running === 1 ? "" : "s"} running.` : "Every check and the latest deploys are green."}</p>}
+              {byRepo(feed.items).map((g) => (
+                <section key={g.repo} className="bell-group" aria-label={g.repo}>
+                  <h3>{g.repo}</h3>
+                  {g.items.slice(0, 8).map((i) => <FeedRow key={i.id} item={i} onGo={go} onConv={(id) => void goConv(id)} />)}
+                </section>
+              ))}
+              {feed.items.length === 0 && <p className="dim">CI results, deploys and PR comments show up here as they happen.</p>}
+              <div className="pr-row">
+                <button className="btn-ghost" onClick={() => go("#/repos")}>Open Repos</button>
+                <span className="fill" />
+                {feed.items.length > 0 && <button className="link-btn" onClick={feed.clear}>Clear</button>}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const FEED_ICON = { "ci-failed": CircleAlert, "ci-passed": CircleCheck, comment: MessagesSquare } as const;
+
+function FeedRow({ item, onGo, onConv }: { item: FeedItem; onGo: (link: string) => void; onConv: (id: string) => void }) {
+  const Icon = FEED_ICON[item.kind];
+  return (
+    <div className="bell-row" data-kind={item.kind} data-unread={!item.read || undefined}>
+      <button className="ci-item" onClick={() => item.link && onGo(item.link)} disabled={!item.link}>
+        <Icon size={16} aria-hidden />
+        <span><b>{item.title.split(": ")[0]}</b> {item.body} <span className="dim">· {since(item.at)}</span></span>
+      </button>
+      {item.convId && <button className="icon-btn" title="Open the conversation behind it" aria-label="Open the conversation behind it" onClick={() => onConv(item.convId!)}><MessageSquareText size={16} aria-hidden /></button>}
+    </div>
   );
 }
 
@@ -86,45 +154,5 @@ function DictationChip() {
       title={d.state === "failed" ? `${d.live}. Click to dismiss` : "Stop dictation: the words stay in their text box"} onClick={stopDictation}>
       <Mic size={16} aria-hidden /><span>{label}</span>
     </button>
-  );
-}
-
-/** CI/CD at a glance across connected repos: red when something fails, amber while checks run. Click lists what failed. */
-function CiChip() {
-  const { statuses } = useRepos();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => box.current?.contains(e.target as Node) || setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
-  }, [open]);
-  const live = (statuses ?? []).filter((s) => s.fetchedAt > 0);
-  if (!live.length) return null;
-  const { failing, running } = ciOverview(live);
-  const kind = failing.length ? "err" : running ? "warn" : "ok";
-  const Icon = failing.length ? CircleAlert : running ? CircleDot : CircleCheck;
-  const label = failing.length ? `CI ${failing.length} failing` : running ? `CI ${running} running` : "CI passing";
-  const go = (link: string) => { location.hash = link; setOpen(false); };
-  return (
-    <div className="needs-you-wrap" ref={box}>
-      <button className="ci-chip" data-kind={kind} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
-        <Icon size={16} aria-hidden /><span>{label}</span>
-      </button>
-      {open && (
-        <div className="pop needs-pop" role="dialog" aria-label="CI/CD">
-          {failing.length === 0 && <p className="dim">{running ? `${running} check${running === 1 ? "" : "s"} running. You get a notification when they finish.` : "Every check and the latest deploys are green."}</p>}
-          {failing.map((f, i) => (
-            <button key={i} className="ci-item" onClick={() => go(f.link)}>
-              <CircleAlert size={16} aria-hidden /><span><b>{f.repo}</b> {f.label}</span>
-            </button>
-          ))}
-          <button className="btn-ghost" onClick={() => go("#/repos")}>Open Repos</button>
-        </div>
-      )}
-    </div>
   );
 }

@@ -123,6 +123,17 @@
 .needs-you[data-waiting]:hover { background: color-mix(in srgb, var(--warn) 18%, transparent); }
 
 .needs-you:disabled { cursor: default; }
+.needs-you[data-kind="err"] { color: var(--err-ink); }
+.needs-you:not([data-waiting]):hover { background: var(--fill-1); }
+.bell-tabs { align-self: flex-start; }
+.bell-group { display: flex; flex-direction: column; gap: 2px; }
+.bell-group h3 { margin: 0 0 var(--s1); padding: 0 var(--s3); font-size: var(--t-sm); font-weight: 600; color: var(--text-dim); }
+.bell-row { display: flex; align-items: flex-start; gap: var(--s1); }
+.bell-row .ci-item { flex: 1; min-width: 0; }
+.bell-row[data-kind="ci-passed"] .ci-item svg { color: var(--ok); }
+.bell-row[data-kind="comment"] .ci-item svg { color: var(--accent); }
+.bell-row[data-unread] .ci-item b { color: var(--text); font-weight: 650; }
+.bell-row:not([data-unread]) .ci-item { color: var(--text-dim); }
 
 .needs-pop {
   position: absolute;

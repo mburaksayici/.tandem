@@ -10,6 +10,7 @@ import { Palette } from "./palette/Palette";
 import { Onboarding, onboarded } from "./onboarding/Onboarding";
 import { PanelsContext, usePanels } from "./panels/usePanels";
 import { useArrowNav } from "./shell/arrows";
+import { useAutoFix } from "./repos/autofix";
 import { Sidebar, useSidebar } from "./shell/Sidebar";
 import { sections, type SectionId } from "./shell/sections";
 import { TopBar } from "./shell/TopBar";
@@ -26,6 +27,7 @@ export function App() {
   const sidebar = useSidebar(section);
   const [guide, setGuide] = useState(() => !onboarded());
   useArrowNav();
+  useAutoFix();
   const panelsRef = useRef(panels.panels); // read by the long-lived notify subscription
   panelsRef.current = panels.panels;
 
@@ -69,8 +71,9 @@ export function App() {
     const s = getSettings();
     if (event.kind === "ci-failed" && !s.ciFailures) return;
     if (event.kind === "ci-passed" && !s.ciPasses) return;
+    if (event.kind === "comment" && !s.prComments) return;
     const voice = panelsRef.current.find((p) => p.id === event.panelId)?.order; // each panel's own "done" sound
-    if (s.sounds) beep(event.kind === "done" || event.kind === "ci-passed" ? "done" : "needs-you", voice);
+    if (s.sounds) beep(event.kind === "done" || event.kind === "ci-passed" || event.kind === "comment" ? "done" : "needs-you", voice);
     if (s.systemNotifications) notify(event.title, event.body).catch((err) => console.error("[notify] failed:", err));
   }), []);
 

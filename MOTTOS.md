@@ -398,6 +398,20 @@ it should also do it in focuıs mode too
 I dont like the way we use Repos feature. for a person that checks ci cd, that has ai reviewer on prs, that see deployments and dates, that wanna see for each deployment what was the branch and commit id or commit if its not branch, that wanna redirect coderabbit comments into ai with saying fix and reply . what could be the use case? how other competitor ides having that? for user exoerience of developer, what should be the soltuion? not only for github but other gits as well we ll add this feature later on
 ```
 
+### 46
+```
+agreed. in addition : i want notif to also notice deployments, ci cd failures, and pr comments. as a notification, it should show. may be needs you and git related stuff like cicd s comments have their own subtab. like needs you have a tab, gitthings have a tab. whatever fired is shown first when user clicks. 
+
+also, each repo is connected to a folder mostly right. so you should classify by repos. 
+
+also, is it possible you somehow read git cli commands or tool uses only on convos, detect that this triggers sth on specific repo, and when sth comes back from this repo or folder, could you link it back to conversation? is it too hard.
+```
+
+### 47
+```
+with no missing feature. apply all. commit EVERYTHING INCLUDING WORK YOU DIDNT DO. PUSH TO MAIN AND RUN BUILD FOR PUBLIC USE.
+```
+
 ---
 
 ## B. Product mottos (extended)
