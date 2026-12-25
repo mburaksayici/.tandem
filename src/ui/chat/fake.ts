@@ -224,10 +224,25 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   if (seeded && area === "panels" && sub === "timeline") return json(timeline(id!));
   if (seeded && url.pathname === "/api/repos") return json(repos());
+  const prPath = /^\/api\/repos\/[^/]+\/pulls\/(\d+)(?:\/(\w[\w-]*))?$/.exec(url.pathname);
+  if (seeded && prPath) {
+    const action = prPath[2];
+    if (!action) return json(pullDetail(Number(prPath[1])));
+    if (action === "workspace") return json({ folder: seededFolders[0], created: false });
+    if (action === "reply") { replies.push({ thread: body.threadId, body: body.body }); return json({ ok: true }); }
+    if (action === "resolve") { resolved.add(body.threadId); return json({ ok: true }); }
+    if (action === "push-reply") {
+      for (const t of body.threadIds) { replies.push({ thread: t, body: "Fixed in `e4f5a6b`." }); if (body.resolve) resolved.add(t); }
+      emit({ type: "notify", kind: "ci-passed", convId: refundConv(), title: "Checks passed: acme/payments-api", body: "PR #482 Idempotent Stripe refund webhooks", link: "#/repos", repo: "acme/payments-api", at: Date.now() });
+      return json({ sha: "e4f5a6b", replied: body.threadIds.length, errors: [] });
+    }
+  }
+  if (seeded && /\/checks\/\d+\/log$/.test(url.pathname)) return json({ log: "FAIL src/pdf.test.ts > renders the account currency\n  expected 'EUR 12,00' got 'USD 12.00'" });
   if (seeded && url.pathname === "/api/trackers/accounts") return json((["jira", "clickup"] as const).map((kind) => ({ kind, host: TRACKER_HOST[kind], login: "you@acme.dev", username: "you@acme.dev", scope: null, error: null, fetchedAt: Date.now(), taskCount: tasks().filter((t) => t.kind === kind).length })) satisfies TrackerAccount[]);
   if (seeded && url.pathname === "/api/trackers/tasks") return json(tasks());
   if (seeded && url.pathname === "/api/apps") return json(apps());
   if (conv) {
+    if (method === "GET" && !sub) return json(conv);
     if (method === "PATCH") { Object.assign(conv, body); return json(conv); }
     if (sub === "messages" && method === "GET") return json(messages.get(conv.id) ?? []);
     if (sub === "permissions") return json([...perms.values()].filter((p) => p.convId === conv.id));
@@ -282,15 +297,51 @@ function repos(): RepoStatus[] {
   return [
     { folderId: seededFolders[0]?.id ?? "f-api", forge: "github", host: "github.com", repo: "acme/payments-api", fetchedAt: now, error: null,
       pulls: [
-        pr(482, "Idempotent Stripe refund webhooks", "you", "fix/refund-dedupe", "review_required", [check(1, "test", null, "in_progress"), check(2, "lint", "success")], 1),
+        { ...pr(482, "Idempotent Stripe refund webhooks", "you", "fix/refund-dedupe", "changes_requested", [check(1, "test", "success"), check(2, "lint", "success")], 1), unresolvedThreads: openThreads(), convId: refundConv() },
         pr(479, "Rate limiter for the public API", "you", "feat/rate-limit", "approved", [check(3, "test", "success"), check(4, "lint", "success")], 20),
         pr(471, "Invoice PDF honours the account locale", "dana", "fix/pdf-locale", "changes_requested", [check(5, "test", "failure"), check(6, "lint", "success")], 50),
       ],
-      failingRunsOnDefault: [], deployments: [{ id: 1, environment: "production", state: "success", ref: "v2.41.0", url: null, createdAt: now - 5 * 60 * MIN }, { id: 2, environment: "staging", state: "in_progress", ref: "main", url: null, createdAt: now - 8 * MIN }] },
+      failingRunsOnDefault: [], deployments: [
+        { id: 1, environment: "production", state: "success", ref: "v2.41.0", sha: "9f8e7d6c5b4a", branch: null, message: "Release v2.41.0 (#479)", author: "you", behind: 3, pull: 479, convId: rateConv(), url: "https://pay.acme.dev", createdAt: now - 5 * 60 * MIN },
+        { id: 3, environment: "production", state: "success", ref: "v2.40.2", sha: "1a2b3c4d5e6f", branch: null, message: "Release v2.40.2", author: "dana", url: null, createdAt: now - 3 * DAY },
+        { id: 2, environment: "staging", state: "in_progress", ref: "main", sha: "a1b2c3d4e5f6", branch: "main", message: "Invoice PDF honours the account locale (#471)", author: "dana", behind: 0, pull: 471, url: null, createdAt: now - 8 * MIN },
+        { id: 4, environment: "preview-482", state: "failure", ref: "fix/refund-dedupe", sha: "c0ffee12ab34", branch: "fix/refund-dedupe", message: "Dedupe refunds on the event id", author: "you", convId: refundConv(), url: null, createdAt: now - 40 * MIN },
+      ] },
     { folderId: seededFolders[1]?.id ?? "f-infra", forge: "github", host: "github.com", repo: "acme/infra", fetchedAt: now, error: null,
       pulls: [pr(118, "Split the staging VPC", "you", "infra/staging-vpc", null, [check(7, "terraform plan", "success")], 3)],
       failingRunsOnDefault: [check(8, "drift-detect", "failure")], deployments: [] },
   ] as RepoStatus[];
+}
+const convByTitle = (title: string) => [...convs.values()].find((c) => c.title === title)?.id ?? null;
+const refundConv = () => convByTitle("Refund webhook retries");
+const rateConv = () => convByTitle("Rate limiter for the public API");
+const resolved = new Set<string>();
+const replies: { thread: string; body: string }[] = [];
+const rabbit = (issue: string, hint: string) => `_⚠️ Potential issue_\n\n${issue}\n\n<details>\n<summary>🤖 Prompt for AI Agents</summary>\n\n\`\`\`\n${hint}\n\`\`\`\n\n</details>`;
+const THREADS = [
+  { id: "PRRT_1", path: "src/webhooks/refund.ts", line: 31, author: "coderabbitai", bot: true, body: rabbit("**Duplicate refunds on retry.** The dedupe check runs after the refund is created.", "In src/webhooks/refund.ts around line 31, check processed_events for the event id before creating the refund."), ago: 50 },
+  { id: "PRRT_2", path: "src/queue/worker.ts", line: 12, author: "coderabbitai", bot: true, body: rabbit("**The worker swallows errors**, so a failed refund is never retried.", "In src/queue/worker.ts line 12, rethrow after logging so the queue retries the job."), ago: 48 },
+  { id: "PRRT_3", path: "migrations/0042_processed_events.sql", line: 4, author: "dana", bot: false, body: "Can we add an index on `event_id`? This table grows fast.", ago: 30 },
+];
+const openThreads = () => THREADS.filter((t) => !resolved.has(t.id)).length;
+function pullDetail(number: number) {
+  const now = Date.now();
+  const comment = (id: number, author: string, isBot: boolean, body: string, path: string | null, line: number | null, ago: number) =>
+    ({ id, author, isBot, body, path, line, url: "https://github.com", createdAt: now - ago * MIN });
+  return {
+    repo: "acme/payments-api", number, title: "Idempotent Stripe refund webhooks", url: "https://github.com", author: "you", state: "open",
+    body: "Retries dedupe on the Stripe event id, and the handler moved into a queue worker.", base: "main", head: "fix/refund-dedupe", headSha: "c0ffee12ab34",
+    additions: 214, deletions: 38, changedFiles: 6, mergeable: "mergeable", reviewDecision: "changes_requested", reviewers: ["dana", "coderabbitai"], labels: ["payments"],
+    checks: [
+      { id: 11, name: "test", status: "completed", conclusion: "success", url: "https://github.com", headSha: "c0ffee12ab34" },
+      { id: 12, name: "preview deploy", status: "completed", conclusion: "failure", url: "https://github.com", headSha: "c0ffee12ab34" },
+    ],
+    threads: THREADS.map((t, i) => ({
+      id: t.id, path: t.path, line: t.line, resolved: resolved.has(t.id), resolvable: true,
+      comments: [comment(700 + i, t.author, t.bot, t.body, t.path, t.line, t.ago), ...replies.filter((r) => r.thread === t.id).map((r, k) => comment(800 + i * 10 + k, "you", false, r.body, t.path, t.line, 0))],
+    })),
+    timeline: [], files: [], updatedAt: now - MIN, forge: "github", host: "github.com", convId: refundConv(),
+  };
 }
 const TRACKER_HOST = { jira: "acme.atlassian.net", clickup: "app.clickup.com" };
 function tasks(): Task[] {

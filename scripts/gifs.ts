@@ -83,10 +83,36 @@ const scenes: Record<string, (p: Page) => Promise<void>> = {
     for (const i of [2, 1, 0]) await click(p, files.nth(i), 1500);
   },
   repos: async (p) => {
-    await caption(p, "Repos: CI, PRs, reviews and deploys");
+    await caption(p, "Repos: GitHub, GitLab, Bitbucket, Azure, Gitea, CodeCommit");
     await go(p, "repos"); await wait(p, 1500);
-    await p.mouse.move(720, 450, { steps: 10 });
-    await p.mouse.wheel(0, 500); await wait(p, 2000);
+    for (const row of ["check", "threads", "deploy"]) await hover(p, p.locator(`.gh-inbox li[data-kind="${row}"]`), 700);
+    await caption(p, "Every deploy: commit, branch or tag, and the conversation behind it");
+    await p.locator(".gh-lanes").scrollIntoViewIfNeeded(); await wait(p, 600);
+    await hover(p, p.locator(".gh-lane", { hasText: "production" }), 1600);
+    await p.mouse.wheel(0, -2000); await wait(p, 600);
+    await caption(p, "Review bot comments: an agent fixes them, you push and reply");
+    await click(p, p.locator(".gh-inbox li[data-kind=threads] a", { hasText: "Review threads" }), 1600);
+    const boxes = p.locator(".gh-thread input[type=checkbox]");
+    await click(p, boxes.nth(0), 500);
+    await click(p, boxes.nth(1), 700);
+    await click(p, p.locator(".threads-actions .btn-primary"), 2200);
+    await p.locator(".fix-live").scrollIntoViewIfNeeded(); await wait(p, 800);
+    await click(p, p.getByRole("button", { name: "Push & reply" }), 2200);
+    await caption(p, "One bell: Needs you, and Git news by repo");
+    await click(p, p.locator(".topbar .needs-you"), 600);
+    await click(p, p.getByRole("tab", { name: /^Git/ }), 2200);
+    await key(p, "Escape", 500);
+  },
+  arrows: async (p) => {
+    await caption(p, "Drive all of tandem with the arrow keys");
+    await go(p, "focus"); await wait(p, 1200);
+    await key(p, "Escape", 300);
+    for (const k of ["ArrowRight", "ArrowRight", "ArrowLeft", "ArrowUp", "ArrowUp", "ArrowLeft"]) await key(p, k, 520);
+    for (let i = 0; i < 7; i++) await key(p, "ArrowDown", 330);
+    for (const k of ["ArrowRight", "ArrowUp", "ArrowUp", "ArrowRight"]) await key(p, k, 600);
+    await key(p, "Enter", 1300);
+    for (let i = 0; i < 4; i++) await key(p, "ArrowDown", 650);
+    await wait(p, 1200);
   },
   apps: async (p) => {
     await caption(p, "Apps: the internal tools your agents built");
@@ -118,10 +144,10 @@ const OVERLAY = () => addEventListener("DOMContentLoaded", () => {
   addEventListener("mousemove", (e) => { cur.style.left = `${e.clientX}px`; cur.style.top = `${e.clientY}px`; }, true);
   addEventListener("mousedown", () => cur.classList.add("down"), true);
   addEventListener("mouseup", () => setTimeout(() => cur.classList.remove("down"), 120), true);
-  const NAMES: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Escape: "Esc", Enter: "Enter" };
+  const NAMES: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Escape: "Esc", Enter: "Enter", " ": "Space" };
   let timer = 0;
   addEventListener("keydown", (e) => {
-    const typing = (e.target as HTMLElement).closest?.("input,textarea,[contenteditable=true]") && e.key.length === 1;
+    const typing = (e.target as HTMLElement).closest?.("input:not([type=checkbox]),textarea,[contenteditable=true]") && e.key.length === 1;
     if (typing || ["Meta", "Control", "Shift", "Alt"].includes(e.key)) return;
     keys.append(Object.assign(document.createElement("b"), { textContent: NAMES[e.key] ?? e.key.toUpperCase() }));
     while (keys.children.length > 5) keys.firstChild!.remove();
@@ -166,7 +192,7 @@ for (const [name, play] of Object.entries(scenes).filter(([n]) => !only.length |
   const end = frames.at(-1)!.t + 1;
   const list = frames.map((f, i) => `file '${f.file}'\nduration ${((frames[i + 1]?.t ?? end) - f.t).toFixed(3)}`).join("\n") + `\nfile '${frames.at(-1)!.file}'\n`;
   await Bun.write(join(frameDir, "list.txt"), list);
-  const vf = `fps=12,scale=${name === "tour" ? 1100 : 1280}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`; // the tour is smaller, so the README stays light
+  const vf = `fps=12,scale=${name === "tour" ? 1000 : 1280}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`; // the tour is smaller, so the README stays light
   const ff = Bun.spawnSync(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(frameDir, "list.txt"), "-vf", vf, join(out, `${name}.gif`)]);
   if (ff.exitCode !== 0) throw new Error(`ffmpeg ${name}: ${ff.stderr}`);
   console.log(`${name}.gif (${frames.length} frames)`);
