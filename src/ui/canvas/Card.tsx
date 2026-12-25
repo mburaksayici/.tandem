@@ -20,6 +20,13 @@ export const CARD_W = 360;
 export const OPEN_W = 780;
 export const OPEN_H = 660;
 
+/** The border that marks where the arrows are, on a card or a group: a thin line, two lights chasing round it, and their glow. `size`: the box's diagonal. */
+export const FocusRing = ({ size }: { size?: number }) => (
+  <span className="focus-ring" style={size ? { "--spin-size": `${size}px` } as React.CSSProperties : undefined} aria-hidden>
+    <span className="focus-bloom"><i /></span><i />
+  </span>
+);
+
 /** A conversation on the canvas: title, summary, state, folders, age. Grows on hover; a click opens the chat inside the card. */
 export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
   const { conv, folders } = data;
@@ -32,6 +39,7 @@ export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
   return (
     <article className="card" data-state={conv.state} style={{ width: CARD_W }} aria-label={`${conv.title}, ${conv.state}`}>
       <span className="card-ring" aria-hidden />
+      <FocusRing />
       <StateBadge state={conv.state} />
       <ConvTitle conv={conv} as="h3" className="card-title" onCard />
       <div className="card-aside">

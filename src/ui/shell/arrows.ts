@@ -4,8 +4,9 @@ import { useEffect } from "react";
 type Rect = Pick<DOMRect, "left" | "top" | "width" | "height">;
 type Dir = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 
-/** Focus panes, canvas cards and groups, editors: arrows land on them whole; Enter goes inside, Esc back out. A grouped card is reached by entering its group. */
-const PANES = ".fp, .react-flow__node:not(.card-grouped), .feature-box[tabindex], .diff-view, .vscode-frame";
+/** Focus panes, canvas cards and groups, editors: arrows land on them whole; Enter goes inside, Esc back out.
+ *  A grouped card is no stop from outside (enter its group), but once on one, by a click, arrows travel all the cards. */
+const PANES = ".fp, .react-flow__node, .feature-box[tabindex], .diff-view, .vscode-frame";
 /** Tab rows (the panels): up and down stop at them on the way out of the panes, landing on the chosen tab. */
 const ROWS = '[role="tablist"]';
 /** X, close and delete buttons are never an arrow stop (Esc, ⌘W and Tab still reach them): a stray arrow then Enter must not close or delete anything. */
@@ -40,10 +41,16 @@ const covered = (el: HTMLElement) => { const o = el.closest("main.content")?.que
 const stops = (root: Element) => Array.from(root.querySelectorAll<HTMLElement>(`${PANES}, ${CONTROLS}`))
   .filter((el) => shown(el) && !covered(el) && !el.matches(".card-grouped") && (el.matches(PANES) || !el.parentElement?.closest(PANES)));
 
+/** An open card counts as the closed card it grew from (its top middle), else the card just below it is not "further down". */
+function spot(el: HTMLElement): Rect {
+  const r = el.getBoundingClientRect();
+  return el.matches(".react-flow__node:has(.card-open)") ? { left: r.left, top: r.top, width: r.width * 0.6, height: r.height * 0.2 } : r;
+}
+
 /** Focus the closest of `pool` from `from` that way; false when nothing lies that way. */
 function step(from: HTMLElement, pool: HTMLElement[], dir: Dir) {
   const os = pool.filter((o) => o !== from && !o.contains(from) && !from.contains(o));
-  const next = os[nearest(from.getBoundingClientRect(), os.map((o) => o.getBoundingClientRect()), dir)];
+  const next = os[nearest(spot(from), os.map(spot), dir)];
   next?.focus({ preventScroll: !!next.closest(".react-flow") }); // the canvas pans to it itself; a scrolled flow pane breaks its layout
   return !!next;
 }
@@ -67,22 +74,23 @@ const toSidebar = () => {
   (side?.querySelector<HTMLElement>('.side-item[aria-current="page"]') ?? (side && stops(side)[0]))?.focus();
 };
 
-/** Into the page: its top-left pane or card (on screen if any), else its top-left control. */
+/** Into the page: its top-left group, else pane or card (on screen if any), else its top-left control. */
 export function intoPage() {
   const main = document.querySelector("main.content");
   if (!main) return;
   const view = main.getBoundingClientRect();
   const all = stops(main);
   const panes = all.filter((el) => el.matches(PANES));
-  const pool = panes.length ? panes : all;
+  const groups = panes.filter((el) => el.matches(".feature-box"));
+  const pool = groups.length ? groups : panes.length ? panes : all;
   const seen = pool.filter((el) => { const r = el.getBoundingClientRect(); return r.right > view.left && r.left < view.right && r.bottom > view.top && r.top < view.bottom; });
   const corner = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.left + r.top; };
   (seen.length ? seen : pool).sort((a, b) => corner(a) - corner(b))[0]?.focus({ preventScroll: true });
 }
 
 let last: HTMLElement | null = null; // the page's last focused stop, so coming back from the sidebar lands where you left
-/** Back into the page where you left it, else its top-left. */
-const back = () => (last?.isConnected && shown(last) && last.closest("main.content") ? last.focus({ preventScroll: !!last.closest(".react-flow") }) : intoPage());
+/** Back into the page where you left it, else its top-left. A canvas with cards starts from a group or loose card, never a header button. */
+const back = () => (last?.isConnected && (last.matches(`:is(${PANES}):not(.card-grouped)`) || !document.querySelector("main.content .react-flow__node")) && shown(last) && last.closest("main.content") ? last.focus({ preventScroll: !!last.closest(".react-flow") }) : intoPage());
 
 /** A sidebar item, as a click would: the current section goes back into its page; another opens and is stepped into once drawn (its data may still load). */
 function open(item: HTMLElement) {
@@ -90,10 +98,10 @@ function open(item: HTMLElement) {
   item.click();
   const until = performance.now() + 1500;
   let ours: Element | null = null;
-  // keep landing while the page draws: a card that shows up late beats a header button, a button that turns disabled drops focus
+  // keep landing while the page draws: a card that shows up late beats a header button, a group that loads after the loose cards beats them, a button that turns disabled drops focus
   const land = () => {
     const at = document.activeElement;
-    if (at !== item && at !== document.body && !(at && at === ours && !at.matches(PANES))) return; // the page focused something itself, or you moved on
+    if (at !== item && at !== document.body && !(at && at === ours && (!at.matches(PANES) || at.matches(".react-flow__node")))) return; // the page focused something itself, or you moved on
     intoPage();
     ours = document.activeElement;
     if (performance.now() < until) requestAnimationFrame(land);
@@ -130,7 +138,7 @@ function inside(el: HTMLElement, open: HTMLElement, dir: Dir) {
   const pool = Array.from(open.querySelectorAll<HTMLElement>(CONTROLS)).filter((o) => shown(o) && o !== el && !o.contains(el) && !el.contains(o));
   const next = pool[nearest(el.getBoundingClientRect(), pool.map((o) => o.getBoundingClientRect()), dir)];
   const log = open.querySelector<HTMLElement>(".chat-scroll");
-  if (log && (dir === "ArrowUp" || dir === "ArrowDown") && (!next || (log.contains(next) && !within(next, log))) && scrollBox(log, dir)) return true;
+  if (log && (dir === "ArrowUp" || dir === "ArrowDown") && (el === log || !next || (log.contains(next) && !within(next, log))) && scrollBox(log, dir)) return true;
   next?.focus({ preventScroll: true });
   return !!next;
 }
@@ -164,7 +172,7 @@ export function useArrowNav() {
   useEffect(() => {
     const html = document.documentElement;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.startsWith("Arrow") || e.key === "Tab") html.dataset.keys = ""; // moving by keys: tokens.css rings what has focus
+      if (e.key.startsWith("Arrow") || e.key === "Tab" || e.key === "Escape") html.dataset.keys = ""; // moving by keys: tokens.css rings what has focus
       if (e.defaultPrevented) return;
       const at = document.activeElement as HTMLElement | null;
       // Enter on a pane goes inside it (a canvas card opens, as a click does); Esc inside one steps back out to it
@@ -203,7 +211,8 @@ export function useArrowNav() {
       const f = from.getBoundingClientRect();
       const level = (o: HTMLElement) => { const r = o.getBoundingClientRect(); return r.top < f.bottom && r.bottom > f.top; };
       const clear = (o: HTMLElement) => { const r = o.getBoundingClientRect(); return dir === "ArrowLeft" ? r.right <= f.left : r.left >= f.right; };
-      const moved = (pane && step(from, own.filter((o) => o.matches(PANES)), dir)) || (vertical && (toRow(from, rows, dir) || step(from, own, dir)))
+      const panes = from.matches(".card-grouped") ? Array.from(region.querySelectorAll<HTMLElement>(".react-flow__node")) : own.filter((o) => o.matches(PANES));
+      const moved = (pane && step(from, panes, dir)) || (vertical && (toRow(from, rows, dir) || step(from, own, dir)))
         || (!vertical && (step(from, own.filter(level), dir) || (!pane && step(from, own.filter(clear), dir))));
       if (!moved) {
         if (!vertical && el.closest(`[data-pan~="${dir === "ArrowLeft" ? "left" : "right"}"]`)) return; // the page pans sideways to show more (Timeline)

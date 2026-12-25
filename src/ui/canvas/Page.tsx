@@ -14,7 +14,7 @@ import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "./canvas.css";
 import { Card, CARD_W, OPEN_H, OPEN_W, type CardNode } from "./Card";
-import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, ForkLines, Lasso, SuggestPanel, tidyLayout, tidyShown, type Box } from "./Features";
+import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, ForkLines, Lasso, SuggestPanel, tidyShown, type Box } from "./Features";
 import { gridSlots, inside, type Pt } from "./lasso";
 import { ImportSessions } from "./ImportSessions";
 import { Choice, NewConversation } from "./NewConversation";
@@ -65,7 +65,7 @@ function Canvas() {
   const initialized = useNodesInitialized();
   const wrap = useRef<HTMLDivElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<CardNode>([]);
-  const [open, setOpen] = useState<{ id: string; full: boolean; closing: boolean } | null>(null);
+  const [open, setOpen] = useState<{ id: string; full: boolean; closing: false | "card" | "away"; reading?: boolean } | null>(null); // full screen closes to its open card, or away to the others
   const [now, setNow] = useState(Date.now); // a minute tick: lit cards go dark once they age out, old ones leave the Show filter
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
   const [show, setShow] = useState<Show>(() => parseShow(localStorage.getItem(SHOW_KEY + active?.id)));
@@ -93,7 +93,7 @@ function Canvas() {
   const [features, setFeatures] = useState<Feature[]>([]);
   const [lassoing, setLassoing] = useState(false);
   const [untidy, setUntidy] = useState<Map<string, Pt> | null>(null); // where the cards were before Tidy
-  const [suggest, setSuggest] = useState<{ agent: AgentKind; count: number; busy: boolean; proposals: GroupProposal[] | null } | null>(null);
+  const [suggest, setSuggest] = useState<{ agent: AgentKind; count: number; keep: string[]; busy: boolean; proposals: GroupProposal[] | null } | null>(null);
   const [recentColumns, setRecentColumns] = useState(2);
   const [recent, setRecent] = useState(false); // cards temporarily laid out newest-first; their saved positions are untouched
   const [tween, setTween] = useState(false); // keep the slide animation on while cards settle back
@@ -126,9 +126,11 @@ function Canvas() {
     setOpen((o) => (o?.id === id ? null : o));
   }, []);
 
-  const expand = useCallback(() => setOpen((o) => o && { ...o, full: true, closing: false }), []);
+  const expand = useCallback(() => setOpen((o) => o && { ...o, full: true, closing: false, reading: false }), []);
   // full screen shrinks back to the card; the open card shrinks back to a plain card
-  const collapse = useCallback(() => setOpen((o) => o && (o.full ? { ...o, closing: true } : null)), []);
+  const collapse = useCallback(() => setOpen((o) => o && (o.full ? { ...o, closing: "card" } : null)), []);
+  /** Esc and F: full screen goes straight back to the other conversations. */
+  const leave = () => setOpen((o) => o && (o.full ? { ...o, closing: "away" } : null));
   const inCard = open && !open.full ? open.id : null; // full screen draws the chat itself; one ChatView per conversation
 
   // conversations -> nodes, keeping xyflow's own bookkeeping (measured size, dragging) on existing nodes
@@ -211,12 +213,12 @@ function Canvas() {
   };
 
   // the grown card must fit and be readable: centre on it, at 100% zoom unless the window is too small
-  const wasInCard = useRef<string | null>(null);
+  const wasOpen = useRef<string | null>(null);
   useEffect(() => {
-    const was = wasInCard.current;
-    wasInCard.current = inCard;
+    const was = wasOpen.current;
+    wasOpen.current = open?.id ?? null;
     // back from full screen, or shrunk back: arrows carry on from that card
-    const back = inCard ?? was;
+    const back = inCard ?? (open ? null : was);
     if (back && document.activeElement === document.body) wrap.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${back}"]`)?.focus({ preventScroll: true });
     const conv = inCard && convs.find((c) => c.id === inCard);
     if (!conv) return;
@@ -224,7 +226,7 @@ function Canvas() {
     const zoom = Math.min(1, r.width / (OPEN_W + 80), r.height / (OPEN_H + 80));
     const at = flow.getNode(conv.id)?.position ?? conv; // in Recent the card sits in its slot, not at its saved spot
     void flow.setCenter(at.x + CARD_W / 2, at.y + OPEN_H / 2, { zoom, duration: reducedMotion() ? 0 : GROW_MS });
-  }, [inCard]);
+  }, [inCard, open?.id]);
 
   useEffect(() => {
     if (!initialized || !active || fittedFor.current === active.id) return;
@@ -257,21 +259,33 @@ function Canvas() {
     setPicked({ ids, at: { x: Math.min(Math.max(mid("x") - r.left, 190), r.width - 190), y: Math.min(Math.max(mid("y") - r.top, 140), r.height - 140) } });
   };
 
-  /** The whole canvas, tidied: groups newest first from the top-left, each group's cards newest first, loose cards as one more block; then fit. */
-  const tidy = (next: Conversation[], lay: typeof tidyLayout<Conversation> = tidyLayout) => {
+  /** The whole canvas, tidied: groups newest first from the top-left, each group's cards newest first, loose cards as one more block; cards out of view wait below; then fit. */
+  const tidy = (next: Conversation[]) => {
+    const seen = new Set([...shown(next, show, now), ...(sub ? shown(next.filter((c) => c.featureId === sub), show, now) : [])].map((c) => c.id));
+    if (open) seen.add(open.id);
     const tallest = Math.min(260, Math.max(120, ...nodes.filter((n) => !n.data.open).map((n) => n.measured?.height ?? 0)));
     const r = wrap.current!.getBoundingClientRect();
-    place(lay(next, tallest, r.width / r.height));
+    place(tidyShown(next, seen, tallest, r.width / r.height));
   };
 
-  /** The Tidy button: what is on show packs into order. It moves cards placed by hand, so the button offers Undo for a while. */
+  /** The Tidy button, and every change in the Show menu: what is on show packs into order. It moves cards placed by hand, so the button offers Undo for a while,
+   *  back to where they were before the first of several tidies in a row. */
   const tidyNow = () => {
-    const onShow = new Set([...shown(convs, show, now), ...visible].map((c) => c.id));
-    const before = new Map(convs.map((c) => [c.id, { x: c.x, y: c.y }]));
-    tidy(convs, (all, h, aspect) => tidyShown(all, onShow, h, aspect));
+    const before = new Map([...convs.map((c) => [c.id, { x: c.x, y: c.y }] as const), ...(untidy ?? [])]);
+    tidy(convs);
     setUntidy(before);
     setTimeout(() => setUntidy((u) => (u === before ? null : u)), 20_000);
   };
+
+  // the Show menu tidies as you play with it, else a group's frame stretches round the few of its cards left on show
+  const tidyLatest = useRef(tidyNow);
+  tidyLatest.current = tidyNow;
+  const lastShow = useRef(show);
+  useEffect(() => {
+    if (lastShow.current === show) return;
+    const t = setTimeout(() => { lastShow.current = show; if (!recent) tidyLatest.current(); }, 250); // once a typed number settles, and the cards it brings are measured
+    return () => clearTimeout(t);
+  }, [show]);
 
   /** Slide cards to new spots, save what changed, and fit. */
   const place = (moved: Conversation[]) => {
@@ -297,7 +311,7 @@ function Canvas() {
 
   const runSuggest = () => {
     setSuggest((s) => ({ ...s!, busy: true }));
-    api("POST /api/panels/:id/features/suggest", { params: { id: active!.id }, body: { agent: suggest!.agent, count: suggest!.count } })
+    api("POST /api/panels/:id/features/suggest", { params: { id: active!.id }, body: { agent: suggest!.agent, count: suggest!.count, keep: suggest!.keep } })
       .then((proposals) => setSuggest((s) => s && { ...s, busy: false, proposals }), (err: Error) => { setSuggest((s) => s && { ...s, busy: false }); setError(err.message); });
   };
 
@@ -340,7 +354,7 @@ function Canvas() {
 
   /** Arrows travel the whole canvas: a card or group they land on outside the clear middle slides into view. */
   const follow = (el: Element) => {
-    if (!el.matches(".react-flow__node:focus-visible, .feature-box:focus-visible")) return; // a press to drag is no travel
+    if (!el.matches(".react-flow__node, .feature-box") || document.documentElement.dataset.keys === undefined) return; // a press to drag is no travel; not :focus-visible, WebKit denies it after a click
     if (inCard) { if (el.getAttribute("data-id") === inCard) return; collapse(); } // travelling away puts the open card back
     const r = el.getBoundingClientRect(), w = wrap.current!.getBoundingClientRect();
     if (r.left >= w.left + 48 && r.right <= w.right - 48 && r.top >= w.top + 96 && r.bottom <= w.bottom - 128) return; // FIT_PAD
@@ -398,8 +412,29 @@ function Canvas() {
       if (recent && !open && !composerAt && e.key === "Escape") toggleRecent();
       if (lassoing && e.key === "Escape") { setLassoing(false); setPicked(null); }
       if (open && e.metaKey && e.key.toLowerCase() === "w") { e.preventDefault(); close(open.id); }
-      if (open && !open.closing && e.key === "Escape" && !composerAt) { e.preventDefault(); collapse(); }
-      if (sub && e.key === "Escape" && !open && !composerAt && find === null && !recent && !lassoing && !picked && !suggest && !drawer && !importing) setSub(null); // back to the whole panel
+      const el = e.target as Element, plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.repeat;
+      const typing = el.matches("input, textarea, select, [contenteditable]");
+      const node = (id: string) => wrap.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`);
+      const reader = () => wrap.current?.querySelector<HTMLElement>(".expanded .chat-scroll");
+      if (open && !open.closing && e.key === "Escape" && !composerAt) {
+        e.preventDefault();
+        if (typing && el.closest(".chat")) (open.full ? reader() : node(open.id))?.focus({ preventScroll: true }); // out of the text first; the next Esc leaves the chat
+        else leave();
+      }
+      if (open?.full && !open.closing && plain && e.key === "Enter" && !e.defaultPrevented && !composerAt && (el === document.body || el === reader())) {
+        e.preventDefault();
+        wrap.current?.querySelector<HTMLElement>(".expanded .composer textarea")?.focus();
+      }
+      if (plain && e.key.toLowerCase() === "f" && !typing && !e.defaultPrevented && !composerAt && !importing && !open?.closing) { // F: full screen and back, as in Focus
+        const over = open?.id ?? (el.closest<HTMLElement>(".react-flow__node") ?? (el === document.body ? wrap.current?.querySelector<HTMLElement>(".react-flow__node:hover") : null))?.dataset.id;
+        if (open?.full) { e.preventDefault(); leave(); }
+        else if (over) { e.preventDefault(); setOpen({ id: over, full: true, closing: false, reading: true }); }
+      }
+      if (e.key === "Escape" && !open && !composerAt && find === null && !recent && !lassoing && !picked && !suggest && !drawer && !importing) {
+        const inGroup = convs.find((c) => c.id === el.closest<HTMLElement>(".card-grouped")?.dataset.id)?.featureId;
+        if (sub) setSub(null); // back to the whole panel
+        else if (inGroup) wrap.current?.querySelector<HTMLElement>(`.feature-box[data-id="${inGroup}"]`)?.focus({ preventScroll: true }); // from a card out to its group
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -432,6 +467,7 @@ function Canvas() {
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
         onNodeClick={(_, node) => openChat(node.id)}
+        onMove={(_, v) => wrap.current?.style.setProperty("--zoom", v.zoom.toFixed(2))} // the focus ring keeps its width on screen however far out
         onPaneClick={(e) => { if (inCard) return collapse(); const id = nearLatest(e.clientX, e.clientY); if (id) openChat(id); }}
         nodeDragThreshold={6} // a shaky click is still a click, not a 2px drag
         onNodeDragStop={onDragStop}
@@ -456,6 +492,8 @@ function Canvas() {
 
       {suggest && (
         <SuggestPanel {...suggest} titles={new Map(convs.map((c) => [c.id, c.title]))} onAgent={(agent) => setSuggest({ ...suggest, agent })} onCount={(count) => setSuggest({ ...suggest, count })}
+          groups={groups.map((f) => ({ id: f.id, name: f.name, count: convs.filter((c) => c.featureId === f.id).length }))} keep={suggest.keep} onKeep={(keep) => setSuggest({ ...suggest, keep, proposals: null })}
+          toSort={convs.filter((c) => !c.featureId || !suggest.keep.includes(c.featureId)).length}
           onRun={runSuggest} onApply={applySuggest} onClose={() => setSuggest(null)} />
       )}
 
@@ -528,8 +566,8 @@ function Canvas() {
           disabled={recent || !!sub} onClick={() => { setLassoing(!lassoing); setPicked(null); }}>
           <Group size={16} aria-hidden /> Group
         </button>
-        <button className="head-btn head-fold" aria-pressed={!!suggest} data-hint={(!suggest && !features.length && convs.filter((c) => !c.featureId).length >= 4) || undefined} title="Let an agent propose groups for the conversations that have none; you approve before anything moves"
-          disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, count: 5, busy: false, proposals: null })}>
+        <button className="head-btn head-fold" aria-pressed={!!suggest} data-hint={(!suggest && !features.length && convs.filter((c) => !c.featureId).length >= 4) || undefined} title="Let an agent sort every conversation into groups; you pick which groups to keep, and approve before anything moves"
+          disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, count: 5, keep: [], busy: false, proposals: null })}>
           <Sparkles size={16} aria-hidden /> Suggest groups
         </button>
         <button className="head-btn head-fold" data-hint={nothingYet || undefined} title="Bring your Claude Code, Codex, Gemini CLI and OpenCode sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>
@@ -573,8 +611,8 @@ function Canvas() {
       )}
 
       {open?.full && openConv && (
-        <Expanded key={open.id} closing={open.closing} onClosed={() => setOpen((o) => o && { ...o, full: false, closing: false })}>
-          <ChatView conv={openConv} folders={folders} onCollapse={collapse} onClose={() => close(openConv.id)} />
+        <Expanded key={open.id} closing={!!open.closing} onClosed={() => setOpen((o) => (o?.closing === "away" ? null : o && { ...o, full: false, closing: false }))}>
+          <ChatView conv={openConv} folders={folders} reading={open.reading} onCollapse={collapse} onClose={() => close(openConv.id)} />
         </Expanded>
       )}
 

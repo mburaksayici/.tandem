@@ -4,7 +4,7 @@ import { useReactFlow, ViewportPortal } from "@xyflow/react";
 import { Maximize2, Plus, Ungroup } from "lucide-react";
 import { useRef, useState } from "react";
 import { AGENTS, agentOf } from "../chat/agents";
-import { CARD_W, type CardNode } from "./Card";
+import { CARD_W, FocusRing, type CardNode } from "./Card";
 import { arrange, type Pt } from "./lasso";
 
 export const BOX_PAD = 44;
@@ -79,9 +79,10 @@ export function FeaturePrompt(props: { count: number; features: Feature[]; at: P
   );
 }
 
-/** The AI's proposed groups to review: pick the agent that runs the call and how many groups, tick what to apply, rename new groups. Nothing changes until Apply. */
+/** The AI's proposed groups to review: pick the agent that runs the call, how many groups and which existing ones to keep (the rest are sorted again), tick what to apply, rename new groups. Nothing changes until Apply. */
 export function SuggestPanel(props: {
   agent: AgentKind; onAgent: (a: AgentKind) => void; count: number; onCount: (n: number) => void; busy: boolean; proposals: GroupProposal[] | null; titles: Map<string, string>;
+  groups: { id: string; name: string; count: number }[]; keep: string[]; onKeep: (ids: string[]) => void; toSort: number;
   onRun: () => void; onApply: (picks: GroupProposal[]) => void; onClose: () => void;
 }) {
   const [off, setOff] = useState<Set<number>>(new Set());
@@ -99,12 +100,24 @@ export function SuggestPanel(props: {
           {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
         <label className="suggest-max">Make
-          <input type="number" min={1} max={12} value={props.count} disabled={props.busy} aria-label="Groups to make"
-            onChange={(e) => props.onCount(Math.min(12, Math.max(1, Math.round(+e.target.value) || 1)))} /> groups
+          <input type="number" min={1} max={12} value={props.count} disabled={props.busy} aria-label="New groups to make"
+            onChange={(e) => props.onCount(Math.min(12, Math.max(1, Math.round(+e.target.value) || 1)))} /> new groups
         </label>
         <button className="bar-btn bar-primary" disabled={props.busy} onClick={() => { setOff(new Set()); setNames({}); props.onRun(); }}>{props.busy ? "Thinking…" : props_ ? "Again" : "Suggest"}</button>
       </div>
-      <p className="dim">One call on {agentOf(props.agent).label}'s quota. It reads the ungrouped titles; existing groups stay as they are.</p>
+      {props.groups.length > 0 && (
+        <fieldset className="suggest-keep" disabled={props.busy}>
+          <legend>Keep groups</legend>
+          {props.groups.map((g) => (
+            <label key={g.id}>
+              <input type="checkbox" checked={props.keep.includes(g.id)} onChange={(e) => props.onKeep(e.target.checked ? [...props.keep, g.id] : props.keep.filter((id) => id !== g.id))} />
+              <span>{g.name}</span><span className="dim">{g.count}</span>
+            </label>
+          ))}
+          <p className="dim">A ticked group stays and can get more. The others are broken up and sorted again.</p>
+        </fieldset>
+      )}
+      <p className="dim">Sorts {props.toSort} conversation{props.toSort === 1 ? "" : "s"} by title, including those out of view. One call on {agentOf(props.agent).label}'s quota; nothing moves until you apply.</p>
       {props_ && !props_.length && <p>Nothing to group.</p>}
       {props_?.map((p, i) => (
         <div key={i} className="suggest-item" data-off={off.has(i) || undefined}>
@@ -148,6 +161,7 @@ export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => v
             last.current = null;
             if (travel.current < 5) props.onNew(feature); else props.onDrop(feature);
           }}>
+          <FocusRing size={Math.ceil(Math.hypot(w, h)) + 40} />
           <header className="feature-label">
             <span>{feature.name}</span>
             <button className="feature-ungroup" title={`New conversation in ${feature.name}`} aria-label={`New conversation in ${feature.name}`} onClick={() => props.onNew(feature)}><Plus size={16} aria-hidden /></button>

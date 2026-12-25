@@ -117,7 +117,7 @@ export async function toImages(files: Iterable<File>, onError: (message: string)
 
 let copied: (CodeRef & { panelId: string }) | null = null; // the lines last selected in VS Code, for any composer's paste
 
-function Composer(props: { conv: Conversation; running: boolean; settings: React.ReactNode; compact?: boolean; codeTarget?: boolean; onError: (message: string) => void;
+function Composer(props: { conv: Conversation; running: boolean; settings: React.ReactNode; compact?: boolean; reading?: boolean; codeTarget?: boolean; onError: (message: string) => void;
   attachRef: React.MutableRefObject<(files: File[]) => void>; quoteRef: React.MutableRefObject<(text: string) => void>; onSend: (text: string, images: Image[]) => Promise<boolean>; onStop: () => void }) {
   const { running, onSend, onStop, onError } = props;
   const convId = props.conv.id;
@@ -137,7 +137,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
   }), [panelId, codeTarget]);
   const fileInput = useRef<HTMLInputElement>(null);
   const addFolder = useAddFolder(props.conv, onError);
-  useEffect(() => { if (!props.compact) ref.current?.focus(); }, [props.compact]);
+  useEffect(() => { if (!props.compact && !props.reading) ref.current?.focus(); }, [props.compact]);
   useGrow(ref, shown, !!live);
   const attach = async (files: Iterable<File>) => {
     const added = await toImages([...files], onError); // copy now: input, paste and drop lists empty after the event
@@ -312,7 +312,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
 }
 
 /** A conversation in full: header, turns with tool calls and turn diffs, pending permissions, composer. */
-export function ChatView(props: { conv: Conversation; folders: Folder[]; latestOnly?: boolean } & (
+export function ChatView(props: { conv: Conversation; folders: Folder[]; latestOnly?: boolean; reading?: boolean } & ( // reading: full screen opens on the transcript, not in the text box
   | { compact?: false; onExpand?: undefined; onCollapse: () => void; onClose: () => void }
   | { compact: true; onExpand?: undefined; onCollapse?: undefined; onClose?: undefined } // a side column (Diff mode): no header, tighter spacing; the host draws its own
   | { compact: true; onExpand: () => void; onCollapse: () => void; onClose: () => void } // the small canvas window: header with a big full-screen button
@@ -338,6 +338,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
   const fork = (turn: number) => api("POST /api/conversations/:id/fork", { params: { id: conv.id }, body: { turn } })
     .then((copy) => { if (props.onCollapse) location.hash = `#/canvas/${copy.id}`; }, (err: Error) => chat.setError(err.message));
 
+  useEffect(() => { if (props.reading) scroller.current?.focus({ preventScroll: true }); }, []);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
@@ -368,8 +369,8 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
         <button className="icon-btn" aria-label={conv.isApp ? "Show in Apps" : "Save as internal app"} title={conv.isApp ? "Show in Apps" : "Save as internal app"}
           onClick={() => { location.hash = conv.isApp ? "#/apps" : `#/apps/flag/${conv.id}`; }}><AppWindow size={18} aria-hidden /></button>
         {props.onExpand
-          ? <button className="icon-btn" aria-label="Full screen" title="Full screen" onClick={props.onExpand}><Maximize2 size={18} aria-hidden /></button>
-          : <button className="icon-btn" aria-label="Back to small window" title="Back to small window (Esc)" onClick={props.onCollapse}><Minimize2 size={18} aria-hidden /></button>}
+          ? <button className="icon-btn" aria-label="Full screen" title="Full screen (F)" onClick={props.onExpand}><Maximize2 size={18} aria-hidden /></button>
+          : <button className="icon-btn" aria-label="Back to small window" title="Back to small window" onClick={props.onCollapse}><Minimize2 size={18} aria-hidden /></button>}
         {props.onExpand && <button className="icon-btn" aria-label="Hide window" title="Hide window (Esc)" onClick={props.onCollapse}><ChevronDown size={18} aria-hidden /></button>}
         <button className="icon-btn" aria-label="Close conversation" title="Close: moves it to History (⌘W)" onClick={props.onClose}><X size={18} aria-hidden /></button>
       </header>}
@@ -377,7 +378,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       <div className="chat-body"><div className="chat-main">
       {find !== null && <FindBar root={scroller} initial={find} onOpen={showAll} onClose={() => setFind(null)} />}
       <SelectionBar root={scroller} onQuote={actions.quote} onFind={setFind} />
-      <div className="chat-scroll" ref={scroller} onWheel={(e) => e.deltaY < 0 && showAll()}
+      <div className="chat-scroll" ref={scroller} tabIndex={props.compact ? undefined : -1} onWheel={(e) => e.deltaY < 0 && showAll()}
         onScroll={(e) => { const el = e.currentTarget; const wasPinned = pinned.current; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (wasPinned && !pinned.current) showAll(); }}>
         <div className="chat-col">
           {shownTurns.length < turns.length && <button className="btn-ghost chat-earlier" onClick={showAll}>Show {turns.length - shownTurns.length} earlier turns</button>}
@@ -401,7 +402,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       </div>
 
       <footer className="chat-foot">
-        <Composer conv={conv} running={running} compact={props.compact} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} quoteRef={quoteRef} onSend={chat.send} onStop={chat.interrupt} onError={chat.setError}
+        <Composer conv={conv} running={running} compact={props.compact} reading={props.reading} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} quoteRef={quoteRef} onSend={chat.send} onStop={chat.interrupt} onError={chat.setError}
           settings={<><ConvControls conv={conv} folders={props.folders} onError={chat.setError} /><ConvSettings conv={conv} onError={chat.setError} /></>}
           />
       </footer>
