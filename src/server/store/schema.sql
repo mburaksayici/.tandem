@@ -42,6 +42,12 @@ CREATE TABLE IF NOT EXISTS messages (
   turn INTEGER NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, raw TEXT NOT NULL, ts INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS messages_conv ON messages(conv_id, ts);
+-- What a conversation's turns pushed: commits, the branch they were on, PRs it opened. Code-host events match back on these.
+CREATE TABLE IF NOT EXISTS conv_links (
+  conv_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  repo_key TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, ts INTEGER NOT NULL,
+  PRIMARY KEY (repo_key, kind, value, conv_id)
+);
 CREATE TABLE IF NOT EXISTS turn_diffs (
   conv_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
   turn INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY (conv_id, turn)

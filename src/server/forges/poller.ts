@@ -3,7 +3,7 @@ import type { Database } from "bun:sqlite";
 import type { ServerEvent } from "@shared/api";
 import type { ForgeKind, RepoRef, RepoStatus } from "@shared/types";
 import { folderRefs, refKey } from "./hosts";
-import { ciChanges } from "./notify";
+import { ciChanges, type NotifyOpts } from "./notify";
 import type { Credential, Forge, RepoSnapshot } from "./types";
 
 export interface PollerDeps {
@@ -13,6 +13,9 @@ export interface PollerDeps {
   readCredential(forge: ForgeKind, host: string): Promise<{ cred: Credential } | null>;
   intervalMs?: number;
   now?: () => number;
+  /** Adds what tandem knows to a fresh snapshot: linked conversations, commit facts from local git. */
+  enrich?(ref: RepoRef, snap: RepoSnapshot): Promise<RepoSnapshot>;
+  notifyOpts?(ref: RepoRef): NotifyOpts;
 }
 
 type Status = Omit<RepoStatus, "folderId">;
@@ -36,11 +39,12 @@ export function createRepoPoller(deps: PollerDeps) {
     const found = await deps.readCredential(ref.forge, ref.host);
     if (!found) return stale("no token");
     try {
-      const { defaultBranch, ...snap } = await deps.forges[ref.forge].snapshot(ref, found.cred);
-      const next = { defaultBranch, ...snap, fetchedAt: now() };
-      for (const n of ciChanges(lastGood.get(key), next, folderId)) deps.emit(n);
+      const raw = { ...(await deps.forges[ref.forge].snapshot(ref, found.cred)), fetchedAt: now() };
+      const next = deps.enrich ? await deps.enrich(ref, raw).catch((err) => { console.error(`[forges] enrich ${key} failed: ${err}`); return raw; }) : raw;
+      const { defaultBranch: _, ...snap } = next;
+      for (const n of ciChanges(lastGood.get(key), next, folderId, { now: now(), ...deps.notifyOpts?.(ref) })) deps.emit(n);
       lastGood.set(key, next);
-      return { ...snap, fetchedAt: now(), error: null };
+      return { ...snap, error: null };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (/rate limit/i.test(msg)) { pausedUntil.set(hostKey, now() + 60_000); return stale("rate limited"); }

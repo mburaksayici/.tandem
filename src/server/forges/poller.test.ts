@@ -20,7 +20,7 @@ function setup(remotes: (string | null)[]) {
 const check = (conclusion: CheckRun["conclusion"]): CheckRun => ({ id: 1, name: "lint", status: conclusion ? "completed" : "in_progress", conclusion, url: "", headSha: "s1" });
 const snap = (ref: RepoRef, lint: CheckRun["conclusion"]): RepoSnapshot => ({
   ...ref, defaultBranch: "main", fetchedAt: 0, failingRunsOnDefault: [], deployments: [],
-  pulls: [{ number: 42, title: "t", author: "a", url: "", branch: "feat", draft: false, reviewDecision: null, checks: [check(lint)], comments: [], updatedAt: 0 }],
+  pulls: [{ number: 42, title: "t", author: "a", url: "", branch: "feat", headSha: "s1", draft: false, reviewDecision: null, checks: [check(lint)], comments: [], unresolvedThreads: 0, updatedAt: 0 }],
 });
 
 let poller: ReturnType<typeof createRepoPoller> | undefined;
@@ -34,6 +34,7 @@ function make(remotes: (string | null)[], answers: Partial<Record<ForgeKind, (Ch
     let i = 0;
     return {
       kind, label: kind, defaultHost: null, verify: async () => "me", pull: async () => { throw new Error("unused"); }, merge: async () => {}, comment: async () => {},
+      reply: async () => {}, resolve: async () => {}, checkLog: async () => "",
       async snapshot(ref) {
         calls.push(`${kind}:${ref.host}:${ref.repo}`);
         const list = answers[kind] ?? [null];
@@ -69,7 +70,7 @@ test("unchanged poll emits nothing; a newly red check notifies once with a link 
   expect(events).toEqual([]);
   await poller.poll();
   expect(events.filter((e) => e.type === "notify")).toEqual([
-    { type: "notify", kind: "ci-failed", convId: null, title: "CI failed: team/web", body: "lint on PR #42 (feat)", link: "#/repos/f0/pull/42" },
+    { type: "notify", kind: "ci-failed", convId: null, title: "CI failed: team/web", body: "lint on PR #42 (feat)", link: "#/repos/f0/pull/42", repo: "team/web", at: 5_000 },
   ]);
   expect(events.some((e) => e.type === "repo.updated")).toBe(true);
 });
