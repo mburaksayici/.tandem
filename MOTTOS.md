@@ -412,6 +412,16 @@ also, is it possible you somehow read git cli commands or tool uses only on conv
 with no missing feature. apply all. commit EVERYTHING INCLUDING WORK YOU DIDNT DO. PUSH TO MAIN AND RUN BUILD FOR PUBLIC USE.
 ```
 
+### 48
+```
+AGREE ON The Agents section is stale. Repos sounds GitHub-only.  Bring your history.Remote Control for Claude chats thru claude mobile, if others exists its ok too to add.  also privacy and where data lives. 
+
+above shortly mention on texts. 
+--
+you should gif : drive with arrows. 
+also gif this repo and pr commemnt stuff on gif sections. and push to main.
+```
+
 ---
 
 ## B. Product mottos (extended)

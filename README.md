@@ -35,6 +35,13 @@ I had the same complaints, so I built **.tandem**:
 
 <table>
 <tr>
+<td colspan="2" valign="top">
+<h3>Drive it with arrows</h3>
+<p>The arrow keys reach everything: Focus panes, the top bar, the sidebar, every page and its controls. Enter goes in, Esc comes back out. No mouse needed.</p>
+<img src="assets/gifs/arrows.gif" alt="Driving tandem with the arrow keys: Focus panes, the sidebar, Repos and a pull request">
+</td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 <h3>Focus: an IDE you drive with arrows</h3>
 <p>All running conversations sit side by side. Move between panes, groups and panels with the arrow keys, no mouse needed. <b>New: Needs you.</b> A pane comes back when its agent asks you something or finishes, with a beep, and the top bar keeps one queue of everything waiting on you.</p>
@@ -66,7 +73,7 @@ I had the same complaints, so I built **.tandem**:
 </td>
 <td width="50%" valign="top">
 <h3>Repos: CI/CD and PRs are part of the work</h3>
-<p>Each repo shows its failing checks, open PRs, review state and deployments.</p>
+<p>GitHub, GitLab, Bitbucket, Azure DevOps, Gitea/Forgejo and AWS CodeCommit. An inbox of what needs a decision, and one lane per environment showing the deployed commit, its branch or tag, and the conversation that made it. Hand review-bot comments (CodeRabbit and others) to any agent, then push and reply on each thread in one click. CI failures, deploys and PR comments ring the bell.</p>
 <img src="assets/gifs/repos.gif" alt="Repos: CI/CD and PRs are part of the work">
 </td>
 </tr>
@@ -122,7 +129,17 @@ tandem updates itself: when a new version is out, it asks to install it and rest
 
 ## Agents
 
-tandem is a redirector. Browsing, MCP and skills belong to the agent. It runs Claude Code through the Agent SDK, and Codex, Gemini CLI and OpenCode over ACP. Other ACP agents come next.
+tandem is a redirector: browsing, MCP and skills belong to the agent. Claude Code runs through the Agent SDK. Codex, Gemini CLI, OpenCode, Pi, OpenClaw, Cline, Hermes Agent, CodeBuddy, Kimi Code, MiniMax Code, Grok, Cursor, DeepSeek, Qoder, Google Antigravity, Kiro CLI, ZCode, TRAE CLI and Command Code run over ACP, and so does any other ACP agent.
+
+- **Bring your history.** On first run tandem imports your past sessions from every agent you use, so old work is searchable and can be continued.
+- **Remote Control.** Turn it on for a Claude chat and carry on from the Claude mobile app. Other agents get the same switch once they offer remote access.
+
+## Privacy and where your data lives
+
+- Everything runs on your machine. The UI talks to a local server on `127.0.0.1` that checks a fresh token on every request.
+- Conversations, search, snapshots and apps live in `~/.tandem`. Delete that folder to remove them.
+- Code-host tokens you save go in the macOS Keychain. On Windows and Linux, saving in the app isn't there yet: tandem reads `GH_TOKEN`, `GITLAB_TOKEN`, `GITEA_TOKEN`, `AZURE_DEVOPS_EXT_PAT` or your AWS keys from the environment, or your `gh` and AWS CLI logins.
+- There is no telemetry. Your prompts go only to the agents you run. tandem itself connects to the code hosts and trackers you set up, to GitHub to check for updates, and once to download VS Code.
 
 ## Build from source
 
