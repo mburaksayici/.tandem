@@ -429,6 +429,23 @@ also btw update that bottleneck isnt human its ide . update again readme .
  i mean gifs should be in the table man not 2 big gifs but same as in tsabbles
 ```
 
+### 50
+```
+on canvas, icant move brtween my covns with arrow keys. when i right click from left pance canvas button, i want my groups to be highlighted, highlighted via very visible border animations. enter in group means i zoom in group that prolly alreday exists that gets me closer to convos in here. esc goes back to group view. enter in a single convo means i click that. f when im over the model it means means full screen on this convo with text box access. another enter let me get into text box of this covno. esc goes out text mode first, if f its full screen, if esc goes back from this convo to others , if it was in group it goes to prev. group view thati can see convos of this group. 
+
+implement and redeploy
+```
+
+### 51
+```
+last n days stays under the left pane. should be fixed. may be it should be more canvas side. also playing with groups parameters under last n days, groups becoming too large. you should inherently tidy the canvas during selection of those params on live.
+```
+
+### 52
+```
+Suggest group should also have keep groups section that given the group which one you want to keep, you just click to checkbox, and others that are not kept either goes into those groups or be in the group that will be created new, so that it doesn't read ungrouped titles only. Existing group can stay but may not stay if user does not click that. And you should assume that we are grouping every conversation. Even though it's, let's say, chosen as last 3 days, okay?
+```
+
 ---
 
 ## B. Product mottos (extended)
