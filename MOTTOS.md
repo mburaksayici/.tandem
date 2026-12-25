@@ -422,6 +422,13 @@ you should gif : drive with arrows.
 also gif this repo and pr commemnt stuff on gif sections. and push to main.
 ```
 
+### 49
+```
+also btw update that bottleneck isnt human its ide . update again readme . 
+
+ i mean gifs should be in the table man not 2 big gifs but same as in tsabbles
+```
+
 ---
 
 ## B. Product mottos (extended)

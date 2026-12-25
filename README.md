@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><b>The bottleneck is people, not models.</b><br>A desktop IDE for running many coding agents without getting lost in chat windows.</p>
+<p align="center"><b>The bottleneck isn't the human, it's the IDE.</b><br>A desktop IDE for running many coding agents without getting lost in chat windows.</p>
 
 ---
 
@@ -24,7 +24,7 @@
 
 I had the same complaints, so I built **.tandem**:
 - We are engineers. We still inspect code, even if it is only 5% of it.
-- Mental context switching wears us out, and the UI is one more bottleneck.
+- We can keep up. Today's IDEs, built for one chat at a time, are what wears us out.
 - We build products, and some of us need a task manager next to the agents.
 - We use internal tools a lot, and they need a home.
 - We run many conversations at once and need to manage them.
@@ -35,22 +35,39 @@ I had the same complaints, so I built **.tandem**:
 
 <table>
 <tr>
-<td colspan="2" valign="top">
+<td width="50%" valign="top">
+<h3>Focus: every agent side by side</h3>
+<p>All running conversations sit side by side, one pane each. Enlarge one to work in it, start a new one with N. A pane comes back when its agent asks you something or finishes, with a beep.</p>
+<img src="assets/gifs/focus.gif" alt="Focus: every agent side by side">
+</td>
+<td width="50%" valign="top">
 <h3>Drive it with arrows</h3>
 <p>The arrow keys reach everything: Focus panes, the top bar, the sidebar, every page and its controls. Enter goes in, Esc comes back out. No mouse needed.</p>
-<img src="assets/gifs/arrows.gif" alt="Driving tandem with the arrow keys: Focus panes, the sidebar, Repos and a pull request">
+<img src="assets/gifs/arrows.gif" alt="Driving tandem with the arrow keys">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<h3>Focus: an IDE you drive with arrows</h3>
-<p>All running conversations sit side by side. Move between panes, groups and panels with the arrow keys, no mouse needed. <b>New: Needs you.</b> A pane comes back when its agent asks you something or finishes, with a beep, and the top bar keeps one queue of everything waiting on you.</p>
-<img src="assets/gifs/focus.gif" alt="Focus: an IDE you drive with arrows">
-</td>
-<td width="50%" valign="top">
 <h3>Canvas: a panel is a project</h3>
 <p>Each conversation is a card with a title and a summary. Hover a card to grow it, click it to open the chat. A panel connects many repos and folders, git or not, to the conversations that need them.</p>
 <img src="assets/gifs/canvas.gif" alt="Canvas: a panel is a project">
+</td>
+<td width="50%" valign="top">
+<h3>Needs you: one queue, from any page</h3>
+<p>When an agent asks for permission or a question, the bell counts it. Allow or deny right there, without opening the conversation. Its Git tab has CI, deploys and PR comments, by repo.</p>
+<img src="assets/gifs/needs.gif" alt="Needs you: one queue, from any page">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Repos: CI/CD and PRs are part of the work</h3>
+<p>GitHub, GitLab, Bitbucket, Azure DevOps, Gitea/Forgejo and AWS CodeCommit. An inbox of what needs a decision, and a lane per environment with the deployed commit, its branch or tag, and the conversation that made it. Hand review-bot comments (CodeRabbit and others) to any agent, then push and reply on each thread in one click.</p>
+<img src="assets/gifs/repos.gif" alt="Repos: review comments to an agent, then push and reply">
+</td>
+<td width="50%" valign="top">
+<h3>Diff: read the code, not the chat</h3>
+<p>Each turn lists the files it changed, from a snapshot taken around the turn, git or not. Open one to see its diff in a VS Code editor, with the conversation docked on the right.</p>
+<img src="assets/gifs/diff.gif" alt="Diff: read the code, not the chat">
 </td>
 </tr>
 <tr>
@@ -60,33 +77,21 @@ I had the same complaints, so I built **.tandem**:
 <img src="assets/gifs/tasks.gif" alt="Tasks: your task manager inside the IDE">
 </td>
 <td width="50%" valign="top">
-<h3>Diff: read the code, not the chat</h3>
-<p>Each turn lists the files it changed. Open one to see its diff in a VS Code editor, with the conversation docked on the right. One click opens it in a full VS Code window.</p>
-<img src="assets/gifs/diff.gif" alt="Diff: read the code, not the chat">
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
 <h3>Apps: internal tools are first-class</h3>
 <p>Apps your conversations built or ran are kept here, each with how to start it and a screenshot of how it looks.</p>
 <img src="assets/gifs/apps.gif" alt="Apps: internal tools are first-class">
-</td>
-<td width="50%" valign="top">
-<h3>Repos: CI/CD and PRs are part of the work</h3>
-<p>GitHub, GitLab, Bitbucket, Azure DevOps, Gitea/Forgejo and AWS CodeCommit. An inbox of what needs a decision, and one lane per environment showing the deployed commit, its branch or tag, and the conversation that made it. Hand review-bot comments (CodeRabbit and others) to any agent, then push and reply on each thread in one click. CI failures, deploys and PR comments ring the bell.</p>
-<img src="assets/gifs/repos.gif" alt="Repos: CI/CD and PRs are part of the work">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h3>History: closed is not gone</h3>
-<p>Search every conversation, open or closed. Read an old one, or bring it back and continue.</p>
+<p>Search every conversation, open or closed, including the ones imported from your agents. Read an old one, or bring it back and continue.</p>
 <img src="assets/gifs/history.gif" alt="History: closed is not gone">
 </td>
 <td width="50%" valign="top">
-<h3>Needs you: one queue, from any page</h3>
-<p>When an agent asks for permission or a question, the top bar counts it. Open the queue and allow or deny it right there, without opening the conversation.</p>
-<img src="assets/gifs/needs.gif" alt="Needs you: one queue, from any page">
+<h3>Timeline: the work log</h3>
+<p>Each conversation leaves an entry when it closes, on a git graph with a lane per folder and the commits it made.</p>
+<img src="assets/gifs/timeline.gif" alt="Timeline: the work log on a git graph">
 </td>
 </tr>
 </table>
