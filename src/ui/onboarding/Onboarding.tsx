@@ -128,7 +128,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         setProgress(`${agentOf(grouper).label} is grouping ${p.name} by topic (${i + 1} of ${made.length})…`);
         const n = (await api("GET /api/panels/:id/conversations", { params: { id: p.id } })).length;
         const count = Math.min(12, Math.max(2, Math.round(n / 5))); // first run sorts every imported session: about five to a group
-        const proposals = await api("POST /api/panels/:id/features/suggest", { params: { id: p.id }, body: { agent: grouper, count } });
+        const keep = (await api("GET /api/panels/:id/features", { params: { id: p.id } })).map((f) => f.id); // applied without a review, so the user's own groups stay
+        const proposals = await api("POST /api/panels/:id/features/suggest", { params: { id: p.id }, body: { agent: grouper, count, keep } });
         const into = new Map<string, string>();
         for (const g of proposals) {
           const fid = g.featureId ?? (await api("POST /api/features", { body: { panelId: p.id, name: g.name } })).id;

@@ -23,11 +23,13 @@ export const featureRoutes = ({ db }: ServerCtx, sdkFor: (kind: AgentKind) => Ag
 
   // read-only: proposes, the UI applies through POST /api/features + PATCH /api/conversations/:id
   route("POST /api/panels/:id/features/suggest", async ({ params, body }) => {
-    const cands = db.query<{ id: string; title: string }, [string, number]>(
-      "SELECT id, title FROM conversations WHERE panel_id = ? AND status = 'open' AND feature_id IS NULL ORDER BY updated_at DESC LIMIT ?",
-    ).all(params.id!, MAX_CANDIDATES);
+    const kept = listed(params.id!).filter((f) => body.keep.includes(f.id));
+    const cands = db.query<{ id: string; title: string }, [string, string, number]>(
+      `SELECT id, title FROM conversations WHERE panel_id = ? AND status = 'open' AND (feature_id IS NULL OR feature_id NOT IN (SELECT value FROM json_each(?)))
+       ORDER BY updated_at DESC LIMIT ?`,
+    ).all(params.id!, JSON.stringify(kept.map((f) => f.id)), MAX_CANDIDATES);
     const env = withProvider(await agentProvider(db, body.agent));
-    return suggestGroups((prompt) => ask(sdkFor(body.agent), body.agent, { prompt, schema: groupsSchema, model: null, env }), cands, listed(params.id!), body.count); // the default model: grouping is worth more than Haiku
+    return suggestGroups((prompt) => ask(sdkFor(body.agent), body.agent, { prompt, schema: groupsSchema, model: null, env }), cands, kept, body.count); // the default model: grouping is worth more than Haiku
   }, zSuggestGroups),
 
   route("POST /api/features", ({ body }) => {
