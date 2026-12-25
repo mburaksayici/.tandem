@@ -1,8 +1,9 @@
-// One pull request in full (PR view) plus the two writes tandem makes on GitHub: merge and comment.
+// One pull request in full (PR view) plus the writes tandem makes on GitHub: merge, comment, reply, resolve; and a check's log.
 import { z } from "zod";
-import type { PullDetail } from "@shared/types";
+import type { PullDetail, ReviewThread } from "@shared/types";
 import { HttpError } from "../../route";
 import type { Api } from "./api";
+import { logTail, quoteReply } from "../types";
 import { AUTHOR, checksOf, CONTEXTS, list, mapComment, nodes, zAuthor, zComment, zCommit } from "./map";
 
 export const PR_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
@@ -16,7 +17,7 @@ export const PR_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
       commits(last: 1) { nodes { commit { oid statusCheckRollup { ${CONTEXTS} } } } }
       comments(last: 50) { nodes { databaseId body url createdAt ${AUTHOR} } }
       reviews(last: 50) { nodes { databaseId body url createdAt ${AUTHOR} } }
-      reviewThreads(last: 50) { nodes { comments(last: 10) { nodes { databaseId body path url createdAt ${AUTHOR} } } } }
+      reviewThreads(last: 50) { nodes { id isResolved path line comments(last: 20) { nodes { databaseId body path line url createdAt ${AUTHOR} } } } }
       timelineItems(last: 100, itemTypes: [PULL_REQUEST_COMMIT, ISSUE_COMMENT, PULL_REQUEST_REVIEW, MERGED_EVENT, CLOSED_EVENT, REOPENED_EVENT, READY_FOR_REVIEW_EVENT, HEAD_REF_FORCE_PUSHED_EVENT]) {
         nodes { __typename
           ... on PullRequestCommit { commit { messageHeadline committedDate url author { name user { login } } } }
@@ -53,7 +54,7 @@ const zPullDetail = z.object({
   commits: nodes(z.object({ commit: zCommit })),
   comments: nodes(zComment),
   reviews: nodes(zComment),
-  reviewThreads: nodes(z.object({ comments: nodes(zComment) })),
+  reviewThreads: nodes(z.object({ id: z.string(), isResolved: z.boolean(), path: z.string().nullable().optional(), line: z.number().nullable().optional(), comments: nodes(zComment) })),
   timelineItems: nodes(zItem),
 });
 export const zPullResponse = z.object({
@@ -85,9 +86,25 @@ function timelineEntry(i: Item): PullDetail["timeline"][number] | null {
   return verb ? { kind: "event", text: verb, author: i.actor?.login ?? "ghost", url: null, at } : null;
 }
 
+const last = (t: ReviewThread) => t.comments[t.comments.length - 1]?.createdAt ?? 0;
+
+/** Inline review threads keep their GraphQL id; a PR comment or review body is a one-comment thread `c:<id>` / `r:<id>`. */
+function threadsOf(p: z.infer<typeof zPullDetail>): ReviewThread[] {
+  const own = (prefix: string, c: z.infer<typeof zComment>): ReviewThread =>
+    ({ id: `${prefix}:${c.databaseId}`, path: null, line: null, resolved: false, resolvable: false, comments: [mapComment(c)] });
+  const inline = list(p.reviewThreads).map((t): ReviewThread => ({
+    id: t.id, path: t.path ?? null, line: t.line ?? null, resolved: t.isResolved, resolvable: true,
+    comments: list(t.comments).map(mapComment).sort((a, b) => a.createdAt - b.createdAt),
+  })).filter((t) => t.comments.length);
+  const top = [
+    ...list(p.comments).filter((c) => c.body.trim() && c.databaseId).map((c) => own("c", c)),
+    ...list(p.reviews).filter((c) => c.body.trim() && c.databaseId).map((c) => own("r", c)), // an approval without a body is in reviewDecision
+  ];
+  return [...inline, ...top].sort((a, b) => last(b) - last(a));
+}
+
 /** Pure: GraphQL pull request + REST files -> PullDetail. */
 export function mapPullDetail(repo: string, p: z.infer<typeof zPullDetail>, files: z.infer<typeof zFiles>): PullDetail {
-  const raw = [...list(p.comments), ...list(p.reviews), ...list(p.reviewThreads).flatMap((t) => list(t.comments))];
   const requested = list(p.reviewRequests).map((r) => r.requestedReviewer?.login ?? r.requestedReviewer?.name).filter((x): x is string => !!x);
   const reviewed = list(p.latestReviews).map((r) => r.author?.login).filter((x): x is string => !!x);
   return {
@@ -100,7 +117,7 @@ export function mapPullDetail(repo: string, p: z.infer<typeof zPullDetail>, file
     reviewers: [...new Set([...reviewed, ...requested])],
     labels: list(p.labels).map((l) => l.name),
     checks: checksOf(list(p.commits)[0]?.commit),
-    comments: raw.filter((c) => c.body.trim()).map(mapComment).sort((a, b) => b.createdAt - a.createdAt),
+    threads: threadsOf(p),
     timeline: list(p.timelineItems).map(timelineEntry).filter((e): e is NonNullable<typeof e> => !!e).sort((a, b) => a.at - b.at),
     files: files.map((f) => ({ path: f.filename, status: f.status, additions: f.additions, deletions: f.deletions, patch: f.patch ?? null })),
     updatedAt: Date.parse(p.updatedAt),
@@ -138,3 +155,33 @@ export const mergePull = (api: Api, repo: string, number: number, method: "squas
 
 export const commentPull = (api: Api, repo: string, number: number, body: string) =>
   call(api, "POST", `/repos/${repo}/issues/${number}/comments`, { body });
+
+/** GraphQL write; GitHub reports mutation errors in `errors` with HTTP 200. */
+async function mutate(api: Api, query: string, variables: Record<string, unknown>) {
+  const res = (await call(api, "POST", "/graphql", { query, variables })) as { errors?: { message: string }[] } | null;
+  if (res?.errors?.length) throw new HttpError(400, `GitHub: ${res.errors[0]!.message}`);
+}
+
+/** A top-level comment or review has no thread on GitHub: answer with a PR comment quoting it. */
+export async function replyThread(api: Api, repo: string, number: number, threadId: string, body: string) {
+  const [kind, id] = threadId.split(":");
+  if (kind === "c" || kind === "r") {
+    const path = kind === "c" ? `/repos/${repo}/issues/comments/${id}` : `/repos/${repo}/pulls/${number}/reviews/${id}`;
+    const quoted = ((await call(api, "GET", path)) as { body?: string } | null)?.body ?? "";
+    return commentPull(api, repo, number, quoteReply(quoted, body));
+  }
+  await mutate(api, "mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $id, body: $body }) { comment { id } } }", { id: threadId, body });
+}
+
+export async function resolveThread(api: Api, threadId: string) {
+  if (/^[cr]:/.test(threadId)) throw new HttpError(400, "GitHub can't resolve a top-level comment, only review threads");
+  await mutate(api, "mutation($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { id } } }", { id: threadId });
+}
+
+/** An Actions check run's id is its job id; other checks (commit statuses, apps) keep their logs on their own site. */
+export async function jobLog(api: Api, repo: string, checkId: number): Promise<string> {
+  const text = await api("GET", `/repos/${repo}/actions/jobs/${checkId}/logs`).catch((err: Error) => {
+    throw new HttpError(400, /HTTP 404/.test(err.message) ? "GitHub: this check's log isn't on GitHub Actions. Open it on the web." : `GitHub: ${err.message}`);
+  });
+  return logTail(typeof text === "string" ? text : JSON.stringify(text));
+}

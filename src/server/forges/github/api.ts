@@ -1,5 +1,5 @@
 // GitHub REST/GraphQL over HTTP with the resolved credential (see credentials.ts).
-/** `path` is relative to api.github.com. Resolves to the parsed JSON; rejects with GitHub's own message. */
+/** `path` is relative to api.github.com. Resolves to the parsed JSON (plain text for logs); rejects with GitHub's own message. */
 export type Api = (method: string, path: string, body?: unknown) => Promise<unknown>;
 
 /** Errors the poller and UI match on: "no token", "token rejected", anything with "rate limit". */
@@ -15,7 +15,9 @@ export function createApi(readToken: () => Promise<string | null>, fetchFn: type
       headers: { Authorization: `Bearer ${token}`, "User-Agent": "tandem", Accept: "application/vnd.github+json", ...(body !== undefined && { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const json = (await res.json().catch(() => null)) as { message?: string } | null;
+    const text = await res.text();
+    let json: { message?: string } | null = null;
+    try { json = text ? JSON.parse(text) : null; } catch { if (res.ok) return text; } // job logs are plain text
     if (res.status === 401) throw new Error("token rejected");
     const limited = res.headers.get("x-ratelimit-remaining") === "0" || res.status === 429 || /rate limit/i.test(json?.message ?? "");
     if (limited) throw new Error("API rate limit exceeded");

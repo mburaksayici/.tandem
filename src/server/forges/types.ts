@@ -26,7 +26,24 @@ export interface Forge {
   pull(ref: RepoRef, number: number, cred: Credential): Promise<PullDetail>;
   merge(ref: RepoRef, number: number, method: MergeMethod, cred: Credential): Promise<void>;
   comment(ref: RepoRef, number: number, body: string, cred: Credential): Promise<void>;
+  /** Reply on one `ReviewThread.id`. A thread the host can't reply in (a top-level comment) gets a PR comment quoting it. */
+  reply(ref: RepoRef, number: number, threadId: string, body: string, cred: Credential): Promise<void>;
+  /** Mark a thread resolved. Hosts without a resolve API throw "<label> can't resolve threads". */
+  resolve(ref: RepoRef, number: number, threadId: string, cred: Credential): Promise<void>;
+  /** The end of a check's log (`CheckRun.id`) as plain text, via `logTail`. Throw a readable Error when it has none tandem can read. */
+  checkLog(ref: RepoRef, checkId: number, cred: Credential): Promise<string>;
 }
+
+/** The last `max` lines of a CI log, ANSI colour codes and timestamps' carriage returns stripped. */
+export function logTail(text: string, max = 200): string {
+  // eslint-disable-next-line no-control-regex
+  const lines = text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").replace(/\r/g, "").split("\n");
+  while (lines.length && !lines[lines.length - 1]!.trim()) lines.pop();
+  return lines.slice(-max).join("\n");
+}
+
+/** Prefix that turns a quoted top-level comment into a reply where the host has no threads. */
+export const quoteReply = (quoted: string, body: string) => `${quoted.split("\n").slice(0, 3).map((l) => `> ${l}`).join("\n")}\n\n${body}`;
 
 /** Shared HTTP JSON helper for forges: maps 401 -> "token rejected", 429 -> rate limit, else "<label>: <their message> (HTTP n)". */
 export async function httpJson(fetchFn: typeof fetch, label: string, url: string, init: RequestInit & { json?: unknown } = {}): Promise<unknown> {

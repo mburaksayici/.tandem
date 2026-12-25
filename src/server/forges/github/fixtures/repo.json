@@ -8,9 +8,30 @@
           "statusCheckRollup": {
             "contexts": {
               "nodes": [
-                { "__typename": "CheckRun", "databaseId": 101, "name": "build", "status": "COMPLETED", "conclusion": "SUCCESS", "detailsUrl": "https://github.com/acme/api/actions/runs/1", "url": "https://github.com/acme/api/runs/101" },
-                { "__typename": "CheckRun", "databaseId": 102, "name": "e2e", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": null, "url": "https://github.com/acme/api/runs/102" },
-                { "__typename": "StatusContext", "context": "codecov/project", "state": "PENDING", "targetUrl": "https://codecov.io/gh/acme/api" }
+                {
+                  "__typename": "CheckRun",
+                  "databaseId": 101,
+                  "name": "build",
+                  "status": "COMPLETED",
+                  "conclusion": "SUCCESS",
+                  "detailsUrl": "https://github.com/acme/api/actions/runs/1",
+                  "url": "https://github.com/acme/api/runs/101"
+                },
+                {
+                  "__typename": "CheckRun",
+                  "databaseId": 102,
+                  "name": "e2e",
+                  "status": "COMPLETED",
+                  "conclusion": "FAILURE",
+                  "detailsUrl": null,
+                  "url": "https://github.com/acme/api/runs/102"
+                },
+                {
+                  "__typename": "StatusContext",
+                  "context": "codecov/project",
+                  "state": "PENDING",
+                  "targetUrl": "https://codecov.io/gh/acme/api"
+                }
               ]
             }
           }
@@ -19,39 +40,194 @@
       "pullRequests": {
         "nodes": [
           {
-            "number": 42, "title": "Add billing webhooks", "url": "https://github.com/acme/api/pull/42", "headRefName": "feat/webhooks",
-            "isDraft": false, "reviewDecision": "CHANGES_REQUESTED", "updatedAt": "2026-12-15T10:00:00Z",
-            "author": { "login": "alice" },
-            "commits": { "nodes": [ { "commit": { "oid": "bbbb222", "statusCheckRollup": { "contexts": { "nodes": [
-              { "__typename": "CheckRun", "databaseId": 201, "name": "test", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": null, "url": "https://github.com/acme/api/runs/201" },
-              { "__typename": "CheckRun", "databaseId": 202, "name": "lint", "status": "IN_PROGRESS", "conclusion": null, "detailsUrl": null, "url": "https://github.com/acme/api/runs/202" },
-              { "__typename": "StatusContext", "context": "sonarcloud", "state": "ERROR", "targetUrl": "https://sonarcloud.io/x" }
-            ] } } } } ] },
-            "comments": { "nodes": [
-              { "databaseId": 301, "body": "**Walkthrough** adds webhooks", "url": "https://github.com/acme/api/pull/42#issuecomment-301", "createdAt": "2026-12-15T09:00:00Z", "author": { "__typename": "Bot", "login": "coderabbitai" } },
-              { "databaseId": 302, "body": "Coverage 81%", "url": "https://github.com/acme/api/pull/42#issuecomment-302", "createdAt": "2026-12-15T09:05:00Z", "author": { "__typename": "User", "login": "codecov[bot]" } }
-            ] },
-            "reviews": { "nodes": [
-              { "databaseId": 401, "body": "", "url": "https://github.com/acme/api/pull/42#pullrequestreview-401", "createdAt": "2026-12-15T09:10:00Z", "author": { "__typename": "User", "login": "bob" } },
-              { "databaseId": 402, "body": "Copilot reviewed 3 files", "url": "https://github.com/acme/api/pull/42#pullrequestreview-402", "createdAt": "2026-12-15T09:20:00Z", "author": { "__typename": "Bot", "login": "copilot-pull-request-reviewer" } }
-            ] },
-            "reviewThreads": { "nodes": [ { "comments": { "nodes": [
-              { "databaseId": 501, "body": "Validate the signature here.", "path": "src/webhooks.ts", "url": "https://github.com/acme/api/pull/42#discussion_r501", "createdAt": "2026-12-15T09:30:00Z", "author": { "__typename": "User", "login": "bob" } }
-            ] } } ] }
+            "number": 42,
+            "title": "Add billing webhooks",
+            "url": "https://github.com/acme/api/pull/42",
+            "headRefName": "feat/webhooks",
+            "isDraft": false,
+            "reviewDecision": "CHANGES_REQUESTED",
+            "updatedAt": "2026-12-15T10:00:00Z",
+            "author": {
+              "login": "alice"
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "oid": "bbbb222",
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "databaseId": 201,
+                            "name": "test",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "detailsUrl": null,
+                            "url": "https://github.com/acme/api/runs/201"
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "databaseId": 202,
+                            "name": "lint",
+                            "status": "IN_PROGRESS",
+                            "conclusion": null,
+                            "detailsUrl": null,
+                            "url": "https://github.com/acme/api/runs/202"
+                          },
+                          {
+                            "__typename": "StatusContext",
+                            "context": "sonarcloud",
+                            "state": "ERROR",
+                            "targetUrl": "https://sonarcloud.io/x"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "comments": {
+              "nodes": [
+                {
+                  "databaseId": 301,
+                  "body": "**Walkthrough** adds webhooks",
+                  "url": "https://github.com/acme/api/pull/42#issuecomment-301",
+                  "createdAt": "2026-12-15T09:00:00Z",
+                  "author": {
+                    "__typename": "Bot",
+                    "login": "coderabbitai"
+                  }
+                },
+                {
+                  "databaseId": 302,
+                  "body": "Coverage 81%",
+                  "url": "https://github.com/acme/api/pull/42#issuecomment-302",
+                  "createdAt": "2026-12-15T09:05:00Z",
+                  "author": {
+                    "__typename": "User",
+                    "login": "codecov[bot]"
+                  }
+                }
+              ]
+            },
+            "reviews": {
+              "nodes": [
+                {
+                  "databaseId": 401,
+                  "body": "",
+                  "url": "https://github.com/acme/api/pull/42#pullrequestreview-401",
+                  "createdAt": "2026-12-15T09:10:00Z",
+                  "author": {
+                    "__typename": "User",
+                    "login": "bob"
+                  }
+                },
+                {
+                  "databaseId": 402,
+                  "body": "Copilot reviewed 3 files",
+                  "url": "https://github.com/acme/api/pull/42#pullrequestreview-402",
+                  "createdAt": "2026-12-15T09:20:00Z",
+                  "author": {
+                    "__typename": "Bot",
+                    "login": "copilot-pull-request-reviewer"
+                  }
+                }
+              ]
+            },
+            "reviewThreads": {
+              "nodes": [
+                {
+                  "comments": {
+                    "nodes": [
+                      {
+                        "databaseId": 501,
+                        "body": "Validate the signature here.",
+                        "path": "src/webhooks.ts",
+                        "url": "https://github.com/acme/api/pull/42#discussion_r501",
+                        "createdAt": "2026-12-15T09:30:00Z",
+                        "author": {
+                          "__typename": "User",
+                          "login": "bob"
+                        }
+                      }
+                    ]
+                  },
+                  "isResolved": false
+                }
+              ]
+            },
+            "headRefOid": "bbbb2220000"
           },
           {
-            "number": 43, "title": "WIP: docs", "url": "https://github.com/acme/api/pull/43", "headRefName": "docs",
-            "isDraft": true, "reviewDecision": null, "updatedAt": "2026-12-14T10:00:00Z",
+            "number": 43,
+            "title": "WIP: docs",
+            "url": "https://github.com/acme/api/pull/43",
+            "headRefName": "docs",
+            "isDraft": true,
+            "reviewDecision": null,
+            "updatedAt": "2026-12-14T10:00:00Z",
             "author": null,
-            "commits": { "nodes": [ { "commit": { "oid": "cccc333", "statusCheckRollup": null } } ] },
-            "comments": { "nodes": [] }, "reviews": { "nodes": [] }, "reviewThreads": { "nodes": [] }
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "oid": "cccc333",
+                    "statusCheckRollup": null
+                  }
+                }
+              ]
+            },
+            "comments": {
+              "nodes": []
+            },
+            "reviews": {
+              "nodes": []
+            },
+            "reviewThreads": {
+              "nodes": []
+            }
           }
         ]
       },
       "deployments": {
         "nodes": [
-          { "databaseId": 901, "environment": "production", "state": "ACTIVE", "createdAt": "2026-12-15T08:00:00Z", "commitOid": "aaaa1110000", "ref": { "name": "main" }, "latestStatus": { "state": "SUCCESS", "environmentUrl": "https://api.acme.dev", "logUrl": "https://github.com/acme/api/actions/runs/9" } },
-          { "databaseId": 902, "environment": "preview", "state": "IN_PROGRESS", "createdAt": "2026-12-15T09:00:00Z", "commitOid": "bbbb2220000", "ref": null, "latestStatus": null }
+          {
+            "databaseId": 901,
+            "environment": "production",
+            "state": "ACTIVE",
+            "createdAt": "2026-12-15T08:00:00Z",
+            "commitOid": "aaaa1110000",
+            "ref": {
+              "name": "main",
+              "prefix": "refs/heads/"
+            },
+            "latestStatus": {
+              "state": "SUCCESS",
+              "environmentUrl": "https://api.acme.dev",
+              "logUrl": "https://github.com/acme/api/actions/runs/9"
+            },
+            "commit": {
+              "messageHeadline": "Ship webhooks (#40)",
+              "author": {
+                "name": "Alice",
+                "user": {
+                  "login": "alice"
+                }
+              }
+            }
+          },
+          {
+            "databaseId": 902,
+            "environment": "preview",
+            "state": "IN_PROGRESS",
+            "createdAt": "2026-12-15T09:00:00Z",
+            "commitOid": "bbbb2220000",
+            "ref": null,
+            "latestStatus": null
+          }
         ]
       }
     }

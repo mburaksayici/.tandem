@@ -13,15 +13,16 @@ export const REPO_QUERY = `query($owner: String!, $name: String!) {
     defaultBranchRef { name target { ... on Commit { oid statusCheckRollup { ${CONTEXTS} } } } }
     pullRequests(states: OPEN, first: 20, orderBy: { field: UPDATED_AT, direction: DESC }) {
       nodes {
-        number title url headRefName isDraft reviewDecision updatedAt author { login }
+        number title url headRefName headRefOid isDraft reviewDecision updatedAt author { login }
         commits(last: 1) { nodes { commit { oid statusCheckRollup { ${CONTEXTS} } } } }
         comments(last: 20) { nodes { databaseId body url createdAt ${AUTHOR} } }
         reviews(last: 20) { nodes { databaseId body url createdAt ${AUTHOR} } }
-        reviewThreads(last: 20) { nodes { comments(last: 5) { nodes { databaseId body path url createdAt ${AUTHOR} } } } }
+        reviewThreads(last: 20) { nodes { isResolved comments(last: 5) { nodes { databaseId body path line url createdAt ${AUTHOR} } } } }
       }
     }
     deployments(first: 10, orderBy: { field: CREATED_AT, direction: DESC }) {
-      nodes { databaseId environment state createdAt commitOid ref { name } latestStatus { state environmentUrl logUrl } }
+      nodes { databaseId environment state createdAt commitOid ref { name prefix } creator { login }
+        commit { messageHeadline author { name user { login } } } latestStatus { state environmentUrl logUrl } }
     }
   }
 }`;
@@ -34,19 +35,21 @@ export const zContext = z.union([
   z.object({ __typename: z.literal("StatusContext"), context: z.string(), state: z.string(), targetUrl: z.string().nullable().optional() }),
 ]);
 export const zCommit = z.object({ oid: z.string(), statusCheckRollup: z.object({ contexts: nodes(zContext) }).nullable().optional() });
-export const zComment = z.object({ databaseId: z.number().nullable(), body: z.string(), path: z.string().nullable().optional(), url: z.string(), createdAt: z.string(), author: zAuthor });
+export const zComment = z.object({ databaseId: z.number().nullable(), body: z.string(), path: z.string().nullable().optional(), line: z.number().nullable().optional(), url: z.string(), createdAt: z.string(), author: zAuthor });
 const zPull = z.object({
-  number: z.number(), title: z.string(), url: z.string(), headRefName: z.string(), isDraft: z.boolean(),
+  number: z.number(), title: z.string(), url: z.string(), headRefName: z.string(), headRefOid: z.string().optional(), isDraft: z.boolean(),
   reviewDecision: z.enum(["APPROVED", "CHANGES_REQUESTED", "REVIEW_REQUIRED"]).nullable(), updatedAt: z.string(),
   author: zAuthor,
   commits: nodes(z.object({ commit: zCommit })),
   comments: nodes(zComment),
   reviews: nodes(zComment),
-  reviewThreads: nodes(z.object({ comments: nodes(zComment) })),
+  reviewThreads: nodes(z.object({ isResolved: z.boolean().optional(), comments: nodes(zComment) })),
 });
 const zDeployment = z.object({
   databaseId: z.number().nullable(), environment: z.string().nullable(), state: z.string().nullable(), createdAt: z.string(),
-  commitOid: z.string(), ref: z.object({ name: z.string() }).nullable(),
+  commitOid: z.string(), ref: z.object({ name: z.string(), prefix: z.string().optional() }).nullable(),
+  creator: zAuthor,
+  commit: z.object({ messageHeadline: z.string(), author: z.object({ name: z.string().nullable(), user: z.object({ login: z.string() }).nullable() }).nullable() }).nullable().optional(),
   latestStatus: z.object({ state: z.string(), environmentUrl: z.string().nullable().optional(), logUrl: z.string().nullable().optional() }).nullable(),
 });
 export const zRepoResponse = z.object({
@@ -100,17 +103,18 @@ export const isBot = (author: Comment["author"]) => author?.__typename === "Bot"
 
 export const mapComment = (c: Comment): ReviewComment => ({
   id: c.databaseId ?? hashId(c.url), author: c.author?.login ?? "ghost", isBot: isBot(c.author),
-  body: c.body, path: c.path ?? null, url: c.url, createdAt: ms(c.createdAt),
+  body: c.body, path: c.path ?? null, line: c.line ?? null, url: c.url, createdAt: ms(c.createdAt),
 });
 
 export function mapPull(p: z.infer<typeof zPull>): PullRequest {
   const raw = [...list(p.comments), ...list(p.reviews), ...list(p.reviewThreads).flatMap((t) => list(t.comments))];
   return {
-    number: p.number, title: p.title, author: p.author?.login ?? "ghost", url: p.url, branch: p.headRefName, draft: p.isDraft,
+    number: p.number, title: p.title, author: p.author?.login ?? "ghost", url: p.url, branch: p.headRefName, headSha: p.headRefOid ?? "", draft: p.isDraft,
     reviewDecision: p.reviewDecision ? (p.reviewDecision.toLowerCase() as PullRequest["reviewDecision"]) : null,
     checks: checksOf(list(p.commits)[0]?.commit),
     // an approval without a body is already in reviewDecision
     comments: raw.filter((c) => c.body.trim()).map(mapComment).sort((a, b) => b.createdAt - a.createdAt),
+    unresolvedThreads: list(p.reviewThreads).filter((t) => t.isResolved === false).length,
     updatedAt: ms(p.updatedAt),
   };
 }
@@ -124,7 +128,10 @@ export function mapDeployment(d: z.infer<typeof zDeployment>): Deployment {
   const state = (d.latestStatus?.state ?? d.state ?? "pending").toLowerCase();
   return {
     id: d.databaseId ?? 0, environment: d.environment ?? "unknown", state: DEPLOY_STATES[state] ?? "pending",
-    ref: d.ref?.name ?? d.commitOid.slice(0, 7), url: d.latestStatus?.environmentUrl || d.latestStatus?.logUrl || null,
+    ref: d.ref?.name ?? d.commitOid.slice(0, 7), sha: d.commitOid,
+    branch: d.ref && d.ref.prefix === "refs/heads/" ? d.ref.name : null, // a tag or a bare commit has no branch
+    message: d.commit?.messageHeadline ?? null, author: d.commit?.author?.user?.login ?? d.commit?.author?.name ?? d.creator?.login ?? null,
+    url: d.latestStatus?.environmentUrl || d.latestStatus?.logUrl || null,
     createdAt: ms(d.createdAt),
   };
 }

@@ -1,7 +1,7 @@
 // GitLab (gitlab.com and self-hosted) over REST v4: merge requests, pipeline jobs, notes, deployments.
 import { z } from "zod";
-import type { CheckRun, Deployment, PullDetail, PullRequest, RepoRef, ReviewComment } from "@shared/types";
-import { httpJson, type Credential, type Forge, type RepoSnapshot } from "./types";
+import type { CheckRun, Deployment, PullDetail, PullRequest, RepoRef, ReviewComment, ReviewThread } from "@shared/types";
+import { httpJson, logTail, type Credential, type Forge, type RepoSnapshot } from "./types";
 
 // ---- response schemas (trust boundary): only the fields we read ----
 const zUser = z.object({ username: z.string(), bot: z.boolean().optional() }).nullable().optional();
@@ -18,11 +18,15 @@ const zPipelines = z.array(z.object({ id: z.number(), sha: z.string() }));
 const zJobs = z.array(z.object({ id: z.number(), name: z.string(), status: z.string(), web_url: z.string(), allow_failure: z.boolean().optional() }));
 const zNotes = z.array(z.object({
   id: z.number(), body: z.string(), system: z.boolean(), author: zUser, created_at: z.string(),
-  position: z.object({ new_path: z.string().nullable().optional() }).nullable().optional(),
+  resolvable: z.boolean().optional(), resolved: z.boolean().optional(),
+  position: z.object({ new_path: z.string().nullable().optional(), new_line: z.number().nullable().optional() }).nullable().optional(),
 }));
+const zDiscussions = z.array(z.object({ id: z.string(), notes: zNotes }));
 const zDeployments = z.array(z.object({
-  id: z.number(), status: z.string(), ref: z.string(), created_at: z.string(),
+  id: z.number(), status: z.string(), ref: z.string(), sha: z.string().nullable().optional(), tag: z.boolean().optional(), created_at: z.string(),
   environment: z.object({ name: z.string(), external_url: z.string().nullable().optional() }).nullable().optional(),
+  deployable: z.object({ commit: z.object({ title: z.string(), author_name: z.string() }).nullable().optional() }).nullable().optional(),
+  user: zUser,
 }));
 const zDiffs = z.array(z.object({
   old_path: z.string(), new_path: z.string(), diff: z.string(),
@@ -33,6 +37,7 @@ const zApprovals = z.object({ approved: z.boolean().optional(), approved_by: z.a
 
 type Mr = z.infer<typeof zMr>;
 type Note = z.infer<typeof zNotes>[number];
+type Discussion = z.infer<typeof zDiscussions>[number];
 
 const ms = (iso: string) => Date.parse(iso);
 const login = (u: z.infer<typeof zUser>) => u?.username ?? "ghost";
@@ -50,10 +55,19 @@ function checkOf(j: z.infer<typeof zJobs>[number], headSha: string): CheckRun {
 
 const commentOf = (n: Note, mrUrl: string): ReviewComment => ({
   id: n.id, author: login(n.author), isBot: isBot(n.author), body: n.body,
-  path: n.position?.new_path ?? null, url: `${mrUrl}#note_${n.id}`, createdAt: ms(n.created_at),
+  path: n.position?.new_path ?? null, line: n.position?.new_line ?? null, url: `${mrUrl}#note_${n.id}`, createdAt: ms(n.created_at),
 });
 const commentsOf = (notes: Note[], mrUrl: string) =>
   notes.filter((n) => !n.system && n.body.trim()).map((n) => commentOf(n, mrUrl)).sort((a, b) => b.createdAt - a.createdAt);
+const unresolved = (ds: Discussion[]) => ds.filter((d) => d.notes.some((n) => n.resolvable && !n.resolved)).length;
+
+/** Every discussion is a thread, top-level notes too (GitLab replies to those by turning them into a thread). */
+const threadsOf = (ds: Discussion[], mrUrl: string): ReviewThread[] => ds.flatMap((d): ReviewThread[] => {
+  const comments = commentsOf(d.notes, mrUrl).reverse();
+  if (!comments.length) return []; // system-only discussions ("added 1 commit")
+  const resolvable = d.notes.filter((n) => n.resolvable);
+  return [{ id: d.id, path: comments[0]!.path, line: comments[0]!.line, resolvable: resolvable.length > 0, resolved: resolvable.length > 0 && resolvable.every((n) => n.resolved), comments }];
+}).sort((a, b) => b.comments.at(-1)!.createdAt - a.comments.at(-1)!.createdAt);
 
 const DEPLOY_STATES: Record<string, Deployment["state"]> = {
   success: "success", failed: "failure", running: "in_progress", created: "queued", blocked: "pending", canceled: "inactive", skipped: "inactive",
@@ -86,6 +100,10 @@ export function createGitLab(fetchFn: typeof fetch = fetch): Forge {
     return parsed.data;
   }
   const project = (ref: RepoRef) => `/projects/${encodeURIComponent(ref.repo)}`;
+  const discussion = (ref: RepoRef, number: number, id: string) => {
+    if (!/^[0-9a-f]+$/i.test(id)) throw new Error(`GitLab: unknown thread "${id}"`); // it lands in the URL path
+    return `${project(ref)}/merge_requests/${number}/discussions/${id}`;
+  };
 
   async function jobsOf(ref: RepoRef, cred: Credential, pipelinesPath: string): Promise<CheckRun[]> {
     const [latest] = await get(ref.host, cred, `${pipelinesPath}${pipelinesPath.includes("?") ? "&" : "?"}per_page=1`, zPipelines);
@@ -110,17 +128,18 @@ export function createGitLab(fetchFn: typeof fetch = fetch): Forge {
         const failing = default_branch ? (await jobsOf(ref, cred, `${p}/pipelines?ref=${encodeURIComponent(default_branch)}`)).filter((c) => c.conclusion === "failure") : [];
         return { defaultBranch: default_branch ?? "", failing };
       };
-      // shortcut: 2-3 requests per open MR (pipeline, jobs, notes), ~65 per poll at 20 MRs; switch to GraphQL if rate limits bite.
+      // shortcut: 2-3 requests per open MR (pipeline, jobs, discussions), ~65 per poll at 20 MRs; switch to GraphQL if rate limits bite.
+      // shortcut: first 100 discussions (oldest first), so an MR with more misses its newest comments; page through if that shows up.
       const pulls = async () => Promise.all((await get(ref.host, cred, `${p}/merge_requests?state=opened&order_by=updated_at&per_page=20`, z.array(zMr))).map(async (m): Promise<PullRequest> => {
-        const [checks, notes] = await Promise.all([
+        const [checks, ds] = await Promise.all([
           jobsOf(ref, cred, `${p}/merge_requests/${m.iid}/pipelines`),
-          get(ref.host, cred, `${p}/merge_requests/${m.iid}/notes?sort=desc&order_by=updated_at&per_page=20`, zNotes),
+          get(ref.host, cred, `${p}/merge_requests/${m.iid}/discussions?per_page=100`, zDiscussions),
         ]);
         return {
-          number: m.iid, title: m.title, author: login(m.author), url: m.web_url, branch: m.source_branch, draft: isDraft(m),
+          number: m.iid, title: m.title, author: login(m.author), url: m.web_url, branch: m.source_branch, headSha: m.sha ?? "", draft: isDraft(m),
           // shortcut: "approved" needs an approvals request per MR, so the list only knows "not approved"; the PR view fetches approvals.
           reviewDecision: m.detailed_merge_status === "not_approved" ? "review_required" : null,
-          checks, comments: commentsOf(notes, m.web_url), updatedAt: ms(m.updated_at),
+          checks, comments: commentsOf(ds.flatMap((d) => d.notes), m.web_url).slice(0, 20), unresolvedThreads: unresolved(ds), updatedAt: ms(m.updated_at),
         };
       }));
       const [def, mrs, deployments] = await Promise.all([
@@ -132,18 +151,21 @@ export function createGitLab(fetchFn: typeof fetch = fetch): Forge {
         pulls: mrs, failingRunsOnDefault: def.failing,
         deployments: deployments.map((d) => ({
           id: d.id, environment: d.environment?.name ?? "unknown", state: DEPLOY_STATES[d.status] ?? "pending",
-          ref: d.ref, url: d.environment?.external_url || null, createdAt: ms(d.created_at),
+          ref: d.ref, sha: d.sha ?? "", branch: d.tag || d.ref === d.sha ? null : d.ref,
+          message: d.deployable?.commit?.title ?? null, author: d.deployable?.commit?.author_name ?? d.user?.username ?? null,
+          url: d.environment?.external_url || null, createdAt: ms(d.created_at),
         })),
       };
     },
 
     async pull(ref, number, cred) {
       const mr = `${project(ref)}/merge_requests/${number}`;
-      const [m, diffs, notes, commits, approvals, checks] = await Promise.all([
+      const [m, diffs, notes, ds, commits, approvals, checks] = await Promise.all([
         get(ref.host, cred, mr, zMrDetail),
         // shortcut: first 100 files / notes / commits only; page through if MRs that big show up
         get(ref.host, cred, `${mr}/diffs?per_page=100`, zDiffs),
         get(ref.host, cred, `${mr}/notes?sort=asc&order_by=created_at&per_page=100`, zNotes),
+        get(ref.host, cred, `${mr}/discussions?per_page=100`, zDiscussions),
         get(ref.host, cred, `${mr}/commits?per_page=100`, zCommits),
         get(ref.host, cred, `${mr}/approvals`, zApprovals),
         jobsOf(ref, cred, `${mr}/pipelines`),
@@ -168,7 +190,7 @@ export function createGitLab(fetchFn: typeof fetch = fetch): Forge {
         mergeable: mergeableOf(m),
         reviewDecision: approvals.approved ? "approved" : m.detailed_merge_status === "not_approved" ? "review_required" : null,
         reviewers: [...new Set([...approvedBy, ...(m.reviewers ?? []).map((r) => r.username)])],
-        labels: m.labels ?? [], checks, comments: commentsOf(notes, m.web_url), timeline, files, updatedAt: ms(m.updated_at),
+        labels: m.labels ?? [], checks, threads: threadsOf(ds, m.web_url), timeline, files, updatedAt: ms(m.updated_at),
       };
     },
 
@@ -179,6 +201,20 @@ export function createGitLab(fetchFn: typeof fetch = fetch): Forge {
 
     async comment(ref, number, body, cred) {
       await get(ref.host, cred, `${project(ref)}/merge_requests/${number}/notes`, z.unknown(), { method: "POST", json: { body } });
+    },
+
+    async reply(ref, number, threadId, body, cred) {
+      await get(ref.host, cred, `${discussion(ref, number, threadId)}/notes`, z.unknown(), { method: "POST", json: { body } });
+    },
+
+    async resolve(ref, number, threadId, cred) {
+      await get(ref.host, cred, `${discussion(ref, number, threadId)}?resolved=true`, z.unknown(), { method: "PUT" });
+    },
+
+    async checkLog(ref, checkId, cred) {
+      // plain text; httpJson hands back the text, or parsed JSON if the log happens to be valid JSON
+      const log = await get(ref.host, cred, `${project(ref)}/jobs/${checkId}/trace`, z.unknown());
+      return logTail(typeof log === "string" ? log : log == null ? "" : JSON.stringify(log));
     },
   };
 }

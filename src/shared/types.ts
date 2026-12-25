@@ -258,8 +258,19 @@ export interface ReviewComment {
   isBot: boolean;
   body: string; // markdown
   path: string | null; // file, for inline comments
+  line: number | null; // line in `path`, when the host says
   url: string;
   createdAt: Ms;
+}
+
+/** A conversation on a PR: an inline review thread, or a top-level comment on its own (not resolvable). */
+export interface ReviewThread {
+  id: string; // the host's id for reply/resolve; opaque to the UI
+  path: string | null;
+  line: number | null;
+  resolved: boolean;
+  resolvable: boolean; // false for top-level comments and hosts without a resolve API
+  comments: ReviewComment[]; // oldest first
 }
 
 export interface PullRequest {
@@ -268,11 +279,14 @@ export interface PullRequest {
   author: string;
   url: string;
   branch: string;
+  headSha: string; // "" when the host doesn't say
   draft: boolean;
   reviewDecision: "approved" | "changes_requested" | "review_required" | null;
   checks: CheckRun[];
-  comments: ReviewComment[];
+  comments: ReviewComment[]; // newest first; their ids tell the poller what's new
+  unresolvedThreads: number; // open review threads (0 where the host can't resolve)
   updatedAt: Ms;
+  convId?: Id | null; // set by tandem: the conversation that pushed this branch
 }
 
 /** One pull request in full, for the PR view (Summary / Timeline / Code). Fetched on demand, not polled. */
@@ -295,7 +309,7 @@ export interface PullDetail {
   reviewers: string[]; // requested + already reviewed
   labels: string[];
   checks: CheckRun[];
-  comments: ReviewComment[]; // newest first
+  threads: ReviewThread[]; // latest activity first
   timeline: { kind: "commit" | "comment" | "review" | "event"; text: string; author: string; url: string | null; at: Ms }[]; // oldest first
   files: { path: string; status: string; additions: number; deletions: number; patch: string | null }[]; // patch null for binary or huge files
   updatedAt: Ms;
@@ -305,9 +319,17 @@ export interface Deployment {
   id: number;
   environment: string;
   state: "success" | "failure" | "error" | "in_progress" | "queued" | "pending" | "inactive";
-  ref: string;
+  ref: string; // what was deployed as the host names it: branch, tag or commit
+  sha: string; // full commit, "" when the host doesn't say
+  branch: string | null; // null when a tag or a bare commit was deployed
+  message: string | null; // commit subject
+  author: string | null;
   url: string | null;
   createdAt: Ms;
+  // set by tandem from local git and its own records, never by a forge
+  behind?: number | null; // commits on the default branch not in this deploy
+  pull?: number | null; // the PR/MR that shipped it, from the commit message
+  convId?: Id | null; // the conversation that made the commit
 }
 
 export interface RepoStatus {

@@ -35,9 +35,9 @@ test("snapshot maps an open PR with a failing and a passing status, and failing 
   });
   const s = await createGitea(fn).snapshot(ref, cred);
   const p = s.pulls[0]!;
-  expect(p).toMatchObject({ number: 4, author: "ann", branch: "login", draft: false });
+  expect(p).toMatchObject({ number: 4, author: "ann", branch: "login", headSha: "abc", draft: false, unresolvedThreads: 0 });
   expect(p.checks.map((c) => [c.name, c.conclusion])).toEqual([["ci/build", "success"], ["ci/test", "failure"]]);
-  expect(p.comments[0]?.body).toBe("looks good");
+  expect(p.comments[0]).toMatchObject({ body: "looks good", path: null, line: null });
   expect(s.failingRunsOnDefault.map((c) => c.name)).toEqual(["ci/test"]);
   expect(s.deployments).toEqual([]);
 });
@@ -49,7 +49,7 @@ test("pull maps a merged PR and fills patches from the split .diff", async () =>
     [`${R}/pulls/4/files?limit=50`]: [{ filename: "a.ts", status: "modified", additions: 1, deletions: 1 }],
     [`${R}/pulls/4.diff`]: diff,
     [`${R}/issues/4/comments`]: [],
-    [`${R}/pulls/4/reviews`]: [{ id: 5, state: "APPROVED", user: { login: "bob" }, submitted_at: "2026-01-02T00:00:00Z" }],
+    [`${R}/pulls/4/reviews`]: [{ id: 5, state: "APPROVED", user: { login: "bob" }, submitted_at: "2026-01-02T00:00:00Z", comments_count: 0 }],
     [`${R}/pulls/4/commits?limit=50`]: [],
     [`${R}/commits/abc/status`]: { statuses: null },
   });
@@ -57,6 +57,44 @@ test("pull maps a merged PR and fills patches from the split .diff", async () =>
   expect(d).toMatchObject({ state: "merged", mergeable: "unknown", reviewDecision: "approved", additions: 1, changedFiles: 1 });
   expect(d.files[0]?.patch).toBe("@@ -1 +1 @@\n-x\n+y");
   expect(d.timeline.map((e) => e.text)).toEqual(["approved", "merged this"]);
+});
+
+const inline = (id: number, line: number, at: string, extra: object = {}) =>
+  ({ id, body: `c${id}`, user, resolver: null, pull_request_review_id: 6, path: "a.ts", position: line, created_at: at, ...extra });
+
+test("pull groups inline review comments by path and line into threads, plus one thread per top-level comment", async () => {
+  const { fn } = fakeFetch({
+    [`${R}/pulls/4`]: { ...pull, body: null, state: "open", merged: false, base: { ref: "main" } },
+    [`${R}/pulls/4/files?limit=50`]: [],
+    [`${R}/issues/4/comments`]: [{ id: 9, body: "ship it", html_url: "u9", created_at: "2026-01-05T00:00:00Z", user }],
+    [`${R}/pulls/4/reviews`]: [{ id: 6, state: "COMMENT", user, submitted_at: "2026-01-02T00:00:00Z", comments_count: 3 }],
+    [`${R}/pulls/4/reviews/6/comments`]: [
+      inline(21, 3, "2026-01-02T00:00:00Z"), inline(22, 3, "2026-01-03T00:00:00Z", { resolver: { login: "bob" } }), inline(23, 8, "2026-01-01T00:00:00Z"),
+    ],
+    [`${R}/pulls/4/commits?limit=50`]: [],
+    [`${R}/commits/abc/status`]: { statuses: null },
+  });
+  const d = await createGitea(fn).pull(ref, 4, cred);
+  expect(d.threads.map((t) => [t.id, t.line, t.resolvable, t.resolved, t.comments.map((c) => c.body).join("|")])).toEqual([
+    ["c:9", null, false, false, "ship it"],
+    ["r:6:21", 3, false, true, "c21|c22"],
+    ["r:6:23", 8, false, false, "c23"],
+  ]);
+});
+
+test("reply to an inline thread posts a PR comment quoting it; resolve and checkLog say what Gitea can't do", async () => {
+  const { fn, calls } = fakeFetch({
+    [`${R}/pulls/4/reviews/6/comments`]: [inline(21, 3, "2026-01-02T00:00:00Z", { body: "rename x" })],
+    [`${R}/issues/4/comments`]: () => ({ status: 201, body: {} }),
+  });
+  const g = createGitea(fn);
+  await g.reply(ref, 4, "r:6:21", "done", cred);
+  expect(calls[1]?.init?.method).toBe("POST");
+  expect(JSON.parse(String(calls[1]?.init?.body))).toEqual({ body: "> rename x\n\ndone" });
+  await expect(g.reply(ref, 4, "../x", "hi", cred)).rejects.toThrow(/unknown thread/);
+  await expect(g.resolve(ref, 4, "r:6:21", cred)).rejects.toThrow("Gitea can't resolve threads");
+  await expect(g.checkLog(ref, 1, cred)).rejects.toThrow(/open the log on the web/);
+  expect(calls).toHaveLength(2);
 });
 
 test("a 401 becomes 'token rejected' and the token is sent as a token header", async () => {

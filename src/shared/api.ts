@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type {
   AgentSession, CodeRef, Conversation, Feature, Folder, ForgeAccount, ForgeKind, Task, TrackerAccount, HistoryHit, PullDetail, RepoRef, RepoStatus, Id, InternalApp, MarketplaceInfo, Message,
-  ModelProvider, Panel, PermissionRequest, PluginInfo, SessionState, TimelineEntry, TurnDiff,
+  ModelProvider, Ms, Panel, PermissionRequest, PluginInfo, SessionState, TimelineEntry, TurnDiff,
 } from "./types";
 import { AGENT_KINDS } from "./types";
 
@@ -115,6 +115,9 @@ export const zNewTask = zTrackerRef.extend({
 export const zTrackerRefresh = zTrackerRef.partial();
 export const zMergePull = z.object({ method: z.enum(["squash", "merge", "rebase"]) });
 export const zPullComment = z.object({ body: z.string().trim().min(1).max(65_000) });
+export const zThreadReply = z.object({ threadId: z.string().min(1).max(200), body: z.string().trim().min(1).max(65_000) });
+export const zThreadResolve = z.object({ threadId: z.string().min(1).max(200) });
+export const zPushReply = z.object({ folderId: z.string(), threadIds: z.array(z.string().min(1).max(200)).max(100), resolve: z.boolean() });
 
 type B<S extends z.ZodTypeAny> = z.infer<S>;
 
@@ -194,7 +197,14 @@ export interface Api {
 
   // code hosts: one status per folder with a known remote; a PR is addressed by its folder
   "GET /api/repos": { body: void; res: RepoStatus[] };
-  "GET /api/repos/:folderId/pulls/:number": { body: void; res: PullDetail & { forge: ForgeKind; host: string } };
+  "GET /api/repos/:folderId/pulls/:number": { body: void; res: PullDetail & { forge: ForgeKind; host: string; convId: Id | null } };
+  "POST /api/repos/:folderId/pulls/:number/reply": { body: B<typeof zThreadReply>; res: { ok: true } };
+  "POST /api/repos/:folderId/pulls/:number/resolve": { body: B<typeof zThreadResolve>; res: { ok: true } };
+  /** A folder checked out on the PR's branch: one that already is, or a new git worktree added to the same panel. */
+  "POST /api/repos/:folderId/pulls/:number/workspace": { body: void; res: { folder: Folder; created: boolean } };
+  /** Push the workspace's branch to the PR, then reply "Fixed in <sha>" on each thread (and resolve it). */
+  "POST /api/repos/:folderId/pulls/:number/push-reply": { body: B<typeof zPushReply>; res: { sha: string; replied: number; errors: string[] } };
+  "GET /api/repos/:folderId/checks/:checkId/log": { body: void; res: { log: string } }; // the end of a check's log
   "POST /api/repos/:folderId/pulls/:number/merge": { body: B<typeof zMergePull>; res: { ok: true } };
   "POST /api/repos/:folderId/pulls/:number/comments": { body: B<typeof zPullComment>; res: { ok: true } };
   "GET /api/forges/accounts": { body: void; res: ForgeAccount[] };
@@ -246,7 +256,8 @@ export type ServerEvent =
   | { type: "app.updated"; app: InternalApp }
   | { type: "app.suggested"; convId: Id; reason: string }
   // ci-*: `link` is an in-app hash to open (a PR view, the Repos page)
-  | { type: "notify"; kind: "needs-you" | "done" | "ci-failed" | "ci-passed"; convId: Id | null; panelId?: Id; title: string; body: string; link?: string }
+  // `repo` (owner/name) and `at` come with code-host notifications, which the bell's Git tab groups by repo
+  | { type: "notify"; kind: "needs-you" | "done" | "ci-failed" | "ci-passed" | "comment"; convId: Id | null; panelId?: Id; title: string; body: string; link?: string; repo?: string; at?: Ms }
   | { type: "state.changed"; convId: Id; from: SessionState; to: SessionState }
   // VS Code: lines just selected (a paste of exactly that text becomes a pill), or sent to the chat with Cmd+L
   | { type: "code.copied" | "code.added"; panelId: Id; ref: CodeRef }

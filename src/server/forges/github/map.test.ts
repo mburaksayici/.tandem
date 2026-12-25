@@ -24,7 +24,8 @@ test("pull request maps branch, draft, review decision and checks", () => {
     ["lint", "in_progress", null, "bbbb222"],
     ["sonarcloud", "completed", "failure", "bbbb222"],
   ]);
-  expect(draft).toMatchObject({ author: "ghost", draft: true, reviewDecision: null, checks: [] });
+  expect(pr).toMatchObject({ headSha: "bbbb2220000", unresolvedThreads: 1 });
+  expect(draft).toMatchObject({ author: "ghost", draft: true, reviewDecision: null, checks: [], headSha: "", unresolvedThreads: 0 });
 });
 
 test("comments merge issue, review and inline comments, newest first, bots flagged, empty approvals dropped", () => {
@@ -39,8 +40,8 @@ test("comments merge issue, review and inline comments, newest first, bots flagg
 
 test("deployments use the latest status, else the deployment state", () => {
   expect(snap().deployments).toEqual([
-    { id: 901, environment: "production", state: "success", ref: "main", url: "https://api.acme.dev", createdAt: Date.parse("2026-12-15T08:00:00Z") },
-    { id: 902, environment: "preview", state: "in_progress", ref: "bbbb222", url: null, createdAt: Date.parse("2026-12-15T09:00:00Z") },
+    { id: 901, environment: "production", state: "success", ref: "main", sha: "aaaa1110000", branch: "main", message: "Ship webhooks (#40)", author: "alice", url: "https://api.acme.dev", createdAt: Date.parse("2026-12-15T08:00:00Z") },
+    { id: 902, environment: "preview", state: "in_progress", ref: "bbbb222", sha: "bbbb2220000", branch: null, message: null, author: null, url: null, createdAt: Date.parse("2026-12-15T09:00:00Z") },
   ]);
 });
 

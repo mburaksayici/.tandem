@@ -1,8 +1,8 @@
 // Bitbucket Cloud REST 2.0 -> shared forge types. Bitbucket Server / Data Center is a different API and not supported.
 import { z } from "zod";
-import type { CheckRun, Deployment, PullDetail, PullRequest, ReviewComment } from "@shared/types";
+import type { CheckRun, Deployment, PullDetail, PullRequest, ReviewComment, ReviewThread } from "@shared/types";
 import { hashId, isFailing, repoPath, splitDiff } from "./gitea";
-import { httpJson, type Credential, type Forge } from "./types";
+import { httpJson, logTail, type Credential, type Forge } from "./types";
 
 const LABEL = "Bitbucket";
 const API = "https://api.bitbucket.org/2.0";
@@ -24,15 +24,22 @@ const zPullFull = zPull.extend({
 });
 const zStatus = z.object({ key: z.string(), name: z.string().nullable().optional(), state: z.string(), url: z.string().nullable().optional() });
 const zComment = z.object({
-  id: z.number(), content: z.object({ raw: z.string() }), inline: z.object({ path: z.string() }).nullable().optional(),
-  user: zUser, created_on: z.string(), links: zHtml, deleted: z.boolean().optional(),
+  id: z.number(), content: z.object({ raw: z.string() }), user: zUser, created_on: z.string(), links: zHtml, deleted: z.boolean().optional(),
+  inline: z.object({ path: z.string(), from: z.number().nullable().optional(), to: z.number().nullable().optional() }).nullable().optional(),
+  parent: z.object({ id: z.number() }).nullable().optional(),
+  resolution: z.object({}).passthrough().nullable().optional(), // present once an inline thread is resolved
 });
 const zDeployment = z.object({
   uuid: z.string(), environment: z.object({ uuid: z.string() }).nullable().optional(),
   state: z.object({ name: z.string(), status: z.object({ name: z.string() }).nullable().optional(), started_on: z.string().nullable().optional(), url: z.string().nullable().optional() }),
   release: z.object({ name: z.string().optional() }).nullable().optional(),
-  deployable: z.object({ name: z.string().optional(), created_on: z.string().optional(), commit: z.object({ hash: z.string() }).nullable().optional() }).nullable().optional(),
+  deployable: z.object({
+    name: z.string().optional(), created_on: z.string().optional(), commit: z.object({ hash: z.string() }).nullable().optional(),
+    pipeline: z.object({ uuid: z.string() }).nullable().optional(),
+  }).nullable().optional(),
 });
+const zPipeline = z.object({ uuid: z.string(), target: z.object({ ref_type: z.string().nullable().optional(), ref_name: z.string().nullable().optional() }).nullable().optional() });
+const zStep = z.object({ uuid: z.string(), state: z.object({ result: z.object({ name: z.string() }).nullable().optional() }).nullable().optional() });
 const zEnv = z.object({ uuid: z.string(), name: z.string() });
 const zStat = z.object({ status: z.string(), lines_added: z.number().nullable().optional(), lines_removed: z.number().nullable().optional(), old: z.object({ path: z.string() }).nullable().optional(), new: z.object({ path: z.string() }).nullable().optional() });
 const zCommit = z.object({ hash: z.string(), message: z.string(), date: z.string(), author: z.object({ raw: z.string().optional(), user: zUser }).optional(), links: zHtml });
@@ -53,14 +60,40 @@ const CHECK: Record<string, Pick<CheckRun, "status" | "conclusion">> = {
   STOPPED: { status: "completed", conclusion: "cancelled" },
   INPROGRESS: { status: "in_progress", conclusion: null },
 };
+// a Pipelines status links to ".../pipelines/results/<n>" (older: ".../addon/pipelines/home#!/results/<n>"); the build number is
+// its id so checkLog can find the build again (the pipelines API takes a build number where it says uuid)
+const buildNumber = (url: string | null | undefined) => Number(/\/pipelines\/(?:home#!\/)?results\/(\d+)/.exec(url ?? "")?.[1] ?? 0);
 export const mapStatus = (s: z.infer<typeof zStatus>, headSha: string): CheckRun => ({
-  id: hashId(s.key), name: s.name || s.key, url: s.url ?? "", headSha, ...(CHECK[s.state] ?? { status: "queued", conclusion: null }),
+  id: buildNumber(s.url) || hashId(s.key), name: s.name || s.key, url: s.url ?? "", headSha, ...(CHECK[s.state] ?? { status: "queued", conclusion: null }),
 });
 
 const mapComment = (c: z.infer<typeof zComment>): ReviewComment => ({
-  id: c.id, author: name(c.user), isBot: c.user?.type === "app_user", body: c.content.raw, path: c.inline?.path ?? null, url: href(c.links), createdAt: ms(c.created_on),
+  id: c.id, author: name(c.user), isBot: c.user?.type === "app_user", body: c.content.raw, path: c.inline?.path ?? null,
+  line: c.inline?.to ?? c.inline?.from ?? null, url: href(c.links), createdAt: ms(c.created_on),
 });
-const comments = (cs: z.infer<typeof zComment>[]) => cs.filter((c) => !c.deleted && c.content.raw.trim()).map(mapComment).sort((a, b) => b.createdAt - a.createdAt);
+const visible = (c: z.infer<typeof zComment>) => !c.deleted && !!c.content.raw.trim();
+const comments = (cs: z.infer<typeof zComment>[]) => cs.filter(visible).map(mapComment).sort((a, b) => b.createdAt - a.createdAt);
+const isOpenThread = (c: z.infer<typeof zComment>) => !c.parent && !!c.inline && !c.resolution && !c.deleted;
+
+/** Root comment + its replies (replies can nest; a parent missing from the page makes its child a root). */
+export function threads(cs: z.infer<typeof zComment>[]): ReviewThread[] {
+  const byId = new Map(cs.map((c) => [c.id, c]));
+  const rootOf = (c: z.infer<typeof zComment>) => {
+    for (let n = 0; c.parent && byId.has(c.parent.id) && n < 100; n++) c = byId.get(c.parent.id)!;
+    return c;
+  };
+  const groups = new Map<number, z.infer<typeof zComment>[]>();
+  for (const c of cs) { const r = rootOf(c).id; groups.set(r, [...(groups.get(r) ?? []), c]); }
+  return [...groups].flatMap(([id, group]) => {
+    const root = byId.get(id)!;
+    const shown = group.filter(visible).map(mapComment).sort((a, b) => a.createdAt - b.createdAt);
+    if (!shown.length) return [];
+    return [{
+      id: String(id), path: root.inline?.path ?? null, line: root.inline?.to ?? root.inline?.from ?? null,
+      resolved: !!root.resolution, resolvable: !!root.inline, comments: shown,
+    }];
+  }).sort((a, b) => b.comments.at(-1)!.createdAt - a.comments.at(-1)!.createdAt);
+}
 
 function decision(ps: z.infer<typeof zParticipant>[] = []): PullRequest["reviewDecision"] {
   if (ps.some((p) => p.state === "changes_requested")) return "changes_requested";
@@ -69,11 +102,14 @@ function decision(ps: z.infer<typeof zParticipant>[] = []): PullRequest["reviewD
 }
 
 const DEPLOY: Record<string, Deployment["state"]> = { SUCCESSFUL: "success", FAILED: "failure", STOPPED: "error", IN_PROGRESS: "in_progress", UNDEPLOYED: "pending" };
-export function mapDeployment(d: z.infer<typeof zDeployment>, envs: Map<string, string>): Deployment {
+/** `branches`: pipeline uuid -> the branch it ran on (only pipelines that ran on a branch). */
+export function mapDeployment(d: z.infer<typeof zDeployment>, envs: Map<string, string>, branches: Map<string, string>): Deployment {
   const key = d.state.name === "COMPLETED" ? (d.state.status?.name ?? "") : d.state.name;
   return {
     id: hashId(d.uuid), environment: envs.get(d.environment?.uuid ?? "") ?? "unknown", state: DEPLOY[key] ?? "pending",
     ref: d.release?.name ?? d.deployable?.name ?? d.deployable?.commit?.hash.slice(0, 7) ?? "",
+    sha: d.deployable?.commit?.hash ?? "", branch: branches.get(d.deployable?.pipeline?.uuid ?? "") ?? null,
+    message: null, author: null, // tandem fills both from local git (forges/index.ts enrich); the API would need a call per deploy
     url: d.state.url ?? null, createdAt: ms(d.state.started_on ?? d.deployable?.created_on),
   };
 }
@@ -108,7 +144,7 @@ export function mapPullDetail(
     additions: files.reduce((n, f) => n + f.additions, 0), deletions: files.reduce((n, f) => n + f.deletions, 0), changedFiles: files.length,
     mergeable: "unknown", // shortcut: Bitbucket only tells on merge attempt; read /conflicts if the UI needs it
     reviewDecision: decision(p.participants), reviewers: [...new Set(reviewers)], labels: [],
-    checks, comments: comments(cs), timeline: timeline.sort((a, b) => a.at - b.at), files, updatedAt: ms(p.updated_on),
+    checks, threads: threads(cs), timeline: timeline.sort((a, b) => a.at - b.at), files, updatedAt: ms(p.updated_on),
   };
 }
 
@@ -156,8 +192,10 @@ export function createBitbucket(fetchFn: typeof fetch = fetch): Forge {
             get(page(zComment), `/pullrequests/${p.id}/comments?pagelen=20&sort=-created_on`),
           ]);
           return {
-            number: p.id, title: p.title, author: name(p.author), url: href(p.links), branch: p.source.branch.name, draft: p.draft ?? false,
-            reviewDecision: decision(p.participants), checks, comments: comments(cs.values), updatedAt: ms(p.updated_on),
+            number: p.id, title: p.title, author: name(p.author), url: href(p.links), branch: p.source.branch.name, headSha: p.source.commit?.hash ?? "",
+            draft: p.draft ?? false, reviewDecision: decision(p.participants), checks, comments: comments(cs.values),
+            // shortcut: counts open threads among the latest 20 comments only; page through if busy PRs undercount
+            unresolvedThreads: cs.values.filter(isOpenThread).length, updatedAt: ms(p.updated_on),
           };
         })),
         main
@@ -167,7 +205,12 @@ export function createBitbucket(fetchFn: typeof fetch = fetch): Forge {
         Promise.all([
           get(page(zDeployment), "/deployments/?sort=-state.started_on&pagelen=10"),
           get(page(zEnv), "/environments/?pagelen=100"),
-        ]).then(([ds, es]) => ds.values.map((d) => mapDeployment(d, new Map(es.values.map((e) => [e.uuid, e.name]))))).catch(() => []),
+          // a deploy names its pipeline, not its branch; deploys older than the latest 100 pipelines get branch null
+          get(page(zPipeline), "/pipelines/?sort=-created_on&pagelen=100").then((ps) => ps.values).catch(() => []),
+        ]).then(([ds, es, ps]) => {
+          const branches = new Map(ps.flatMap((p) => (p.target?.ref_type === "branch" && p.target.ref_name ? [[p.uuid, p.target.ref_name] as const] : [])));
+          return ds.values.map((d) => mapDeployment(d, new Map(es.values.map((e) => [e.uuid, e.name])), branches));
+        }).catch(() => []),
       ]);
       return { forge: "bitbucket", host: ref.host, repo: ref.repo, defaultBranch: main, pulls: mapped, failingRunsOnDefault: failing, deployments, fetchedAt: Date.now() };
     },
@@ -193,6 +236,28 @@ export function createBitbucket(fetchFn: typeof fetch = fetch): Forge {
 
     async comment(ref, number, body, cred) {
       await call(z.unknown(), ref.host, cred, `${repoOf(ref)}/pullrequests/${number}/comments`, { method: "POST", json: { content: { raw: body } } });
+    },
+
+    // any comment can be a parent, so top-level comments get a real reply too (no quoting)
+    async reply(ref, number, threadId, body, cred) {
+      await call(z.unknown(), ref.host, cred, `${repoOf(ref)}/pullrequests/${number}/comments`, { method: "POST", json: { content: { raw: body }, parent: { id: Number(threadId) } } });
+    },
+
+    // Bitbucket Cloud's comment resolution API (2023); only inline comments are resolvable
+    async resolve(ref, number, threadId, cred) {
+      await call(z.unknown(), ref.host, cred, `${repoOf(ref)}/pullrequests/${number}/comments/${encodeURIComponent(threadId)}/resolve`, { method: "POST" });
+    },
+
+    // checkId is a Pipelines build number (see mapStatus); other commit statuses come from outside CI tandem can't read
+    async checkLog(ref, checkId, cred) {
+      const p = `${repoOf(ref)}/pipelines/${checkId}/steps`;
+      const steps = await call(page(zStep), ref.host, cred, `${p}/?pagelen=100`).catch((e: Error) => {
+        throw /HTTP 404/.test(e.message) ? new Error("Bitbucket: this check isn't a Pipelines build, so it has no log tandem can read") : e;
+      });
+      const step = steps.values.find((s) => s.state?.result?.name === "FAILED") ?? steps.values.at(-1);
+      if (!step) throw new Error("Bitbucket: this pipeline has no steps yet");
+      const log = await call(z.string().nullable(), ref.host, cred, `${p}/${encodeURIComponent(step.uuid)}/log`, { headers: { Accept: "text/plain" } });
+      return logTail(log ?? "");
     },
   };
 }

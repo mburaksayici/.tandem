@@ -14,12 +14,22 @@ const OK: Record<string, unknown> = {
   "CodeCommit_20150413.ListPullRequests": { pullRequestIds: ["7"] },
   "CodeCommit_20150413.GetPullRequest": { pullRequest: pr },
   "CodeCommit_20150413.MergePullRequestBySquash": {},
+  "CodeCommit_20150413.PostCommentReply": {},
+  "CodeCommit_20150413.GetDifferences": { differences: [] },
+  "CodeCommit_20150413.GetCommentsForPullRequest": { commentsForPullRequestData: [
+    { comments: [{ commentId: "c1", content: "looks good", authorArn: "arn:aws:iam::123:user/bob", creationDate: 1700000050 }] },
+    { location: { filePath: "src/refund.ts", filePosition: 12 }, comments: [
+      { commentId: "c2", content: "", deleted: true, creationDate: 1700000010 },
+      { commentId: "c3", content: "why?", authorArn: "arn:aws:iam::123:user/bob", creationDate: 1700000020, inReplyTo: "c2" },
+      { commentId: "c4", content: "because", authorArn: "arn:aws:iam::123:user/alice", creationDate: 1700000030, inReplyTo: "c3" },
+    ] },
+  ] },
   "CodePipeline_20150709.ListPipelines": { pipelines: [{ name: "deploy" }, { name: "other" }] },
   "CodePipeline_20150709.GetPipeline": (b: { name: string }) => ({
     pipeline: { name: b.name, stages: [{ actions: [{ actionTypeId: { category: "Source", provider: "CodeCommit" },
       configuration: { RepositoryName: b.name === "deploy" ? "payments" : "billing", BranchName: "main" } }] }] },
   }),
-  "CodePipeline_20150709.ListPipelineExecutions": { pipelineExecutionSummaries: [{ pipelineExecutionId: "run-1", status: "Failed", startTime: 1700000100, sourceRevisions: [{ revisionId: "abcdef123" }] }] },
+  "CodePipeline_20150709.ListPipelineExecutions": { pipelineExecutionSummaries: [{ pipelineExecutionId: "run-1", status: "Failed", startTime: 1700000100, sourceRevisions: [{ revisionId: "abcdef123", revisionSummary: "Add refunds\n\nbody" }] }] },
 };
 
 /** Fake AWS: answers by X-Amz-Target and records every call. */
@@ -42,7 +52,25 @@ test("snapshot maps an open PR and a failed pipeline to a failing default check 
   expect(s.pulls).toMatchObject([{ number: 7, title: "Add refunds", author: "alice", branch: "feature/x", updatedAt: 1700000000000 }]);
   expect(s.pulls[0]!.url).toBe("https://eu-west-1.console.aws.amazon.com/codesuite/codecommit/repositories/payments/pull-requests/7/details?region=eu-west-1");
   expect(s.failingRunsOnDefault).toMatchObject([{ name: "deploy", conclusion: "failure", headSha: "abcdef123" }]);
-  expect(s.deployments).toMatchObject([{ environment: "deploy", state: "failure", ref: "abcdef1" }]);
+  expect(s.deployments).toMatchObject([{ environment: "deploy", state: "failure", ref: "abcdef1", sha: "abcdef123", branch: "main", message: "Add refunds", author: null }]);
+  expect(s.pulls[0]).toMatchObject({ headSha: "src123", unresolvedThreads: 0 });
+  expect(s.pulls[0]!.comments.map((c) => c.body)).toEqual(["looks good", "because", "why?"]);
+});
+
+test("pull groups replies under their root comment, even a deleted one", async () => {
+  const p = await fakeAws().forge.pull(ref, 7, cred);
+  expect(p.threads).toMatchObject([
+    { id: "c1", path: null, line: null, resolvable: false, comments: [{ body: "looks good" }] },
+    { id: "c2", path: "src/refund.ts", line: 12, resolved: false, comments: [{ body: "why?", line: 12 }, { body: "because", author: "alice" }] },
+  ]);
+});
+
+test("reply posts a comment reply; resolve and checkLog say what CodeCommit can't do", async () => {
+  const { forge, calls } = fakeAws();
+  await forge.reply(ref, 7, "c2", "fixed", cred);
+  expect(calls.at(-1)).toMatchObject({ target: "CodeCommit_20150413.PostCommentReply", body: { inReplyTo: "c2", content: "fixed" } });
+  await expect(forge.resolve(ref, 7, "c2", cred)).rejects.toThrow("AWS CodeCommit can't resolve threads");
+  await expect(forge.checkLog(ref, 1, cred)).rejects.toThrow(/console/);
 });
 
 test("bad credentials come back as token rejected", async () => {

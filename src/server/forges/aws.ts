@@ -1,6 +1,6 @@
 // AWS forge: CodeCommit pull requests + CodePipeline runs, over the JSON 1.1 APIs signed with SigV4.
 import { z } from "zod";
-import type { CheckRun, Deployment, PullDetail, PullRequest, RepoRef } from "@shared/types";
+import type { CheckRun, Deployment, PullDetail, PullRequest, RepoRef, ReviewComment, ReviewThread } from "@shared/types";
 import { signRequest } from "./sigv4";
 import type { Credential, Forge, MergeMethod, RepoSnapshot } from "./types";
 
@@ -35,13 +35,16 @@ const zPipeline = z.object({
 const zExecutions = z.object({
   pipelineExecutionSummaries: z.array(z.object({
     pipelineExecutionId: z.string(), status: z.string(), startTime: z.number(),
-    sourceRevisions: z.array(z.object({ revisionId: z.string() })).optional(),
+    sourceRevisions: z.array(z.object({ revisionId: z.string(), revisionSummary: z.string().optional() })).optional(),
   })),
 });
 const zComments = z.object({
   commentsForPullRequestData: z.array(z.object({
-    location: z.object({ filePath: z.string() }).optional(),
-    comments: z.array(z.object({ commentId: z.string(), content: z.string().optional(), authorArn: z.string().optional(), creationDate: z.number(), deleted: z.boolean().optional() })),
+    location: z.object({ filePath: z.string(), filePosition: z.number().optional() }).optional(),
+    comments: z.array(z.object({
+      commentId: z.string(), content: z.string().optional(), authorArn: z.string().optional(), creationDate: z.number(),
+      deleted: z.boolean().optional(), inReplyTo: z.string().optional(),
+    })),
   })),
 });
 const zDifferences = z.object({
@@ -59,6 +62,29 @@ const branch = (ref: string) => ref.replace(/^refs\/heads\//, "");
 const hashId = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 0) >>> 0;
 const consoleUrl = (region: string, path: string) => `https://${region}.console.aws.amazon.com/codesuite/${path}?region=${region}`;
 const prUrl = (region: string, repo: string, id: string) => consoleUrl(region, `codecommit/repositories/${encodeURIComponent(repo)}/pull-requests/${id}/details`);
+
+/** Each root comment and its replies is a thread (id = root commentId), latest activity first. CodeCommit has no resolve. */
+function mapThreads(data: z.infer<typeof zComments>, url: string): ReviewThread[] {
+  return data.commentsForPullRequestData.flatMap((block) => {
+    const byId = new Map(block.comments.map((c) => [c.commentId, c]));
+    const rootOf = (c: (typeof block.comments)[number]): string => {
+      for (let seen = 0; c.inReplyTo && byId.has(c.inReplyTo) && seen < byId.size; seen++) c = byId.get(c.inReplyTo)!;
+      return c.commentId;
+    };
+    const path = block.location?.filePath ?? null;
+    const line = block.location?.filePosition ?? null;
+    const threads = new Map<string, ReviewComment[]>();
+    for (const c of block.comments) {
+      const root = rootOf(c); // a deleted root still holds its replies together
+      if (!threads.has(root)) threads.set(root, []);
+      if (!c.deleted && c.content?.trim())
+        threads.get(root)!.push({ id: hashId(c.commentId), author: lastPart(c.authorArn), isBot: false, body: c.content, path, line, url, createdAt: c.creationDate * 1000 });
+    }
+    return [...threads].filter(([, cs]) => cs.length).map(([id, cs]) => ({
+      id, path, line, resolved: false, resolvable: false, comments: cs.sort((a, b) => a.createdAt - b.createdAt),
+    }));
+  }).sort((a, b) => b.comments.at(-1)!.createdAt - a.comments.at(-1)!.createdAt);
+}
 const runUrl = (region: string, name: string, id: string) => consoleUrl(region, `codepipeline/pipelines/${encodeURIComponent(name)}/executions/${id}/timeline`);
 
 export function createAws(fetchFn: typeof fetch = fetch, now: () => Date = () => new Date()): Forge {
@@ -89,6 +115,10 @@ export function createAws(fetchFn: typeof fetch = fetch, now: () => Date = () =>
 
   const call = (region: string, cred: Credential, service: keyof typeof TARGETS, action: string, body: unknown) =>
     send(region, cred, service, { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": `${TARGETS[service]}.${action}` }, JSON.stringify(body));
+
+  const getThreads = async (ref: RepoRef, cred: Credential, id: string) =>
+    // shortcut: first page of comments only
+    mapThreads(parse(zComments, await call(ref.host, cred, "codecommit", "GetCommentsForPullRequest", { pullRequestId: id, repositoryName: ref.repo })), prUrl(ref.host, ref.repo, id));
 
   const getPull = async (ref: RepoRef, cred: Credential, id: string) => {
     const p = parse(zPull, await call(ref.host, cred, "codecommit", "GetPullRequest", { pullRequestId: id })).pullRequest;
@@ -130,11 +160,16 @@ export function createAws(fetchFn: typeof fetch = fetch, now: () => Date = () =>
         id: hashId(r.run.pipelineExecutionId), name: r.name, status: "completed", conclusion: "failure",
         url: runUrl(ref.host, r.name, r.run.pipelineExecutionId), headSha: r.run.sourceRevisions?.[0]?.revisionId ?? "",
       }));
-    const deployments: Deployment[] = latest.map((r) => ({
-      id: hashId(r.run.pipelineExecutionId), environment: r.name, state: RUN_STATES[r.run.status] ?? "pending",
-      ref: r.run.sourceRevisions?.[0]?.revisionId.slice(0, 7) ?? r.branch ?? "", url: runUrl(ref.host, r.name, r.run.pipelineExecutionId),
-      createdAt: r.run.startTime * 1000,
-    })).sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
+    const deployments: Deployment[] = latest.map((r) => {
+      const rev = r.run.sourceRevisions?.[0];
+      return {
+        id: hashId(r.run.pipelineExecutionId), environment: r.name, state: RUN_STATES[r.run.status] ?? "pending",
+        ref: rev?.revisionId.slice(0, 7) ?? r.branch ?? "", sha: rev?.revisionId ?? "",
+        // the CodeCommit source action builds one configured branch; its revision summary is the commit message
+        branch: r.branch, message: rev?.revisionSummary?.split("\n")[0] ?? null, author: null,
+        url: runUrl(ref.host, r.name, r.run.pipelineExecutionId), createdAt: r.run.startTime * 1000,
+      };
+    }).sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
     return { failing, deployments };
   }
 
@@ -157,7 +192,8 @@ export function createAws(fetchFn: typeof fetch = fetch, now: () => Date = () =>
       const defaultBranch = parse(z.object({ repositoryMetadata: z.object({ defaultBranch: z.string().optional() }) }), repo).repositoryMetadata.defaultBranch ?? "";
       const { pullRequestIds } = parse(z.object({ pullRequestIds: z.array(z.string()) }), ids);
       const [pulls, { failing, deployments }] = await Promise.all([
-        Promise.all(pullRequestIds.slice(0, 20).map((id) => getPull(ref, cred, id))),
+        Promise.all(pullRequestIds.slice(0, 20).map((id) =>
+          Promise.all([getPull(ref, cred, id), getThreads(ref, cred, id)]).then(([p, threads]) => ({ ...p, threads })))),
         // a key without CodePipeline access still shows its pull requests
         ci(ref, cred, defaultBranch).catch((e: Error) => {
           if (e.cause === "AccessDeniedException") return { failing: [], deployments: [] };
@@ -168,9 +204,10 @@ export function createAws(fetchFn: typeof fetch = fetch, now: () => Date = () =>
         forge: "aws", host: ref.host, repo: ref.repo, fetchedAt: now().getTime(), defaultBranch,
         pulls: pulls.map((p): PullRequest => ({
           number: Number(p.pullRequestId), title: p.title, author: lastPart(p.authorArn), url: prUrl(ref.host, ref.repo, p.pullRequestId),
-          branch: branch(p.target.sourceReference), draft: false,
-          // shortcut: approval rules (GetPullRequestApprovalStates) and comments are not polled; the PR view shows comments
-          reviewDecision: null, comments: [],
+          branch: branch(p.target.sourceReference), headSha: p.target.sourceCommit, draft: false,
+          // shortcut: approval rules (GetPullRequestApprovalStates) are not polled
+          reviewDecision: null,
+          comments: p.threads.flatMap((t) => t.comments).sort((a, b) => b.createdAt - a.createdAt), unresolvedThreads: 0, // no resolve on CodeCommit
           checks: [], // CodeCommit has no per-PR checks; pipeline runs show as deployments / default-branch failures
           updatedAt: p.lastActivityDate * 1000,
         })).sort((a, b) => b.updatedAt - a.updatedAt),
@@ -183,29 +220,24 @@ export function createAws(fetchFn: typeof fetch = fetch, now: () => Date = () =>
       const id = String(number);
       const p = await getPull(ref, cred, id);
       const t = p.target;
-      const [diff, comments] = await Promise.all([
+      const [diff, threads] = await Promise.all([
         // shortcut: first page of files (100), no line counts or patches; read blobs if the Code tab needs them
         call(ref.host, cred, "codecommit", "GetDifferences", { repositoryName: ref.repo, beforeCommitSpecifier: t.mergeBase ?? t.destinationCommit, afterCommitSpecifier: t.sourceCommit }),
-        // shortcut: first page of comments only
-        call(ref.host, cred, "codecommit", "GetCommentsForPullRequest", { pullRequestId: id, repositoryName: ref.repo }),
+        getThreads(ref, cred, id),
       ]);
       const url = prUrl(ref.host, ref.repo, id);
       const files = parse(zDifferences, diff).differences.map((d) => ({
         path: d.afterBlob?.path ?? d.beforeBlob?.path ?? "", status: d.changeType === "A" ? "added" : d.changeType === "D" ? "removed" : "modified",
         additions: 0, deletions: 0, patch: null,
       }));
-      const notes = parse(zComments, comments).commentsForPullRequestData.flatMap((thread) =>
-        thread.comments.filter((c) => !c.deleted && c.content?.trim()).map((c) => ({
-          id: hashId(c.commentId), author: lastPart(c.authorArn), isBot: false, body: c.content!,
-          path: thread.location?.filePath ?? null, url, createdAt: c.creationDate * 1000,
-        })));
+      const notes = threads.flatMap((th) => th.comments);
       return {
         repo: ref.repo, number, title: p.title, url, author: lastPart(p.authorArn),
         state: p.pullRequestStatus === "OPEN" ? "open" : t.mergeMetadata?.isMerged ? "merged" : "closed",
         body: p.description ?? "", base: branch(t.destinationReference), head: branch(t.sourceReference), headSha: t.sourceCommit,
         additions: 0, deletions: 0, changedFiles: files.length,
         mergeable: "unknown", reviewDecision: null, reviewers: [], labels: [], checks: [],
-        comments: [...notes].sort((a, b) => b.createdAt - a.createdAt),
+        threads,
         // shortcut: the timeline is comments only; CodeCommit events (GetPullRequestEvents) are not read
         timeline: notes.map((c) => ({ kind: "comment" as const, text: c.body, author: c.author, url, at: c.createdAt })).sort((a, b) => a.at - b.at),
         files,
@@ -225,6 +257,20 @@ export function createAws(fetchFn: typeof fetch = fetch, now: () => Date = () =>
       await call(ref.host, cred, "codecommit", "PostCommentForPullRequest", {
         pullRequestId: id, repositoryName: ref.repo, beforeCommitId: t.destinationCommit, afterCommitId: t.sourceCommit, content: body,
       });
+    },
+
+    async reply(ref, _number, threadId, body, cred) {
+      // every CodeCommit comment, top-level or inline, takes replies
+      await call(ref.host, cred, "codecommit", "PostCommentReply", { inReplyTo: threadId, content: body });
+    },
+
+    async resolve() {
+      throw new Error("AWS CodeCommit can't resolve threads");
+    },
+
+    async checkLog() {
+      // shortcut: CodeCommit has no per-PR checks and pipeline action logs live in CodeBuild / CloudWatch Logs; read them there if users ask
+      throw new Error("AWS: open the pipeline log in the console");
     },
   };
 }

@@ -1,8 +1,8 @@
 // Azure DevOps (Azure Repos + Azure Pipelines) mapped onto the shared forge types. REST api-version 7.1, PAT over Basic auth.
-// The PAT needs Code (Read & Write) and Build (Read).
+// The PAT needs Code (Read & Write) and Build (Read); Environment (Read & manage) adds deployments.
 import { z } from "zod";
-import type { CheckRun, PullDetail, PullRequest, RepoRef, ReviewComment } from "@shared/types";
-import { httpJson, type Credential, type Forge, type MergeMethod } from "./types";
+import type { CheckRun, Deployment, PullDetail, PullRequest, RepoRef, ReviewThread } from "@shared/types";
+import { httpJson, logTail, type Credential, type Forge, type MergeMethod } from "./types";
 
 const LABEL = "Azure DevOps";
 
@@ -21,10 +21,14 @@ const zPull = z.object({
 const zBuild = z.object({
   id: z.number(), status: z.string().optional(), result: z.string().optional(), sourceBranch: z.string(), sourceVersion: z.string().optional(),
   definition: z.object({ id: z.number(), name: z.string() }),
+  requestedFor: zIdentity, repository: z.object({ id: z.string() }).optional(), triggerInfo: z.object({ "ci.message": z.string().optional() }).optional(),
 });
 const zThread = z.object({
-  id: z.number(), lastUpdatedDate: z.string().optional(), isDeleted: z.boolean().optional(),
-  threadContext: z.object({ filePath: z.string().optional() }).nullable().optional(),
+  id: z.number(), lastUpdatedDate: z.string().optional(), isDeleted: z.boolean().optional(), status: z.union([z.string(), z.number()]).optional(),
+  threadContext: z.object({
+    filePath: z.string().optional(),
+    rightFileStart: z.object({ line: z.number() }).nullable().optional(), leftFileStart: z.object({ line: z.number() }).nullable().optional(),
+  }).nullable().optional(),
   comments: z.array(z.object({
     id: z.number(), author: zIdentity, content: z.string().optional(), publishedDate: z.string(),
     commentType: z.union([z.string(), z.number()]).optional(), isDeleted: z.boolean().optional(),
@@ -32,6 +36,11 @@ const zThread = z.object({
 });
 const zCommit = z.object({ commitId: z.string(), comment: z.string(), author: z.object({ name: z.string(), date: z.string() }).optional() });
 const zChanges = z.object({ changeEntries: z.array(z.object({ changeType: z.string(), item: z.object({ path: z.string(), isFolder: z.boolean().optional() }) })) });
+const zEnvRecord = z.object({
+  id: z.number(), owner: z.object({ id: z.number() }), result: z.string().nullable().optional(),
+  queueTime: z.string().optional(), startTime: z.string().nullable().optional(), finishTime: z.string().nullable().optional(),
+});
+const zTimeline = z.object({ records: z.array(z.object({ type: z.string(), result: z.string().nullable().optional(), log: z.object({ id: z.number() }).nullable().optional() })) });
 const list = <T extends z.ZodTypeAny>(item: T) => z.object({ value: z.array(item) });
 
 type Build = z.infer<typeof zBuild>;
@@ -40,7 +49,8 @@ type Pull = z.infer<typeof zPull>;
 
 /** One Azure call: adds the api version and auth, validates the body. */
 async function call<T extends z.ZodTypeAny>(fetchFn: typeof fetch, url: string, cred: Credential, schema: T, init: RequestInit & { json?: unknown } = {}): Promise<z.infer<T>> {
-  const body = await httpJson(fetchFn, LABEL, `${url}${url.includes("?") ? "&" : "?"}api-version=7.1`, {
+  const version = url.includes("api-version=") ? "" : `${url.includes("?") ? "&" : "?"}api-version=7.1`;
+  const body = await httpJson(fetchFn, LABEL, `${url}${version}`, {
     ...init, headers: { Authorization: `Basic ${btoa(`:${cred.token}`)}` },
   });
   // a bad PAT gets 203 + an HTML sign-in page instead of a 401
@@ -83,16 +93,67 @@ function reviewDecision(reviewers: Pull["reviewers"] = []): PullRequest["reviewD
   return reviewers.length ? "review_required" : null;
 }
 
-const userComments = (threads: Thread[], prUrl: string): ReviewComment[] =>
-  threads.filter((t) => !t.isDeleted).flatMap((t) => t.comments
-    .filter((c) => !c.isDeleted && !isSystem(c.commentType) && c.content?.trim())
-    .map((c) => ({
-      id: t.id * 1000 + c.id, // comment ids are per thread
-      author: c.author?.displayName ?? "unknown", isBot: isBot(c.author?.displayName ?? ""), body: c.content!,
-      path: t.threadContext?.filePath?.replace(/^\//, "") ?? null, url: `${prUrl}?discussionId=${t.id}`, createdAt: Date.parse(c.publishedDate),
-    })))
-    .sort((a, b) => b.createdAt - a.createdAt);
+// 1 active, 6 pending; fixed / wontFix / closed / byDesign count as resolved
+const isOpen = (status: Thread["status"]) => status === "active" || status === "pending" || status === 1 || status === 6;
 
+/** Threads with at least one user comment (system threads like votes drop out), latest activity first. */
+const userThreads = (threads: Thread[], prUrl: string): ReviewThread[] =>
+  threads.filter((t) => !t.isDeleted).flatMap((t) => {
+    const path = t.threadContext?.filePath?.replace(/^\//, "") ?? null;
+    const line = t.threadContext?.rightFileStart?.line ?? t.threadContext?.leftFileStart?.line ?? null;
+    const comments = t.comments
+      .filter((c) => !c.isDeleted && !isSystem(c.commentType) && c.content?.trim())
+      .map((c) => ({
+        id: t.id * 1000 + c.id, // comment ids are per thread
+        author: c.author?.displayName ?? "unknown", isBot: isBot(c.author?.displayName ?? ""), body: c.content!,
+        path, line, url: `${prUrl}?discussionId=${t.id}`, createdAt: Date.parse(c.publishedDate),
+      }))
+      .sort((a, b) => a.createdAt - b.createdAt);
+    return comments.length ? [{ id: String(t.id), path, line, resolved: !isOpen(t.status), resolvable: true, comments }] : [];
+  }).sort((a, b) => b.comments.at(-1)!.createdAt - a.comments.at(-1)!.createdAt);
+const newestFirst = (threads: ReviewThread[]) => threads.flatMap((t) => t.comments).sort((a, b) => b.createdAt - a.createdAt);
+
+const DEPLOY_STATES: Record<string, Deployment["state"]> = {
+  succeeded: "success", succeededWithIssues: "success", failed: "failure", canceled: "inactive", skipped: "inactive",
+};
+/** An environment deployment record joined with the build that ran it; null when the build isn't from this repo. */
+function mapDeployment(env: string, r: z.infer<typeof zEnvRecord>, b: Build | undefined, repoId: string, site: string): Deployment | null {
+  if (!b || b.repository?.id !== repoId) return null; // an environment can be deployed from other repos' pipelines
+  const sha = b.sourceVersion ?? "";
+  const named = b.sourceBranch.replace(/^refs\/(heads|tags)\//, "");
+  return {
+    id: r.id, environment: env, ref: named || sha.slice(0, 7), sha,
+    state: r.result ? DEPLOY_STATES[r.result] ?? "error" : r.startTime ? "in_progress" : "queued",
+    branch: b.sourceBranch.startsWith("refs/heads/") ? named : null,
+    message: b.triggerInfo?.["ci.message"]?.split("\n")[0] ?? null, author: b.requestedFor?.displayName ?? null,
+    url: `${site}/_build/results?buildId=${b.id}`, createdAt: Date.parse(r.startTime ?? r.queueTime ?? "") || 0,
+  };
+}
+
+const PREVIEW = "api-version=7.1-preview.1"; // environments are still preview APIs
+/** Latest 2 deployments of the first 5 environments, newest first. A token without Environment access gets none. */
+async function deployments(az: ReturnType<typeof client>, repoId: string): Promise<Deployment[]> {
+  try {
+    const envs = (await az.api(`/distributedtask/environments?$top=5&${PREVIEW}`, list(z.object({ id: z.number(), name: z.string() })))).value.slice(0, 5);
+    const records = (await Promise.all(envs.map((e) =>
+      az.api(`/distributedtask/environments/${e.id}/environmentdeploymentrecords?top=2&${PREVIEW}`, list(zEnvRecord))
+        .then((r) => r.value.map((rec) => ({ env: e.name, rec })))))).flat();
+    if (!records.length) return [];
+    const ids = [...new Set(records.map((r) => r.rec.owner.id))].join(",");
+    const builds = (await az.api(`/build/builds?buildIds=${ids}`, list(zBuild))).value;
+    return records.flatMap(({ env, rec }) => mapDeployment(env, rec, builds.find((b) => b.id === rec.owner.id), repoId, az.site) ?? [])
+      .sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
+  } catch (err) {
+    // the other calls already passed with this token, so a 401 here is a missing scope, not a bad token
+    if (err instanceof Error && (err.message === "token rejected" || /\(HTTP 40[34]\)$/.test(err.message))) return [];
+    throw err;
+  }
+}
+
+const threadPath = (id: string) => {
+  if (!/^\d+$/.test(id)) throw new Error(`${LABEL}: "${id}" is not a thread id`);
+  return id;
+};
 const FILE_STATUS = [["add", "added"], ["delete", "removed"], ["rename", "renamed"]] as const;
 const MERGE_STRATEGY: Record<MergeMethod, string> = { squash: "squash", merge: "noFastForward", rebase: "rebase" };
 
@@ -123,12 +184,13 @@ export function createAzure(fetchFn: typeof fetch = fetch): Forge {
       const repo = await az.api(az.repoPath, zRepo);
       const builds = (query: string) =>
         az.api(`/build/builds?repositoryId=${repo.id}&repositoryType=TfsGit&${query}`, list(zBuild)).then((r) => latestRuns(r.value));
-      const [pulls, pullBuilds, defaultBuilds] = await Promise.all([
+      const [pulls, pullBuilds, defaultBuilds, deployed] = await Promise.all([
         // shortcut: Azure's list has no updated date or sort, so these are the 20 newest created; upgrade if stale PRs go missing
         az.api(`/git/repositories/${repo.id}/pullrequests?searchCriteria.status=active&$top=20`, list(zPull)),
         // PR build validation runs on refs/pull/{id}/merge; one call covers every PR
         builds("reasonFilter=pullRequest&$top=50&queryOrder=queueTimeDescending"),
         repo.defaultBranch ? builds(`branchName=${encodeURIComponent(repo.defaultBranch)}&$top=10&queryOrder=finishTimeDescending`) : Promise.resolve([]),
+        deployments(az, repo.id),
       ]);
       const threads = await Promise.all(pulls.value.map((p) =>
         az.api(`/git/repositories/${repo.id}/pullRequests/${p.pullRequestId}/threads`, list(zThread)).then((r) => r.value)));
@@ -136,17 +198,18 @@ export function createAzure(fetchFn: typeof fetch = fetch): Forge {
         forge: "azure", host: ref.host, repo: ref.repo, fetchedAt: Date.now(), defaultBranch: branch(repo.defaultBranch ?? ""),
         pulls: pulls.value.map((p, i): PullRequest => {
           const url = `${az.web}/pullrequest/${p.pullRequestId}`;
+          const convs = userThreads(threads[i]!, url);
           return {
             number: p.pullRequestId, title: p.title, author: p.createdBy?.displayName ?? "unknown", url, branch: branch(p.sourceRefName),
-            draft: p.isDraft ?? false, reviewDecision: reviewDecision(p.reviewers),
+            headSha: p.lastMergeSourceCommit?.commitId ?? "", draft: p.isDraft ?? false, reviewDecision: reviewDecision(p.reviewers),
             checks: pullBuilds.filter((b) => b.sourceBranch === `refs/pull/${p.pullRequestId}/merge`).map((b) => mapBuild(b, az.site)),
-            comments: userComments(threads[i]!, url),
+            comments: newestFirst(convs), unresolvedThreads: convs.filter((t) => !t.resolved).length,
             updatedAt: latestDate(p.creationDate, ...threads[i]!.map((t) => t.lastUpdatedDate)),
           };
         }).sort((a, b) => b.updatedAt - a.updatedAt),
         failingRunsOnDefault: defaultBuilds.map((b) => mapBuild(b, az.site)).filter((c) => c.conclusion === "failure"),
-        // shortcut: Pipelines environments/releases are not mapped, so no deployments; add the environments API if users ask
-        deployments: [],
+        // shortcut: classic Release pipelines are not mapped, only YAML environments; add the release API if users ask
+        deployments: deployed,
       };
     },
 
@@ -188,7 +251,7 @@ export function createAzure(fetchFn: typeof fetch = fetch): Forge {
         reviewDecision: reviewDecision(p.reviewers), reviewers: (p.reviewers ?? []).map((r) => r.displayName),
         labels: (p.labels ?? []).map((l) => l.name),
         checks: latestRuns(builds.value).map((b) => mapBuild(b, az.site)),
-        comments: userComments(threads, url), timeline, files,
+        threads: userThreads(threads, url), timeline, files,
         updatedAt: latestDate(p.creationDate, p.closedDate, ...threads.map((t) => t.lastUpdatedDate)),
       };
     },
@@ -209,6 +272,29 @@ export function createAzure(fetchFn: typeof fetch = fetch): Forge {
       await az.api(`${az.repoPath}/pullRequests/${number}/threads`, z.unknown(), {
         method: "POST", json: { comments: [{ parentCommentId: 0, content: body, commentType: 1 }], status: 1 },
       });
+    },
+
+    async reply(ref, number, threadId, body, cred) {
+      const az = client(fetchFn, ref, cred);
+      await az.api(`${az.repoPath}/pullRequests/${number}/threads/${threadPath(threadId)}/comments`, z.unknown(), {
+        method: "POST", json: { parentCommentId: 1, content: body, commentType: 1 },
+      });
+    },
+
+    async resolve(ref, number, threadId, cred) {
+      const az = client(fetchFn, ref, cred);
+      await az.api(`${az.repoPath}/pullRequests/${number}/threads/${threadPath(threadId)}`, z.unknown(), { method: "PATCH", json: { status: 2 } }); // 2 = fixed
+    },
+
+    async checkLog(ref, checkId, cred) {
+      const az = client(fetchFn, ref, cred);
+      const build = `/build/builds/${checkId}`; // CheckRun ids are build ids
+      const steps = (await az.api(`${build}/timeline`, zTimeline)).records.filter((r) => r.type === "Task" && r.log);
+      const step = steps.find((r) => r.result === "failed") ?? steps.at(-1);
+      if (!step) throw new Error(`${LABEL}: build ${checkId} has no step logs yet`);
+      // as JSON the log comes as lines, each prefixed with its ISO timestamp
+      const lines = (await az.api(`${build}/logs/${step.log!.id}`, list(z.string()))).value;
+      return logTail(lines.map((l) => l.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /, "")).join("\n"));
     },
   };
 }

@@ -2,7 +2,7 @@
 import type { Forge } from "../types";
 import { createApi, graphql } from "./api";
 import { mapRepo, REPO_QUERY, zRepoResponse } from "./map";
-import { commentPull, fetchPull, mergePull } from "./pr";
+import { commentPull, fetchPull, jobLog, mergePull, replyThread, resolveThread } from "./pr";
 
 export function createGitHub(fetchFn: typeof fetch = fetch): Forge {
   const apiFor = (host: string, token: string) => createApi(async () => token, fetchFn, host);
@@ -26,5 +26,8 @@ export function createGitHub(fetchFn: typeof fetch = fetch): Forge {
     pull: (ref, n, cred) => fetchPull(apiFor(ref.host, cred.token), ref.repo, n),
     async merge(ref, n, method, cred) { await mergePull(apiFor(ref.host, cred.token), ref.repo, n, method); },
     async comment(ref, n, body, cred) { await commentPull(apiFor(ref.host, cred.token), ref.repo, n, body); },
+    async reply(ref, n, threadId, body, cred) { await replyThread(apiFor(ref.host, cred.token), ref.repo, n, threadId, body); },
+    resolve: (ref, _n, threadId, cred) => resolveThread(apiFor(ref.host, cred.token), threadId),
+    checkLog: (ref, checkId, cred) => jobLog(apiFor(ref.host, cred.token), ref.repo, checkId),
   };
 }
