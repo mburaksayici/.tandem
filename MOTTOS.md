@@ -393,6 +393,11 @@ why on canvas when i click on title i can change name? also in full mode it does
 it should also do it in focuıs mode too
 ```
 
+### 45
+```
+I dont like the way we use Repos feature. for a person that checks ci cd, that has ai reviewer on prs, that see deployments and dates, that wanna see for each deployment what was the branch and commit id or commit if its not branch, that wanna redirect coderabbit comments into ai with saying fix and reply . what could be the use case? how other competitor ides having that? for user exoerience of developer, what should be the soltuion? not only for github but other gits as well we ll add this feature later on
+```
+
 ---
 
 ## B. Product mottos (extended)
