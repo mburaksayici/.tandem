@@ -87,3 +87,9 @@ test("isTypedPrompt: typed text counts; tool results, interrupts and injected te
   expect(isTypedPrompt(user("  "))).toBe(false);
   expect(isTypedPrompt({ type: "assistant", message: { content: [] } } as any)).toBe(false);
 });
+
+test("a thought with words is kept as a tool row; an omitted one is dropped", () => {
+  const m = (thinking: string) => ({ type: "assistant", message: { content: [{ type: "thinking", thinking, signature: "x" }] } }) as unknown as Parameters<typeof toTandemMessages>[0];
+  expect(toTandemMessages(m("Look at the tests."))).toEqual([{ role: "tool", text: "Thinking: Look at the tests." }]);
+  expect(toTandemMessages(m(""))).toEqual([]);
+});

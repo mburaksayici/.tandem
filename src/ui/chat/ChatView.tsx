@@ -1,8 +1,12 @@
 import { append, isDictating, MicButton, takeDictation, useLive } from "./Dictation";
 import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
-import { AppWindow, ArrowUp, AtSign, ChevronDown, Code, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Prose } from "./Prose";
+import { AppWindow, ArrowUp, AtSign, Check, ChevronDown, Code, Copy, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Reply, Square, X } from "lucide-react";
+import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChatActionsContext, ConvContext, Prose, useCopied, type ChatActions } from "./Prose";
+import { FindBar } from "./FindBar";
+import { openLightbox } from "./Lightbox";
+import { quoted } from "./markdown";
+import { SelectionBar } from "./SelectionBar";
 import { StateBadge } from "../canvas/StateBadge";
 import { FolderChips } from "../panels/Folders";
 import "./chat.css";
@@ -42,11 +46,30 @@ export function TurnDiffRow({ diff }: { diff: TurnDiff }) {
   );
 }
 
-/** An image the user sent; Claude Code may have cleaned up the transcript it lives in. */
-function TranscriptImage({ src }: { src: string }) {
+/** An image the user sent (click to enlarge); Claude Code may have cleaned up the transcript it lives in. */
+function TranscriptImage({ src, all }: { src: string; all: string[] }) {
   const [gone, setGone] = useState(false);
+  const actions = useContext(ChatActionsContext);
   if (gone) return <span className="msg-image-gone"><ImageOff size={16} aria-hidden /> Image no longer in Claude's history</span>;
-  return <a href={src} target="_blank" rel="noreferrer"><img src={src} alt="Attached image" onError={() => setGone(true)} /></a>;
+  return (
+    <button className="msg-image" title="Enlarge" onClick={() => openLightbox({ items: all.map((s) => ({ kind: "image", src: s, name: "Attached image" })), index: all.indexOf(src), attach: actions?.attach })}>
+      <img src={src} alt="Attached image" crossOrigin="anonymous" onError={() => setGone(true)} />
+    </button>
+  );
+}
+
+/** Under a finished turn: copy its reply, quote it in yours, or fork from here. */
+function TurnActions({ items, turn, onFork }: { items: ChatItem[]; turn: number; onFork: (turn: number) => void }) {
+  const actions = useContext(ChatActionsContext);
+  const [done, copy] = useCopied();
+  const reply = items.filter((i): i is Extract<ChatItem, { kind: "text" }> => i.kind === "text").map((i) => i.text).join("\n\n");
+  return (
+    <div className="turn-actions">
+      {reply && <button className="fork-btn" aria-label={`Copy the reply of turn ${turn}`} title="Copy this reply as Markdown" onClick={() => copy(reply)}>{done ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />} {done ? "Copied" : "Copy"}</button>}
+      {reply && actions && <button className="fork-btn" aria-label={`Reply to turn ${turn}`} title="Quote this reply in your next message" onClick={() => actions.quote(quoted(reply))}><Reply size={15} aria-hidden /> Reply</button>}
+      <button className="fork-btn" aria-label={`Fork from turn ${turn}`} title="Fork: a new chat with the history up to here; this one stays as it is" onClick={() => onFork(turn)}><GitFork size={15} aria-hidden /> Fork</button>
+    </div>
+  );
 }
 
 /** Text, notices and runs of consecutive tool calls (drawn as one compact list). */
@@ -63,7 +86,8 @@ export const Items = memo(function Items({ items, folders, live }: { items: Chat
       const run: string[] = [];
       while (items[i]?.kind === "image") run.push((items[i++] as Extract<ChatItem, { kind: "image" }>).src);
       i--;
-      out.push(<div key={item.id} className="msg-images">{run.map((src, k) => <TranscriptImage key={k} src={serverUrl(src)} />)}</div>);
+      const urls = run.map((src) => serverUrl(src));
+      out.push(<div key={item.id} className="msg-images">{urls.map((src) => <TranscriptImage key={src} src={src} all={urls} />)}</div>);
     } else if (item.kind === "user") out.push(<div key={item.id} className="msg-user">{item.text}</div>);
     else if (item.kind === "text") out.push(<Prose key={item.id} text={item.text} />);
     else out.push(<p key={item.id} className="notice">{item.text}</p>);
@@ -94,7 +118,7 @@ export async function toImages(files: Iterable<File>, onError: (message: string)
 let copied: (CodeRef & { panelId: string }) | null = null; // the lines last selected in VS Code, for any composer's paste
 
 function Composer(props: { conv: Conversation; running: boolean; settings: React.ReactNode; compact?: boolean; codeTarget?: boolean; onError: (message: string) => void;
-  attachRef: React.MutableRefObject<(files: File[]) => void>; onSend: (text: string, images: Image[]) => Promise<boolean>; onStop: () => void }) {
+  attachRef: React.MutableRefObject<(files: File[]) => void>; quoteRef: React.MutableRefObject<(text: string) => void>; onSend: (text: string, images: Image[]) => Promise<boolean>; onStop: () => void }) {
   const { running, onSend, onStop, onError } = props;
   const convId = props.conv.id;
   const [text, setText] = useState(() => getDraft(convId));
@@ -120,6 +144,10 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
     setImages((prev) => [...prev, ...added].slice(0, 8));
   };
   props.attachRef.current = (files) => void attach(files); // the whole chat is the drop zone, see ChatView
+  props.quoteRef.current = (quote) => { // Reply / Quote: the quote goes at the end of the draft, the caret after it
+    setText((t) => (t.trim() ? `${t.trimEnd()}\n\n` : "") + quote);
+    requestAnimationFrame(() => { const el = ref.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+  };
   const canSend = !!text.trim() || !!live || isDictating(convId) || images.length > 0 || refs.length > 0;
   const withRefs = (draft: string) => [...refs.map(refPrompt), draft].filter(Boolean).join("\n\n");
   const send = async () => {
@@ -297,6 +325,9 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true); // follow new content only while the user is at the bottom
   const attachRef = useRef<(files: File[]) => void>(() => undefined);
+  const quoteRef = useRef<(text: string) => void>(() => undefined);
+  const actions = useMemo<ChatActions>(() => ({ quote: (t) => quoteRef.current(t), attach: (f) => attachRef.current(f), diffs: chat.diffs }), [chat.diffs]);
+  const [find, setFind] = useState<string | null>(null); // the find bar's opening text; null = closed
   const [dragging, setDragging] = useState(false);
   // latestOnly: mount with the last turn only; scrolling up draws the rest, keeping the view where it was
   const [all, setAll] = useState(!props.latestOnly);
@@ -318,7 +349,11 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
   }, [all]);
 
   return (
+    <ConvContext.Provider value={conv}><ChatActionsContext.Provider value={actions}>
     <div className="chat" data-compact={props.compact || undefined} data-dragging={dragging || undefined}
+      onKeyDownCapture={(e) => { // ⌘F / Ctrl+F finds in this chat, not in the canvas around it
+        if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "f") { e.preventDefault(); e.stopPropagation(); setFind(getSelection()?.toString().split("\n")[0]?.slice(0, 200) ?? ""); }
+      }}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
       onDrop={(e) => { setDragging(false); if (!e.dataTransfer.files.length) return; e.preventDefault(); attachRef.current([...e.dataTransfer.files]); }}>
@@ -340,6 +375,8 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       </header>}
 
       <div className="chat-body"><div className="chat-main">
+      {find !== null && <FindBar root={scroller} initial={find} onOpen={showAll} onClose={() => setFind(null)} />}
+      <SelectionBar root={scroller} onQuote={actions.quote} onFind={setFind} />
       <div className="chat-scroll" ref={scroller} onWheel={(e) => e.deltaY < 0 && showAll()}
         onScroll={(e) => { const el = e.currentTarget; const wasPinned = pinned.current; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (wasPinned && !pinned.current) showAll(); }}>
         <div className="chat-col">
@@ -351,9 +388,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
                 <Items items={t.items} folders={props.folders} live={running && t === turns.at(-1)} />
                 {t === turns.at(-1) && chat.streaming && <Prose text={chat.streaming} live />}
                 {diff && diff.files.length > 0 && <TurnDiffRow diff={diff} />}
-                {!(running && t === turns.at(-1)) && <div className="turn-actions">
-                  <button className="fork-btn" aria-label={`Fork from turn ${t.turn}`} title="Fork: a new chat with the history up to here; this one stays as it is" onClick={() => fork(t.turn)}><GitFork size={15} aria-hidden /> Fork</button>
-                </div>}
+                {!(running && t === turns.at(-1)) && <TurnActions items={t.items} turn={t.turn} onFork={fork} />}
               </section>
             );
           })}
@@ -366,7 +401,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       </div>
 
       <footer className="chat-foot">
-        <Composer conv={conv} running={running} compact={props.compact} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} onSend={chat.send} onStop={chat.interrupt} onError={chat.setError}
+        <Composer conv={conv} running={running} compact={props.compact} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} quoteRef={quoteRef} onSend={chat.send} onStop={chat.interrupt} onError={chat.setError}
           settings={<><ConvControls conv={conv} folders={props.folders} onError={chat.setError} /><ConvSettings conv={conv} onError={chat.setError} /></>}
           />
       </footer>
@@ -374,6 +409,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       {!props.compact && <ChangedFiles convId={conv.id} folders={props.folders} diffs={chat.diffs} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}
       </div>
     </div>
+    </ChatActionsContext.Provider></ConvContext.Provider>
   );
 }
 

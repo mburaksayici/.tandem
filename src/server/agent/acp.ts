@@ -86,6 +86,7 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
   let sid = "";
   let loading = false; // session/load replays history as updates; drop those
   let text = ""; // current streaming text block
+  let thought = ""; // current thought: shown as a thinking row once the agent moves on
   let blockId = "";
   let turnText = "";
   const toolOpen = new Set<string>();
@@ -94,7 +95,13 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
   const perms = new Set<AbortController>();
   const base = () => ({ uuid: crypto.randomUUID(), session_id: sid, parent_tool_use_id: null });
 
+  const flushThought = () => {
+    if (!thought.trim()) return void (thought = "");
+    push({ type: "assistant", message: { id: crypto.randomUUID(), role: "assistant", content: [{ type: "thinking", thinking: thought }] }, ...base() });
+    thought = "";
+  };
   const flush = () => {
+    flushThought();
     if (!text) return;
     push({ type: "assistant", message: { id: blockId, role: "assistant", content: [{ type: "text", text }] }, ...base() });
     text = "";
@@ -115,8 +122,12 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
   function onUpdate(u: Json) {
     if (loading && u.sessionUpdate !== "available_commands_update") return; // a replayed history is not news; the command list still counts
     switch (u.sessionUpdate) {
+      case "agent_thought_chunk":
+        if (u.content?.type === "text") thought += u.content.text;
+        return;
       case "agent_message_chunk":
         if (u.content?.type !== "text") return;
+        flushThought();
         if (!text) blockId = crypto.randomUUID();
         text += u.content.text;
         turnText += u.content.text;
@@ -135,7 +146,7 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
       case "available_commands_update": // the agent's slash commands, for the composer's / menu
         commands = (Array.isArray(u.availableCommands) ? u.availableCommands : []).filter((c: Json) => typeof c?.name === "string")
           .map((c: Json) => ({ name: String(c.name).replace(/^\//, ""), description: String(c.description ?? "") }));
-        return; // shortcut: thoughts, plans, usage and mode updates are dropped
+        return; // shortcut: plans, usage and mode updates are dropped
     }
   }
 

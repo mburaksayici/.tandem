@@ -45,7 +45,8 @@ export function toTandemMessages(m: SDKMessage): TandemText[] {
       for (const b of m.message.content) {
         if (b.type === "text" && b.text.trim()) out.push({ role: "assistant", text: b.text });
         else if (b.type === "tool_use") out.push({ role: "tool", text: describeToolUse(b.name, b.input as Record<string, unknown>) });
-        // thinking blocks: skipped, their text is empty (display omitted) and not useful for search
+        // thinking: kept (as a tool row, so titles and summaries skip it) only when it has words; Claude omits them unless asked for a summary
+        else if (b.type === "thinking" && b.thinking.trim()) out.push({ role: "tool", text: `Thinking: ${b.thinking.trim()}` });
       }
       if (m.error) out.push({ role: "system", text: `API error: ${m.error}` });
       return out;

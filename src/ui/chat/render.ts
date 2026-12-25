@@ -12,7 +12,7 @@ export type ChatItem =
   | { kind: "notice"; id: string; text: string };
 export interface ChatTurn { turn: number; items: ChatItem[] }
 
-type Block = { type: string; source?: { type?: string; media_type?: string; data?: string }; text?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
+type Block = { type: string; source?: { type?: string; media_type?: string; data?: string }; text?: string; thinking?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
 type SdkLike = { type?: string; uuid?: string; isSynthetic?: boolean; error?: string; message?: { content?: unknown } };
 
 const INTERRUPTED = "[Request interrupted by user";
@@ -46,6 +46,8 @@ export function toTurns(messages: Message[]): ChatTurn[] {
         const id = `${key}:${i}`;
         if (b.type === "text" && b.text?.startsWith(INTERRUPTED)) push({ kind: "notice", id, text: "Interrupted by you" });
         else if (b.type === "text" && b.text?.trim()) push({ kind: raw.type === "user" ? "user" : "text", id, text: b.text });
+        // thinking folds in with the tool calls around it: a row named Thinking whose "output" is the thought
+        else if (b.type === "thinking" && b.thinking?.trim()) push({ kind: "tool", id, name: "Thinking", input: {}, result: { text: b.thinking.trim(), isError: false } });
         else if (b.type === "image" && raw.type === "user" && b.source?.type === "transcript") push({ kind: "image", id, src: `/api/conversations/${m.convId}/images/${raw.uuid}/${img++}` });
         else if (b.type === "tool_use" && b.id) {
           const tool = { kind: "tool" as const, id: b.id, name: b.name ?? "tool", input: (b.input ?? {}) as Record<string, unknown>, result: null };
@@ -86,6 +88,7 @@ export function toolSummary(name: string, input: Record<string, unknown>, folder
   const path = str("file_path") || str("notebook_path");
   switch (name) {
     case "Bash": return { arg: str("command").split("\n")[0]! };
+    case "Thinking": return { arg: "" };
     case "Edit": return { arg: shortPath(path, folders), added: lines(input.new_string), removed: lines(input.old_string) };
     case "MultiEdit": {
       const edits = Array.isArray(input.edits) ? (input.edits as Record<string, unknown>[]) : [];
@@ -111,10 +114,11 @@ const VERBS: [RegExp, string, string][] = [
   [/^(Read|read)$/, "read", "file"], [/^(Edit|MultiEdit|Write|NotebookEdit|edit)$/, "edited", "file"], [/^(Bash|execute)$/, "ran", "command"],
   [/^(Grep|Glob|search)$/, "searched", "time"], [/^(WebFetch|WebSearch|fetch)$/, "looked up", "page"],
 ];
-/** One line for a folded run of tool calls: "Read 3 files · ran 2 commands · 1 other". */
+/** One line for a folded run of tool calls: "Thought · read 3 files · ran 2 commands · 1 other". */
 export function runSummary(names: string[]): string {
   const counts = new Map<number, number>();
-  for (const n of names) {
+  const thought = names.includes("Thinking");
+  for (const n of names.filter((x) => x !== "Thinking")) {
     const i = VERBS.findIndex(([re]) => re.test(n));
     counts.set(i, (counts.get(i) ?? 0) + 1);
   }
@@ -122,6 +126,17 @@ export function runSummary(names: string[]): string {
   counts.delete(-1);
   const parts = [...counts].map(([i, n]) => `${VERBS[i]![1]} ${n} ${VERBS[i]![2]}${n === 1 ? "" : "s"}`);
   if (other) parts.push(`${other} other`);
+  if (thought) parts.unshift("thought");
   const s = parts.join(" · ");
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Claude Code's Read output (`   12→code` or `12\tcode` per line) -> the code and its first line number; null for anything else. */
+export function numberedLines(text: string): { start: number; code: string } | null {
+  const rows = text.replace(/\n+$/, "").split("\n");
+  const parsed = rows.map((r) => /^\s*(\d+)(?:→|\t)(.*)$/.exec(r));
+  if (!rows.length || parsed.some((m) => !m)) return null;
+  const nums = parsed.map((m) => Number(m![1]));
+  if (nums.some((n, i) => i > 0 && n !== nums[i - 1]! + 1)) return null;
+  return { start: nums[0]!, code: parsed.map((m) => m![2]).join("\n") };
 }

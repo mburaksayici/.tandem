@@ -1,5 +1,6 @@
+import { mediaKind } from "@shared/media";
 import type { ChangedFile, Conversation, TurnDiff } from "@shared/types";
-import { FileDiff, FileText, MessageSquare, PanelLeftClose, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { ArrowLeft, FileDiff, FileText, MessageSquare, PanelLeftClose, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useConversations } from "../canvas/useConversations";
 import { ConvTitle } from "../chat/ConvTitle";
@@ -9,7 +10,7 @@ import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import { VscodeLogo } from "../shell/VscodeLogo";
 import "./diff.css";
-import { diffHash, parseDiffHash } from "./route";
+import { diffHash, parseDiffHash, peekCodeBack, setCodeBack } from "./route";
 
 const DiffEditor = lazy(() => import("./DiffEditor").then((m) => ({ default: m.DiffEditor }))); // Monaco: loaded on first use, not at launch
 const BOOT_TIMEOUT_MS = 45_000; // VS Code start + workbench + extension host + bridge; ~5 s measured
@@ -120,21 +121,34 @@ export default function Workbench({ section = "diff" }: { section?: "diff" | "co
 }
 
 /** VS Code mode's chat, left of the code: hidden until "Add to tandem Chat" (⌘L) sends lines, but mounted so its composer
- *  catches that first add. Shows the panel's most recent conversation, and stays on it while open. */
+ *  catches that first add. Shows the panel's most recent conversation, and stays on it while open.
+ *  Reached from a path clicked in a chat: that chat, on the right, and Esc (here or in VS Code) goes back to it. */
 function CodeChat() {
   const { active, folders } = usePanelsContext();
   const { convs } = useConversations(active?.id);
-  const [open, setOpen] = useState(false);
-  const [pinned, setPinned] = useState<string>();
+  const [from] = useState(peekCodeBack);
+  useEffect(() => () => setCodeBack(null), []); // read once: the sidebar's VS Code entry later opens it plain
+  const [open, setOpen] = useState(!!from);
+  const [pinned, setPinned] = useState(from?.convId);
+  useEffect(() => {
+    if (!from) return;
+    const back = () => { location.hash = from.hash; };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) back(); };
+    window.addEventListener("keydown", onKey);
+    const off = subscribe((e) => { if (e.type === "code.back" && e.panelId === active?.id) back(); });
+    return () => { window.removeEventListener("keydown", onKey); off(); };
+  }, [from, active?.id]);
+  const HideIcon = from ? PanelRightClose : PanelLeftClose;
   const newest = convs.toSorted((a, b) => b.updatedAt - a.updatedAt)[0];
   useEffect(() => { if (!open) setPinned(newest?.id); }, [open, newest?.id]);
   useEffect(() => subscribe((e) => { if (e.type === "code.added" && e.panelId === active?.id) setOpen(true); }), [active?.id]);
   const conv = convs.find((c) => c.id === pinned) ?? newest;
   return (
-    <aside className="diff-chat code-chat" aria-label="Conversation" hidden={!open}>
+    <aside className="diff-chat code-chat" data-side={from ? "right" : undefined} aria-label="Conversation" hidden={!open}>
       <header className="diff-chat-head">
+        {from && <button className="icon-btn" aria-label="Back" title="Back to the chat (Esc)" onClick={() => { location.hash = from.hash; }}><ArrowLeft size={18} aria-hidden /></button>}
         {conv ? <ConvTitle conv={conv} /> : <h1>Conversation</h1>}
-        <button className="icon-btn" aria-label="Hide chat" title="Hide chat" onClick={() => setOpen(false)}><PanelLeftClose size={18} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Hide chat" title="Hide chat" onClick={() => setOpen(false)}><HideIcon size={18} aria-hidden /></button>
       </header>
       {conv ? <ChatView conv={conv} folders={folders} compact /> : <p className="diff-chat-none">No open conversation in this panel. Start one on the canvas to chat about this code.</p>}
     </aside>
@@ -165,12 +179,32 @@ function Pickers(props: { convs: Conversation[]; diff: TurnDiff; turns: TurnDiff
 
 const fileKey = (f: ChangedFile) => `${f.folderId}:${f.path}`;
 
-/** Both sides of one changed file; binary files are not fetched. */
+/** Before and after of a changed image, video or sound, side by side; an added file has no before, a deleted one no after. */
+function MediaDiff({ diff, file }: { diff: TurnDiff; file: ChangedFile }) {
+  const kind = mediaKind(file.path)!;
+  const src = (side: "before" | "after") =>
+    serverUrl(`/api/conversations/${encodeURIComponent(diff.convId)}/diffs/${diff.turn}/raw?${new URLSearchParams({ folderId: file.folderId, path: file.path, side })}`);
+  const sides = (["before", "after"] as const).filter((s) => !(s === "before" && file.status === "A") && !(s === "after" && file.status === "D"));
+  return (
+    <div className="media-diff">
+      {sides.map((side) => (
+        <figure key={side} data-side={side}>
+          <figcaption>{side === "before" ? "Before" : "After"}</figcaption>
+          {kind === "image" ? <img src={src(side)} alt={`${file.path}, ${side}`} />
+            : kind === "video" ? <video src={src(side)} controls muted loop />
+            : <audio src={src(side)} controls />}
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+/** Both sides of one changed file; binary files and media are not fetched as text. */
 function useFileSides(diff: TurnDiff | undefined, file: ChangedFile | undefined) {
   const [state, setState] = useState<{ key?: string; before?: string; after?: string; error?: string }>({});
   const key = diff && file && `${diff.convId}:${diff.turn}:${fileKey(file)}`;
   useEffect(() => {
-    if (!diff || !file || file.binary) return;
+    if (!diff || !file || file.binary || mediaKind(file.path)) return;
     let stale = false;
     api("GET /api/conversations/:id/diffs/:turn/file", { params: { id: diff.convId, turn: String(diff.turn) }, query: { folderId: file.folderId, path: file.path } })
       .then((s) => stale || setState({ key, ...s }), (err: Error) => stale || setState({ key, error: err.message }));
@@ -200,6 +234,7 @@ function DiffPage({ visible }: { visible: boolean }) {
   const diff = scoped ? (compared.diff?.files.length ? compared.diff : undefined) : turns.find((d) => d.turn === route?.turn) ?? (route?.turn ? undefined : turns.at(-1));
 
   const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => { if (route?.file) setPicked(route.file); }, [route]); // "Open diff" on a path in the chat
   const file = diff?.files.find((f) => fileKey(f) === picked) ?? diff?.files[0]; // a new turn on screen opens its first file
   const sides = useFileSides(diff, file);
   const [openError, setOpenError] = useState<string | null>(null);
@@ -250,7 +285,8 @@ function DiffPage({ visible }: { visible: boolean }) {
 
   const folder = folders.find((f) => f.id === file.folderId);
   const multiFolder = new Set(diff.files.map((f) => f.folderId)).size > 1;
-  const status = openError ?? sides.error ?? (file.binary ? "Binary file: open it in VS Code to see it." : sides.before === undefined ? "Loading…" : null);
+  const media = !!mediaKind(file.path);
+  const status = openError ?? sides.error ?? (media ? null : file.binary ? "Binary file: open it in VS Code to see it." : sides.before === undefined ? "Loading…" : null);
   return (
     <>
       <div className="diff-main">
@@ -273,7 +309,8 @@ function DiffPage({ visible }: { visible: boolean }) {
           </ul>
         </nav>
         <div className="diff-view" tabIndex={-1} aria-label="Diff">
-          {sides.before !== undefined && sides.after !== undefined && !file.binary && (
+          {media && <MediaDiff key={`${diff.turn}:${fileKey(file)}`} diff={diff} file={file} />}
+          {!media && sides.before !== undefined && sides.after !== undefined && !file.binary && (
             <Suspense>
               <DiffEditor before={sides.before} after={sides.after} path={file.path} panelId={conv?.panelId ?? active!.id}
                 absPath={folder && file.status !== "D" ? `${folder.path}/${file.path}` : null} />

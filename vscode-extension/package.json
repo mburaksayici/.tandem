@@ -20,6 +20,10 @@
       {
         "command": "tandem.addToChat",
         "title": "Add to tandem Chat"
+      },
+      {
+        "command": "tandem.back",
+        "title": "Back to tandem Chat"
       }
     ],
     "keybindings": [
@@ -28,6 +32,11 @@
         "key": "ctrl+l",
         "mac": "cmd+l",
         "when": "editorTextFocus"
+      },
+      {
+        "command": "tandem.back",
+        "key": "escape",
+        "when": "!findWidgetVisible && !suggestWidgetVisible && !parameterHintsVisible && !renameInputVisible && !inSnippetMode && !editorHasSelection && !editorHasMultipleSelections && !notificationToastsVisible && !notificationCenterVisible && !inQuickOpen && !listFocus && !inReferenceSearchEditor && !referenceSearchVisible && !markersNavigationVisible && !inlineSuggestionVisible && !accessibilityHelpWidgetVisible && !breakpointWidgetVisible && !interactiveEditorFocused && (editorTextFocus || !inputFocus)"
       }
     ],
     "menus": {

@@ -45,3 +45,33 @@ for await (const line of console) {
     expect(await q.supportedCommands()).toEqual([{ name: "review", description: "Review the diff" }, { name: "init", description: "" }]);
   });
 });
+
+test("an ACP agent's thoughts arrive as a thinking block before its reply", async () => {
+  await withBin({ qoder: `#!/usr/bin/env bun
+const send = (o) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...o }) + "\\n");
+const say = (update) => send({ method: "session/update", params: { sessionId: "s1", update } });
+for await (const line of console) {
+  const m = JSON.parse(line);
+  if (m.method === "initialize") send({ id: m.id, result: { agentCapabilities: {} } });
+  if (m.method === "session/new") send({ id: m.id, result: { sessionId: "s1" } });
+  if (m.method === "session/prompt") {
+    say({ sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Check the " } });
+    say({ sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "tests first." } });
+    say({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Done." } });
+    send({ id: m.id, result: { stopReason: "end_turn" } });
+  }
+}
+` }, async () => {
+    const prompt = (async function* (): AsyncGenerator<SDKUserMessage> {
+      yield { type: "user", message: { role: "user", content: "go" }, parent_tool_use_id: null, session_id: "" } as SDKUserMessage;
+      await Bun.sleep(5000);
+    })();
+    const q = acpSdk("qoder").query({ prompt, options: { cwd: tmpdir() } }) as unknown as AsyncIterable<{ type: string; message?: { content: { type: string; thinking?: string; text?: string }[] } }>;
+    const blocks: { type: string; thinking?: string; text?: string }[] = [];
+    for await (const m of q) {
+      if (m.type === "assistant") blocks.push(...m.message!.content);
+      if (m.type === "result") break;
+    }
+    expect(blocks).toEqual([{ type: "thinking", thinking: "Check the tests first." }, { type: "text", text: "Done." }]);
+  });
+}, 20_000);

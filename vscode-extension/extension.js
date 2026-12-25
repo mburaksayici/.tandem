@@ -4,8 +4,10 @@
 // 2. Dials OUT to $TANDEM_VSCODE_BRIDGE_URL, says hello {workspace}, then runs the commands it receives:
 //    {id, op: "changes", label, files: [{left, right, title, resource, deleted}]} -> "tandem changes" list, shown in the side bar
 //    {id, op: "open-diff", left, right, title}                                    -> vscode.diff
+//    {id, op: "open-file", path, line?}                                           -> the file (Markdown as its preview)
 //    and replies {id, ok: true} | {id, error}. It also sends {op: "selection", path, start, end, text, add?}: every
-//    selection of 2+ lines (a paste of that text in tandem's chat becomes a `file:71-78` pill), and Cmd+L (add: true).
+//    selection of 2+ lines (a paste of that text in tandem's chat becomes a `file:71-78` pill), and Cmd+L (add: true),
+//    and {op: "back"} on an Esc VS Code has no use for (tandem returns to the chat a path was clicked in, if any).
 //    Outbound, so every window (and reload) registers itself and tandem targets the newest window of a panel; a closed
 //    window's extension host lingers and must not win.
 const vscode = require("vscode");
@@ -112,6 +114,11 @@ function activate(context) {
     } else if (msg.op === "open-diff") {
       const { arguments: args } = diffCommand(msg);
       await vscode.commands.executeCommand("vscode.diff", ...args);
+    } else if (msg.op === "open-file") {
+      const uri = vscode.Uri.file(String(msg.path));
+      if (/\.(md|markdown)$/i.test(uri.fsPath) && !msg.line) return void await vscode.commands.executeCommand("markdown.showPreview", uri);
+      const at = Number.isInteger(msg.line) ? new vscode.Range(msg.line - 1, 0, msg.line - 1, 0) : undefined;
+      await vscode.commands.executeCommand("vscode.open", uri, { preview: false, selection: at });
     } else throw new Error(`unknown op: ${msg.op}`);
   };
   let stopped = false, ws;
@@ -130,6 +137,7 @@ function activate(context) {
     if (!isFile(editor)) return vscode.window.showInformationMessage("Only files on disk can be added to the tandem chat.");
     post({ op: "selection", add: true, ...selectedLines(editor, true) });
   }));
+  context.subscriptions.push(vscode.commands.registerCommand("tandem.back", () => post({ op: "back" })));
   const connect = () => {
     ws = new WebSocket(url); // Node 22+ global
     ws.onopen = () => ws.send(JSON.stringify({ op: "hello", workspace: vscode.workspace.workspaceFile?.fsPath ?? null }));

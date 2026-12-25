@@ -3,11 +3,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Server, ServerWebSocket } from "bun";
-import { zCodeSelection, zOpenDiff } from "@shared/api";
+import { zCodeSelection, zOpenDiff, zOpenFile } from "@shared/api";
 import type { Folder, TurnDiff } from "@shared/types";
 import type { ServerCtx } from "../ctx";
 import { HttpError, route, type RouteDef } from "../route";
 import type { Mount } from "../server";
+import { findPath } from "../files";
 import { snapshotDir } from "../snapshot";
 import { ensureInstalled, startVscode, withToken, type VscodeProcess } from "./process";
 import { diffTarget, gitWhere, inFolder, panelOfWorkspace, parseTokens, workspaceJson, workspacePath } from "./uris";
@@ -120,6 +121,14 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
       return { ok: true as const };
     }, zOpenDiff),
 
+    route("POST /api/vscode/open-file", async ({ body }) => {
+      const hit = findPath(ctx, body.convId, body.path);
+      if (hit.kind !== "file") throw new HttpError(400, `${body.path} is a folder`);
+      const conv = ctx.db.query<{ panel_id: string }, [string]>("SELECT panel_id FROM conversations WHERE id = ?").get(body.convId)!;
+      await send(conv.panel_id, { op: "open-file", path: hit.path, line: body.line });
+      return { ok: true as const };
+    }, zOpenFile),
+
     route("POST /api/code/selection", async ({ body }) => {
       await onSelection(body.panelId, { op: "selection", ...body });
       return { ok: true as const };
@@ -168,6 +177,8 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
         if (r.op === "hello") {
           d.panelId = panelOfWorkspace(workspaces, r.workspace);
           windows.push(...windows.splice(windows.indexOf(ws), 1)); // the window that said hello last is the newest
+        } else if (r.op === "back") {
+          if (d.panelId) ctx.emit({ type: "code.back", panelId: d.panelId });
         } else if (r.op === "selection") {
           if (d.panelId) void onSelection(d.panelId, r as Selection).catch((err) => console.error("[vscode] selection:", err));
         } else if (r.id) pending.get(r.id)?.(r);

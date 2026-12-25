@@ -163,3 +163,26 @@ test("diff file: before from the snapshot, after from disk; only files the diff 
   expect(await get("gone.ts")).toEqual({ before: "x\n", after: "" });
   await expect(get("../etc/passwd")).rejects.toThrow("did not change");
 });
+
+test("diff raw: both sides of a changed image as bytes; media only", async () => {
+  const { ctx, folder, write, dir } = setup();
+  ctx.db.run("INSERT INTO panels (id, name, \"order\", created_at) VALUES ('p', 'P', 0, 0)");
+  ctx.db.run("INSERT INTO conversations (id, panel_id, created_at, updated_at) VALUES ('c', 'p', 0, 0)");
+  ctx.db.run(`INSERT INTO folders (id, panel_id, path, name, is_git, github_repo) VALUES ('f1', 'p', '${dir}', 'w', 0, NULL)`);
+  write("shot.png", new Uint8Array([1, 0, 2]));
+  write("a.ts", "1\n");
+  const before = { f1: await takeSnapshot(ctx, folder) };
+  write("shot.png", new Uint8Array([3, 0, 4]));
+  write("new.png", new Uint8Array([5]));
+  write("a.ts", "2\n");
+  await recordTurnDiff(ctx, "c", 1, [folder], before);
+
+  const raw = snapshots(ctx).find((r) => r.key === "GET /api/conversations/:id/diffs/:turn/raw")!.handler;
+  const get = (path: string, side: string) => raw({ params: { id: "c", turn: "1" }, body: undefined as never, url: new URL(`http://x?folderId=f1&path=${path}&side=${side}`) }) as Promise<Response>;
+  const bytes = async (r: Promise<Response>) => [...new Uint8Array(await (await r).arrayBuffer())];
+  expect(await bytes(get("shot.png", "before"))).toEqual([1, 0, 2]);
+  expect(await bytes(get("shot.png", "after"))).toEqual([3, 0, 4]);
+  expect((await get("shot.png", "after")).headers.get("content-type")).toBe("image/png");
+  await expect(get("new.png", "before")).rejects.toThrow("no before side");
+  await expect(get("a.ts", "after")).rejects.toThrow("only images");
+});

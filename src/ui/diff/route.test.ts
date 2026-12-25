@@ -21,3 +21,7 @@ test("head and main are the uncommitted and branch comparisons", () => {
   expect(parseDiffHash("#/diff/c1/main")).toEqual({ convId: "c1", turn: -1 });
   expect(parseDiffHash("#/diff/c1/0")).toEqual({ convId: "c1", turn: null });
 });
+
+test("a diff link may pick a file", () => {
+  expect(parseDiffHash(`${diffHash("c-1", 3)}/${encodeURIComponent("f1:src/a b.ts")}`)).toEqual({ convId: "c-1", turn: 3, file: "f1:src/a b.ts" });
+});

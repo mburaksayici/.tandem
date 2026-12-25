@@ -73,6 +73,11 @@ export const zHistoryQuery = z.object({
   to: z.number().optional(),
 });
 export const zOpenDiff = z.object({ convId: z.string(), turn: z.number().int(), folderId: z.string(), path: z.string() });
+export const zOpenPath = z.object({ convId: z.string(), path: z.string().min(1).max(4096), // a path from a chat: absolute, ~/, file:// or relative to the conversation's folders
+  action: z.enum(["open", "reveal", "resolve"]).optional() }); // open (default): a folder in the file manager; reveal: select it there; resolve: just say where it is
+export const zRunCommand = z.object({ convId: z.string(), command: z.string().min(1).max(20_000), language: z.string().max(20).optional() }); // a code block's command, run in the OS terminal
+export const zSaveFile = z.object({ convId: z.string(), path: z.string().min(1).max(512).regex(/\.md$/i, "only Markdown files can be saved"), text: z.string().max(1_000_000) });
+export const zOpenFile = zOpenPath.extend({ line: z.number().int().positive().optional() });
 export const zCodeSelection = z.object({ panelId: z.string(), path: z.string(), start: z.number().int(), end: z.number().int(), text: z.string(), add: z.boolean().optional() });
 export const zInstallPlugin = z.object({ name: z.string().regex(/^\w[\w.-]*@\w[\w.-]*$/) });
 export const zAppManifest = z.object({
@@ -172,9 +177,15 @@ export interface Api {
   "GET /api/conversations/:id/diffs": { body: void; res: TurnDiff[] };
   "GET /api/conversations/:id/changes/:scope": { body: void; res: TurnDiff }; // scope: "head" | "main"; always live, never a turn
   "GET /api/conversations/:id/diffs/:turn/file": { body: void; res: { before: string; after: string } }; // query: folderId, path
+  "GET /api/conversations/:id/diffs/:turn/raw": { body: void; res: Blob }; // query: folderId, path, side=before|after; images, video and audio only
   "POST /api/vscode/open-diff": { body: B<typeof zOpenDiff>; res: { ok: true } };
   "POST /api/code/selection": { body: B<typeof zCodeSelection>; res: { ok: true } }; // Diff mode's editor, like a VS Code window's bridge
   "GET /api/panels/:id/vscode": { body: void; res: { url: string } }; // starts openvscode-server lazily
+  "POST /api/vscode/open-file": { body: B<typeof zOpenFile>; res: { ok: true } }; // in the conversation's panel window
+  "POST /api/files/open": { body: B<typeof zOpenPath>; res: { path: string; kind: "file" | "folder"; rel: string | null } }; // rel: from the conversation folder that holds it
+  "POST /api/terminal/run": { body: B<typeof zRunCommand>; res: { ok: true } }; // opens the system terminal in the conversation's primary folder
+  "POST /api/files/save": { body: B<typeof zSaveFile>; res: { path: string } }; // a new Markdown file in the conversation's primary folder; never overwrites
+  "GET /api/files/raw": { body: void; res: Blob }; // query: convId, path; images, video and audio only
 
   // history + timeline
   "POST /api/history/search": { body: B<typeof zHistoryQuery>; res: HistoryHit[] };
@@ -238,4 +249,5 @@ export type ServerEvent =
   | { type: "notify"; kind: "needs-you" | "done" | "ci-failed" | "ci-passed"; convId: Id | null; panelId?: Id; title: string; body: string; link?: string }
   | { type: "state.changed"; convId: Id; from: SessionState; to: SessionState }
   // VS Code: lines just selected (a paste of exactly that text becomes a pill), or sent to the chat with Cmd+L
-  | { type: "code.copied" | "code.added"; panelId: Id; ref: CodeRef };
+  | { type: "code.copied" | "code.added"; panelId: Id; ref: CodeRef }
+  | { type: "code.back"; panelId: Id }; // Esc in a VS Code window: back to the chat a path was clicked in

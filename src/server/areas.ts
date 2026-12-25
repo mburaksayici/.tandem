@@ -13,7 +13,8 @@ import { helper } from "./agent/helper";
 import { agentSetup } from "./agent/setup";
 import { providers } from "./providers";
 import { trackers } from "./trackers";
+import { files } from "./files";
 import type { AreaRoutes } from "./route";
 
 /** Every server area's routes. Append your area here. */
-export const areas: AreaRoutes[] = [health, plugins, forges, snapshots, agentWithDiffs, panels, features, history, timeline, apps, trackers, sessionImport, agentSetup, helper, providers];
+export const areas: AreaRoutes[] = [health, plugins, forges, snapshots, agentWithDiffs, panels, features, history, timeline, apps, trackers, sessionImport, agentSetup, helper, providers, files];

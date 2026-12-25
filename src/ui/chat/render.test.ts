@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Message } from "@shared/types";
-import { runSummary, shortPath, toolSummary, toTurns } from "./render";
+import { numberedLines, runSummary, shortPath, toolSummary, toTurns } from "./render";
 
 let seq = 0;
 const msg = (turn: number, role: Message["role"], text: string, raw: unknown = null): Message =>
@@ -73,4 +73,18 @@ test("a folded run of tool calls says what was done, for Claude's names and ever
   expect(runSummary(["Read", "Read", "Bash", "Edit", "MultiEdit", "Grep", "mcp__x__y"])).toBe("Read 2 files · ran 1 command · edited 2 files · searched 1 time · 1 other");
   expect(runSummary(["execute", "read", "execute", "think"])).toBe("Ran 2 commands · read 1 file · 1 other");
   expect(runSummary(["Task"])).toBe("1 other");
+});
+
+test("thinking folds into the tool run as a Thinking row; an empty one is not drawn", () => {
+  const raw = (content: unknown[], uuid: string) => ({ id: uuid, convId: "c", turn: 1, role: "tool" as const, text: "", ts: 0, raw: { type: "assistant", uuid, message: { content } } });
+  const [turn] = toTurns([raw([{ type: "thinking", thinking: "Check the tests." }], "a"), raw([{ type: "thinking", thinking: "" }], "b")]);
+  expect(turn!.items).toEqual([{ kind: "tool", id: "a:0", name: "Thinking", input: {}, result: { text: "Check the tests.", isError: false } }]);
+  expect(runSummary(["Thinking", "Read", "Read"])).toBe("Thought · read 2 files");
+});
+
+test("Read output becomes code with its first line number; anything else is left alone", () => {
+  expect(numberedLines("    12→const a = 1;\n    13→const b = 2;\n")).toEqual({ start: 12, code: "const a = 1;\nconst b = 2;" });
+  expect(numberedLines("1\tx\n2\ty")).toEqual({ start: 1, code: "x\ny" });
+  expect(numberedLines("no numbers here")).toBeNull();
+  expect(numberedLines("1→a\n5→b")).toBeNull(); // not consecutive: not a file excerpt
 });

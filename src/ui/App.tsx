@@ -1,3 +1,4 @@
+import { LightboxHost } from "./chat/Lightbox";
 import { useEffect, useRef, useState } from "react";
 import { AppSuggestions } from "./apps/Suggestion";
 import Workbench from "./diff/Page";
@@ -86,6 +87,7 @@ export function App() {
             {!workbench && <Page key={panels.active?.id} />}
             <div className="keep-mounted" hidden={!workbench}><Workbench section={section === "code" ? "code" : "diff"} /></div>
             <Palette />
+            <LightboxHost />
             <AppSuggestions />
             {guide && <Onboarding onDone={() => setGuide(false)} />}
           </FocusContext.Provider>

@@ -49,6 +49,7 @@
 .code-frames { position: relative; flex: 1; min-width: 0; }
 .code-chat { flex: none; border-left: 0; border-right: var(--hairline) solid var(--line); }
 .code-chat[hidden] { display: none; }
+.code-chat[data-side="right"] { order: 1; border-right: 0; border-left: var(--hairline) solid var(--line); } /* opened from a path in this chat */
 .vscode-frame { position: absolute; inset: 0; }
 .vscode-frame[hidden] { display: none; }
 .vscode-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
@@ -114,3 +115,14 @@
 .diff-chat-show { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s2); margin: var(--s2); }
 .keep-mounted { height: 100%; }
 .keep-mounted[hidden] { display: none; }
+
+/* ---- changed images, video and sound: before | after ---- */
+.media-diff { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s4); padding: var(--s5); overflow: auto; }
+.media-diff figure { margin: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.media-diff figcaption { font-size: 13px; color: var(--text-dim); }
+.media-diff figure[data-side="before"] figcaption { color: var(--err); }
+.media-diff figure[data-side="after"] figcaption { color: var(--ok); }
+.media-diff img, .media-diff video { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; align-self: flex-start; border: 1px solid var(--border); border-radius: 6px;
+  /* checkerboard so transparent pixels read as transparent */
+  background: repeating-conic-gradient(var(--surface-2) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px; }
+.media-diff audio { width: 100%; }

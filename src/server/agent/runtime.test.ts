@@ -315,3 +315,9 @@ test("a prompt typed on the phone runs as a new turn: running, then done", async
   expect(phone).toMatchObject({ role: "user", turn: 2 });
   expect(states()).toEqual(["idle>running", "running>done", "done>running", "running>done"]);
 });
+
+test("thinking summaries are asked for only where the model can give them", async () => {
+  const { summarizesThinking } = await import("./runtime");
+  for (const m of [null, "opus", "sonnet[1m]", "claude-opus-5-6", "claude-sonnet-4-6", "claude-haiku-5-5"]) expect(summarizesThinking(m)).toBe(true);
+  for (const m of ["claude-3-5-haiku-20241022", "claude-sonnet-4-5", "gpt-5", "glm-4.6"]) expect(summarizesThinking(m)).toBe(false);
+});

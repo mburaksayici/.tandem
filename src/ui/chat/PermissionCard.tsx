@@ -1,11 +1,42 @@
 import type { Folder, PermissionMode, PermissionRequest } from "@shared/types";
-import { ListChecks } from "lucide-react";
-import { useState } from "react";
-import { Prose } from "./Prose";
+import { Check, ChevronDown, ChevronUp, Copy, ListChecks, Save } from "lucide-react";
+import { useContext, useState } from "react";
+import { api } from "../lib/api";
+import { ConvContext, Prose, useCopied } from "./Prose";
+import { planFileName } from "./markdown";
 import { toolSummary } from "./render";
 import { ToolInput, toolIcon } from "./ToolRow";
 
 type Question = { question: string; options?: { label: string; description?: string }[] };
+
+
+/** Collapse, copy, or keep the plan as a Markdown file in the conversation's folder. */
+function PlanTools({ plan, open, onToggle }: { plan: string; open: boolean; onToggle: () => void }) {
+  const conv = useContext(ConvContext);
+  const [done, copy] = useCopied();
+  const [name, setName] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string>();
+  const [error, setError] = useState<string>();
+  const save = () => conv && name && api("POST /api/files/save", { body: { convId: conv.id, path: name.trim(), text: plan } })
+    .then((r) => { setSaved(r.path); setName(null); setError(undefined); }, (err: Error) => setError(err.message));
+  return (
+    <>
+      <span className="perm-tools">
+        <button className="icon-btn" aria-label={done ? "Copied" : "Copy plan"} title={done ? "Copied" : "Copy plan"} onClick={() => copy(plan)}>{done ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}</button>
+        {conv && <button className="icon-btn" aria-label="Save plan to the folder" title="Save as a Markdown file in this conversation's folder" onClick={() => setName((n) => (n === null ? planFileName(plan) : null))}><Save size={16} aria-hidden /></button>}
+        <button className="icon-btn" aria-expanded={open} aria-label={open ? "Collapse plan" : "Expand plan"} title={open ? "Collapse plan" : "Expand plan"} onClick={onToggle}>{open ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}</button>
+      </span>
+      {name !== null && (
+        <form className="perm-save" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+          <input className="perm-note" value={name} onChange={(e) => setName(e.target.value)} aria-label="File name, inside the folder" autoFocus
+            onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setName(null); } }} />
+          <button className="btn-ghost" disabled={!name.trim()}>Save</button>
+        </form>
+      )}
+      {(saved || error) && <p className={error ? "form-error perm-save-note" : "perm-save-note"} role="status">{error ?? `Saved to ${saved}`}</p>}
+    </>
+  );
+}
 
 /** The agent waits on this: allow or deny one tool call, with an optional note to the agent. */
 export function PermissionCard(props: { request: PermissionRequest; folders: Folder[]; onAnswer: (allow: boolean, message?: string, mode?: PermissionMode) => Promise<unknown> }) {
@@ -19,11 +50,12 @@ export function PermissionCard(props: { request: PermissionRequest; folders: Fol
     void props.onAnswer(allow, message || undefined, mode).finally(() => setBusy(false));
   };
 
+  const [planOpen, setPlanOpen] = useState(true);
   if (toolName === "ExitPlanMode" && typeof input.plan === "string") {
     return (
       <section className="perm perm-plan" role="alertdialog" aria-label="Review the plan">
-        <header className="perm-head"><ListChecks size={18} aria-hidden /> Claude's plan</header>
-        <div className="perm-plan-body"><Prose text={input.plan} /></div>
+        <header className="perm-head"><ListChecks size={18} aria-hidden /> Proposed plan<PlanTools plan={input.plan} open={planOpen} onToggle={() => setPlanOpen(!planOpen)} /></header>
+        {planOpen && <div className="perm-plan-body"><Prose text={input.plan} /></div>}
         <div className="perm-actions">
           <input className="perm-note" placeholder="What should change? Claude keeps planning" aria-label="Changes to the plan" value={note} onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && note.trim() && answer(false)} />

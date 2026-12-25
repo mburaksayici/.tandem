@@ -218,7 +218,8 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
       ...(resume && { resume }),
       ...(forking && { forkSession: true, ...(cutAt && { resumeSessionAt: cutAt }) }),
       ...(conv.effort && { effort: conv.effort }),
-      ...(!conv.thinking && { thinking: { type: "disabled" as const } }),
+      ...(!conv.thinking ? { thinking: { type: "disabled" as const } }
+        : summarizesThinking(provider?.model ?? conv.model ?? process.env.TANDEM_AGENT_MODEL) && { thinking: { type: "adaptive" as const, display: "summarized" as const } }),
       // a provider's model wins (a gateway knows no Claude ids); unset = the agent's own default; TANDEM_AGENT_MODEL pins one (smoke runs use haiku)
       ...((provider?.model ?? conv.model ?? process.env.TANDEM_AGENT_MODEL) && { model: (provider?.model ?? conv.model ?? process.env.TANDEM_AGENT_MODEL)! }),
       systemPrompt: { type: "preset", preset: "claude_code" },
@@ -433,3 +434,8 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
 
   return { create, fork, send, image, commands, answer, interrupt, setModel, setPermissionMode, setRemote, refresh, close, reopen, remove, pending: (convId: Id) => pendingFor(convId).map((p) => p.req) };
 }
+
+/** Models that think adaptively and can say what they thought; the rest keep their own default (no words to show).
+ *  null = the agent's own default, which is one of them. */
+export const summarizesThinking = (model: string | null | undefined) =>
+  !model || /^(opus|sonnet|haiku|fable|default|best)(\[1m\])?$/i.test(model) || /claude-(opus|sonnet|haiku|fable)-([5-9]|4-[6-9])/i.test(model);

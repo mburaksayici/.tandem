@@ -8,6 +8,7 @@ import type { Conversation, Id, InternalApp } from "@shared/types";
 import { askHelper } from "../agent/helper";
 import type { AgentSdk } from "../agent/sdk";
 import { getConversation, listMessages } from "../agent/store";
+import { spawnOpen, urlOpener } from "../files";
 import type { ServerCtx } from "../ctx";
 import { HttpError, route, type AreaRoutes, type RouteDef } from "../route";
 import { detectDevServer } from "./detect";
@@ -155,8 +156,7 @@ export function createApps(ctx: ServerCtx, opts: { sdk?: AgentSdk } = {}) {
     // A safe opener for link-outs: Tauri has no opener plugin; http(s) only, argv spawn, the system browser decides.
     extra("POST /api/open-url", async ({ body }) => {
       const { url } = body as z.infer<typeof zOpenUrl>;
-      const code = await Bun.spawn(["open", url], { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).exited;
-      if (code !== 0) throw new HttpError(500, `could not open ${url}`);
+      await spawnOpen(urlOpener(url));
       return { ok: true };
     }, zOpenUrl),
   ];
