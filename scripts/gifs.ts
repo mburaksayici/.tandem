@@ -114,6 +114,14 @@ const scenes: Record<string, (p: Page) => Promise<void>> = {
     for (let i = 0; i < 4; i++) await key(p, "ArrowDown", 650);
     await wait(p, 1200);
   },
+  timeline: async (p) => {
+    await caption(p, "Timeline: what each conversation did, on a git graph");
+    await go(p, "timeline"); await wait(p, 1500);
+    const cards = p.locator(".tl-card");
+    for (let i = 0; i < Math.min(2, await cards.count()); i++) await hover(p, cards.nth(i), 800);
+    await click(p, cards.first(), 2400);
+    await key(p, "Escape", 600);
+  },
   apps: async (p) => {
     await caption(p, "Apps: the internal tools your agents built");
     await go(p, "apps"); await wait(p, 800);

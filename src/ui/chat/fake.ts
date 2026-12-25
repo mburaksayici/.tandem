@@ -284,10 +284,16 @@ function pastConvs(): Conversation[] {
   return past;
 }
 function timeline(panelId: string): TimelineEntry[] {
-  return pastConvs().map((c, i) => ({
-    id: `tl-${i}`, panelId, convId: c.id, ts: c.closedAt!, title: c.title, paragraph: c.summary, folderIds: [],
-    commits: [{ folderId: "", sha: (0xa1b2c3 + i * 7919).toString(16).padEnd(7, "0"), subject: c.title.toLowerCase(), ts: c.closedAt! }],
-  }));
+  // spread over the last 6 days, across the panel's folders, so the default 7-day view has lanes full of work
+  const now = Date.now();
+  return pastConvs().map((c, i) => {
+    const folder = seededFolders[i % Math.max(seededFolders.length, 1)]?.id ?? "";
+    const ts = now - (0.4 + i * 0.95) * DAY;
+    return {
+      id: `tl-${i}`, panelId, convId: c.id, ts, title: c.title, paragraph: c.summary, folderIds: folder ? [folder] : [],
+      commits: [0, 1].slice(0, 1 + (i % 2)).map((k) => ({ folderId: folder, sha: (0xa1b2c3 + i * 7919 + k).toString(16).padEnd(7, "0"), subject: k ? "add tests" : c.title.toLowerCase(), ts: ts - k * 40 * MIN })),
+    };
+  });
 }
 function repos(): RepoStatus[] {
   const now = Date.now();
