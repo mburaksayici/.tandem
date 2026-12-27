@@ -465,6 +465,11 @@ but not all small updates require change, so it should worth it.
 can you ask questions and plan this
 ```
 
+### 55
+```
+can you also make state on convo scrools? İ WANT İT TO RESET EVERY 6 HOURS, NOT exactly at 6 hours but pane is accessed, check state where was the scroll, if its moret han 6 hours, just scroll down to lates,t if its within 6 hours, let it be. also when we are so up, have a button to go to bottom.
+```
+
 ---
 
 ## B. Product mottos (extended)
