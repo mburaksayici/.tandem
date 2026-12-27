@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 import type { zImage } from "@shared/api";
 import type { Message, PermissionMode, PermissionRequest, TurnDiff } from "@shared/types";
@@ -16,11 +16,32 @@ export async function answerPermission(r: PermissionRequest, allow: boolean, mes
   if (allow && r.toolName === "ExitPlanMode") await setMode("acceptEdits");
 }
 
+/**
+ * The reply being written, kept outside React state so only the component that draws it re-renders as it grows.
+ * Partial text per streaming block, keyed "<api_message_id>:<block index>"; the stored message replaces it.
+ */
+export function createLive() {
+  let streams: Record<string, string> = {};
+  const subs = new Set<(text: string) => void>();
+  const text = () => Object.values(streams).join("\n\n");
+  const set = (next: Record<string, string>) => { streams = next; subs.forEach((f) => f(text())); };
+  return {
+    text,
+    subscribe(f: (text: string) => void) { subs.add(f); return () => { subs.delete(f); }; },
+    add(chunks: Record<string, string>) { const next = { ...streams }; for (const k in chunks) next[k] = (next[k] ?? "") + chunks[k]; set(next); },
+    /** Forget one API message's blocks, or everything. */
+    drop(apiId?: string) { set(apiId ? Object.fromEntries(Object.entries(streams).filter(([k]) => !k.startsWith(`${apiId}:`))) : {}); },
+  };
+}
+export type Live = ReturnType<typeof createLive>;
+const FLUSH_MS = 50; // 20 redraws a second read as smooth; each one parses the growing block again
+
 /** Everything the chat view of one conversation needs, kept live from server events. */
 export function useChat(convId: string) {
   const [messages, setMessages] = useState<Message[]>([]);
-  // partial text per streaming block, keyed "<api_message_id>:<block index>"; the stored message replaces it
-  const [streams, setStreams] = useState<Record<string, string>>({});
+  const live = useRef<Live>(null);
+  live.current ??= createLive();
+  const [streaming, setStreaming] = useState(false); // there is live text
   const [permissions, setPermissions] = useState<PermissionRequest[]>([]);
   const [diffs, setDiffs] = useState<TurnDiff[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -33,37 +54,40 @@ export function useChat(convId: string) {
     api("GET /api/conversations/:id/permissions", { params }).then((p) => stale || setPermissions(p), fail);
     api("GET /api/conversations/:id/diffs", { params }).then((d) => stale || setDiffs(d), fail);
 
-    // tokens land in `buffered` and render once per frame; anything that replaces streams flushes first so no late chunk survives it
-    let buffered: Record<string, string> = {}, frame = 0;
+    // tokens land in `buffered` and render together; anything that replaces streams flushes first so no late chunk survives it
+    let buffered: Record<string, string> = {}, timer: ReturnType<typeof setTimeout> | undefined;
+    const reply = live.current!;
+    const drop = (apiId?: string) => { reply.drop(apiId); setStreaming(!!reply.text()); };
+    drop();
     const flush = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
+      clearTimeout(timer);
+      timer = undefined;
       const chunks = buffered;
       buffered = {};
-      if (Object.keys(chunks).length) setStreams((s) => { const next = { ...s }; for (const k in chunks) next[k] = (next[k] ?? "") + chunks[k]; return next; });
+      if (Object.keys(chunks).length) { reply.add(chunks); setStreaming(true); }
     };
     const unsubscribe = subscribe((e) => {
       if (e.type === "message.appended" || e.type === "state.changed") flush();
       if (e.type === "message.appended" && e.message.convId === convId) {
         setMessages((prev) => (prev.some((m) => m.id === e.message.id) ? prev : [...prev, e.message]));
         const apiId = (e.message.raw as { type?: string; message?: { id?: string } } | null)?.message?.id;
-        if (e.message.role !== "user") setStreams((s) => (apiId ? Object.fromEntries(Object.entries(s).filter(([k]) => !k.startsWith(`${apiId}:`))) : {}));
+        if (e.message.role !== "user") drop(apiId);
       }
       if (e.type === "message.delta" && e.convId === convId) {
         buffered[e.messageId] = (buffered[e.messageId] ?? "") + e.text;
-        frame ||= requestAnimationFrame(flush);
+        timer ??= setTimeout(flush, FLUSH_MS);
       }
-      if (e.type === "state.changed" && e.convId === convId && e.to !== "running") setStreams({});
+      if (e.type === "state.changed" && e.convId === convId && e.to !== "running") drop();
       if (e.type === "permission.requested" && e.request.convId === convId) setPermissions((prev) => [...prev.filter((p) => p.id !== e.request.id), e.request]);
       if (e.type === "permission.resolved" && e.convId === convId) setPermissions((prev) => prev.filter((p) => p.id !== e.id));
       if (e.type === "turn.diff" && e.diff.convId === convId) setDiffs((prev) => [...prev.filter((d) => d.turn !== e.diff.turn), e.diff]);
     });
-    return () => { stale = true; unsubscribe(); cancelAnimationFrame(frame); };
+    return () => { stale = true; unsubscribe(); clearTimeout(timer); };
   }, [convId]);
 
   const guard = (p: Promise<unknown>) => p.then(() => (setError(null), true), (err: Error) => (setError(err.message), false));
   return {
-    messages, setError, streaming: Object.values(streams).join("\n\n"), permissions, diffs, error,
+    messages, setError, live: live.current, streaming, permissions, diffs, error,
     send: (prompt: string, images: Image[] = []) =>
       guard(api("POST /api/conversations/:id/messages", { params: { id: convId }, body: { prompt, ...(images.length && { images }) } })),
     interrupt: () => guard(api("POST /api/conversations/:id/interrupt", { params: { id: convId } })),

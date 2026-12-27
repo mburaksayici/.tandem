@@ -3,7 +3,7 @@
 // Messages that share the same raw, so raw messages are drawn once, keyed by their uuid.
 import type { Message } from "@shared/types";
 
-export type ToolResult = { text: string; isError: boolean };
+export type ToolResult = { text: string; isError: boolean; images?: string[] }; // images: server paths
 export type ChatItem =
   | { kind: "user"; id: string; text: string }
   | { kind: "image"; id: string; src: string } // a server path: the image lives in the agent's transcript
@@ -12,14 +12,15 @@ export type ChatItem =
   | { kind: "notice"; id: string; text: string };
 export interface ChatTurn { turn: number; items: ChatItem[] }
 
-type Block = { type: string; source?: { type?: string; media_type?: string; data?: string }; text?: string; thinking?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
+type Block = { type: string; source?: { type?: string; media_type?: string; data?: string; name?: string }; text?: string; thinking?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
 type SdkLike = { type?: string; uuid?: string; isSynthetic?: boolean; error?: string; message?: { content?: unknown } };
 
 const INTERRUPTED = "[Request interrupted by user";
 
+const isFile = (b: Block) => b?.type === "image" && b.source?.type === "file";
 function resultText(content: unknown): string {
   if (typeof content === "string") return content;
-  if (Array.isArray(content)) return content.map((b: Block) => (b?.type === "text" ? b.text : `[${b?.type}]`)).join("\n");
+  if (Array.isArray(content)) return content.filter((b: Block) => !isFile(b)).map((b: Block) => (b?.type === "text" ? b.text : `[${b?.type}]`)).join("\n");
   return "";
 }
 
@@ -55,7 +56,8 @@ export function toTurns(messages: Message[]): ChatTurn[] {
           push(tool);
         } else if (b.type === "tool_result" && b.tool_use_id) {
           const tool = tools.get(b.tool_use_id);
-          if (tool) tool.result = { text: resultText(b.content), isError: !!b.is_error };
+          const images = Array.isArray(b.content) ? (b.content as Block[]).filter(isFile).map((x) => `/api/images/${x.source!.name}`) : [];
+          if (tool) tool.result = { text: resultText(b.content), isError: !!b.is_error, ...(images.length && { images }) };
         }
       });
       if (raw.error) push({ kind: "notice", id: `${key}:error`, text: `API error: ${raw.error}` });
@@ -73,6 +75,14 @@ export function toTurns(messages: Message[]): ChatTurn[] {
   }
   return turns;
 }
+
+/** Would these draw the same? toTurns builds new arrays on every message, so identity can't tell. A tool call only ever gains its result. */
+export const sameItems = (a: ChatItem[], b: ChatItem[]) => a.length === b.length && a.every((x, i) => {
+  const y = b[i]!;
+  if (x.kind !== y.kind || x.id !== y.id) return false;
+  if (x.kind === "tool") return x.result?.text === (y as typeof x).result?.text && x.result?.isError === (y as typeof x).result?.isError;
+  return x.kind === "image" || x.text === (y as typeof x).text;
+});
 
 const lines = (s: unknown) => (typeof s === "string" && s ? s.split("\n").length : 0);
 

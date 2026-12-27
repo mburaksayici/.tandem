@@ -6,7 +6,7 @@ import { ChevronDown, Clock, Download, Eye, FolderGit2, Group, Layers, LayoutGri
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
-import { useHistorySearch } from "../history/useHistorySearch";
+import { longEnough, useHistorySearch } from "../history/useHistorySearch";
 import { api } from "../lib/api";
 import { getDraft, NEW } from "../lib/drafts";
 import { FolderDrawer } from "../panels/Folders";
@@ -101,7 +101,7 @@ function Canvas() {
   const [find, setFind] = useState<string | null>(null); // ⌘F / Ctrl+F: null = closed
   const findInput = useRef<HTMLInputElement>(null);
   const needle = find?.trim().toLowerCase() ?? "";
-  const { hits: textHits } = useHistorySearch(needle || null, { panelId: active?.id }); // body text; the headline is matched locally
+  const { hits: textHits } = useHistorySearch(longEnough(needle) ? needle : null, { panelId: active?.id }); // body text; the headline is matched locally
   const matches = needle ? new Set([
     ...visible.filter((c) => `${c.title} ${c.summary}`.toLowerCase().includes(needle)).map((c) => c.id),
     ...(textHits ?? []).map((h) => h.conversation.id).filter((id) => visible.some((c) => c.id === id)),
@@ -612,7 +612,7 @@ function Canvas() {
 
       {open?.full && openConv && (
         <Expanded key={open.id} closing={!!open.closing} onClosed={() => setOpen((o) => (o?.closing === "away" ? null : o && { ...o, full: false, closing: false }))}>
-          <ChatView conv={openConv} folders={folders} reading={open.reading} onCollapse={collapse} onClose={() => close(openConv.id)} />
+          <ChatView key={openConv.id} conv={openConv} folders={folders} reading={open.reading} onCollapse={collapse} onClose={() => close(openConv.id)} />
         </Expanded>
       )}
 

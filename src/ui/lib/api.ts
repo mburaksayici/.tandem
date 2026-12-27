@@ -41,7 +41,10 @@ let socket: WebSocket | null = null;
 function connect() {
   const ws = new WebSocket(`ws://${origin}/api/events?token=${encodeURIComponent(boot.token)}`);
   // shortcut: events are trusted as typed (our own local server); validate with zod if they ever come from elsewhere
-  ws.onmessage = (m) => listeners.forEach((listener) => listener(JSON.parse(m.data) as ServerEvent));
+  ws.onmessage = (m) => {
+    const event = JSON.parse(m.data) as ServerEvent; // once, not per listener: a tool result can be large
+    listeners.forEach((listener) => listener(event));
+  };
   ws.onclose = () => {
     if (socket !== ws) return; // closed on purpose by the last unsubscribe
     socket = null;

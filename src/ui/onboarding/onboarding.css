@@ -29,7 +29,7 @@
 
 /* "start here" rings: the canvas's Import and Suggest when they are the next step, the panel tabs during the tour */
 @keyframes hint-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
-.head-btn[data-hint], [data-tour="focus"] .tabs { box-shadow: 0 0 0 1px var(--accent); animation: hint-ring 1.6s ease-out infinite; }
+.head-btn[data-hint], [data-tour="focus"] .tabs { box-shadow: 0 0 0 1px var(--accent); animation: hint-ring 1.6s ease-out 12; } /* then the plain ring: a box-shadow repaints every frame */
 .head-btn[data-hint] { color: var(--text); background: var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) { .head-btn[data-hint], [data-tour="focus"] .tabs { animation: none; } }
 [data-reduce-motion] .head-btn[data-hint], [data-reduce-motion][data-tour="focus"] .tabs { animation: none; }

@@ -9,7 +9,7 @@ import "./history.css";
 import { Age, Snippet, Status } from "./HitBits";
 import { pendingReadFor, useBringBack } from "./nav";
 import { ReadView } from "./ReadView";
-import { useHistorySearch } from "./useHistorySearch";
+import { longEnough, useHistorySearch } from "./useHistorySearch";
 
 const DAY = 864e5;
 const RANGES = [
@@ -131,7 +131,7 @@ export default function HistoryPage() {
 
   const panelFolders = folders.filter((f) => !panelId || f.panelId === panelId);
   const filtered = !!(panelId || folderId || from);
-  const query = q.trim();
+  const query = longEnough(q) ? q.trim() : ""; // shorter: the recent ones stay
 
   return (
     <div className="history">
@@ -175,7 +175,7 @@ export default function HistoryPage() {
         {actionError && <p className="form-error" role="alert">{actionError}</p>}
         {hits && hits.length > 0 && (
           <p className="hcount" aria-live="polite">
-            {query ? `${hits.length}${hits.length === 50 ? "+" : ""} conversation${hits.length === 1 ? "" : "s"} match “${query}”` : "Recent conversations"}
+            {query ? `${hits.length}${hits.length === 50 ? "+" : ""} conversation${hits.length === 1 ? "" : "s"} match “${query}”` : q.trim() ? "Recent conversations · type 3 letters to search" : "Recent conversations"}
           </p>
         )}
         {hits?.length === 0 && (query || filtered ? (

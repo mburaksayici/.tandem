@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Message } from "@shared/types";
-import { numberedLines, runSummary, shortPath, toolSummary, toTurns } from "./render";
+import { numberedLines, runSummary, sameItems, shortPath, toolSummary, toTurns } from "./render";
 
 let seq = 0;
 const msg = (turn: number, role: Message["role"], text: string, raw: unknown = null): Message =>
@@ -87,4 +87,22 @@ test("Read output becomes code with its first line number; anything else is left
   expect(numberedLines("1\tx\n2\ty")).toEqual({ start: 1, code: "x\ny" });
   expect(numberedLines("no numbers here")).toBeNull();
   expect(numberedLines("1→a\n5→b")).toBeNull(); // not consecutive: not a file excerpt
+});
+
+test("an image in a tool result is a server path; the words around it stay text", () => {
+  const shot = { type: "image", source: { type: "file", media_type: "image/png", name: "ab.png" } };
+  const [turn] = toTurns([
+    msg(1, "tool", "shot", assistant("u1", [{ type: "tool_use", id: "t1", name: "Shot", input: {} }])),
+    msg(1, "tool", "", user("u2", [{ type: "tool_result", tool_use_id: "t1", content: [{ type: "text", text: "saved" }, shot] }])),
+  ]);
+  expect(turn!.items[0]).toMatchObject({ result: { text: "saved", isError: false, images: ["/api/images/ab.png"] } });
+});
+
+test("a turn draws again only when an item is added or a call gets its result", () => {
+  const call = msg(1, "tool", "Bash ls", assistant("u1", [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "ls" } }]));
+  const done = msg(1, "tool", "", user("u2", [{ type: "tool_result", tool_use_id: "t1", content: "" }]));
+  const items = (...m: Message[]) => toTurns(m)[0]!.items;
+  expect(sameItems(items(call), items(call))).toBe(true);
+  expect(sameItems(items(call), items(call, done))).toBe(false); // even an empty result: the spinner must stop
+  expect(sameItems(items(call), items(call, msg(1, "assistant", "hi")))).toBe(false);
 });
