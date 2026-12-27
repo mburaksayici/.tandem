@@ -1,6 +1,7 @@
 // SQL for conversations and messages, plus their full-text index (search_index, kind 'conv' | 'message').
 import type { Database } from "bun:sqlite";
 import { knownHosts, toFolder, type FolderRow } from "../forges/hosts";
+import { dropUnused, imagesOf, keepSlim } from "./images";
 import type { AgentKind, Conversation, Effort, Folder, Id, Message, PermissionMode, SessionState } from "@shared/types";
 
 interface ConvRow {
@@ -20,10 +21,12 @@ const toConversation = (db: Database, r: ConvRow): Conversation => ({
 
 /** Forget a conversation for good: its rows cascade, the full-text index and the snapshots' conv-less data do not. */
 export function deleteConversation(db: Database, id: Id) {
+  const images = imagesOf(db, id);
   db.transaction(() => {
     db.run("DELETE FROM search_index WHERE conv_id = ?", [id]);
     db.run("DELETE FROM conversations WHERE id = ?", [id]);
   })();
+  dropUnused(db, images);
 }
 
 export function getConversation(db: Database, id: Id): Conversation | null {
@@ -54,10 +57,8 @@ export function panelFolders(db: Database, panelId: Id, folderIds: Id[]): Folder
   });
 }
 
-function indexConversation(db: Database, c: Conversation) {
-  db.run("DELETE FROM search_index WHERE conv_id = ? AND kind = 'conv'", [c.id]);
+const indexConversation = (db: Database, c: Conversation) =>
   db.run("INSERT INTO search_index (conv_id, kind, text) VALUES (?, 'conv', ?)", [c.id, `${c.title}\n${c.summary}`]);
-}
 
 export function insertConversation(db: Database, c: Omit<Conversation, "id" | "featureId" | "forkedFrom" | "createdAt" | "updatedAt" | "costUsd" | "tokens" | "model" | "permissionMode" | "effort" | "thinking" | "remote" | "remoteUrl"> & { forkedFrom?: Id | null; model?: string | null; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean }, now = Date.now()): Conversation {
   const conv: Conversation = { ...c, featureId: null, forkedFrom: c.forkedFrom ?? null, model: c.model ?? null, permissionMode: c.permissionMode ?? "default", effort: c.effort ?? null, thinking: c.thinking ?? true, remote: false, remoteUrl: null, costUsd: 0, tokens: 0, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
@@ -96,13 +97,17 @@ export function updateConversation(db: Database, id: Id, patch: ConversationPatc
   );
   const conv = getConversation(db, id);
   if (!conv) throw new Error(`conversation ${id} not found`);
-  if ("title" in patch || "summary" in patch) indexConversation(db, conv);
+  if ("title" in patch || "summary" in patch) {
+    db.run("DELETE FROM search_index WHERE conv_id = ? AND kind = 'conv'", [id]); // scans the whole index, so only where there is a row to replace
+    indexConversation(db, conv);
+  }
   return conv;
 }
 
 export function insertMessage(db: Database, m: Omit<Message, "id" | "ts">, now = Date.now()): Message {
   const msg: Message = { ...m, id: crypto.randomUUID(), ts: now };
   db.transaction(() => {
+    msg.raw = keepSlim(db, m.convId, m.raw);
     db.run("INSERT INTO messages (id, conv_id, turn, role, text, raw, ts) VALUES (?, ?, ?, ?, ?, ?, ?)",
       [msg.id, msg.convId, msg.turn, msg.role, msg.text, JSON.stringify(msg.raw ?? null), now]);
     db.run("INSERT INTO search_index (conv_id, kind, text) VALUES (?, 'message', ?)", [msg.convId, msg.text]);
@@ -114,6 +119,11 @@ export const listMessages = (db: Database, convId: Id): Message[] =>
   db.query<{ id: string; conv_id: string; turn: number; role: Message["role"]; text: string; raw: string; ts: number }, [string]>(
     "SELECT * FROM messages WHERE conv_id = ? ORDER BY ts, rowid").all(convId)
     .map((r) => ({ id: r.id, convId: r.conv_id, turn: r.turn, role: r.role, text: r.text, raw: JSON.parse(r.raw), ts: r.ts }));
+
+/** Messages without their raw SDK message, which is most of a conversation's bytes: for summaries, logs and context. */
+export type TextMessage = Omit<Message, "raw">;
+export const listTexts = (db: Database, convId: Id): TextMessage[] =>
+  db.query<TextMessage, [string]>("SELECT id, conv_id AS convId, turn, role, text, ts FROM messages WHERE conv_id = ? ORDER BY ts, rowid").all(convId);
 
 export const lastTurn = (db: Database, convId: Id): number =>
   db.query<{ t: number | null }, [string]>("SELECT MAX(turn) AS t FROM messages WHERE conv_id = ?").get(convId)?.t ?? 0;

@@ -147,6 +147,7 @@ export interface Api {
   "PATCH /api/conversations/:id": { body: B<typeof zUpdateConversation>; res: Conversation };
   "GET /api/conversations/:id/messages": { body: void; res: Message[] };
   "POST /api/conversations/:id/messages": { body: B<typeof zSendMessage>; res: { ok: true } };
+  "GET /api/images/:name": { body: void; res: Blob }; // an image from a tool result, by the file name in Message.raw
   "GET /api/conversations/:id/images/:uuid/:n": { body: void; res: Blob }; // the n-th image of a user message, from the agent's transcript
   "POST /api/conversations/:id/fork": { body: B<typeof zFork>; res: Conversation };
   "GET /api/conversations/:id/commands": { body: void; res: { name: string; description: string }[] }; // slash commands and skills the agent offers

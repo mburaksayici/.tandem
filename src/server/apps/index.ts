@@ -7,7 +7,7 @@ import { zAppManifest } from "@shared/api";
 import type { Conversation, Id, InternalApp } from "@shared/types";
 import { askHelper } from "../agent/helper";
 import type { AgentSdk } from "../agent/sdk";
-import { getConversation, listMessages } from "../agent/store";
+import { getConversation, listTexts } from "../agent/store";
 import { spawnOpen, urlOpener } from "../files";
 import type { ServerCtx } from "../ctx";
 import { HttpError, route, type AreaRoutes, type RouteDef } from "../route";
@@ -31,7 +31,8 @@ const suggested = new Set<Id>(); // shortcut: in memory, so a server restart may
 /** After a turn: if its tool calls/outputs started a dev server, suggest saving the app (once per conversation). */
 export function suggestApp(ctx: ServerCtx, conv: Conversation, turn: number): void {
   if (conv.isApp || suggested.has(conv.id)) return;
-  const texts = listMessages(ctx.db, conv.id).filter((m) => m.turn === turn && m.role === "tool").map((m) => `${m.text}\n${JSON.stringify(m.raw)}`);
+  const texts = ctx.db.query<{ text: string; raw: string }, [string, number]>("SELECT text, raw FROM messages WHERE conv_id = ? AND turn = ? AND role = 'tool' ORDER BY ts, rowid")
+    .all(conv.id, turn).map((m) => `${m.text}\n${m.raw}`);
   const reason = detectDevServer(texts);
   if (!reason) return;
   suggested.add(conv.id);
@@ -105,7 +106,7 @@ export function createApps(ctx: ServerCtx, opts: { sdk?: AgentSdk } = {}) {
       const folders = folderPaths(db, conv.folderIds);
       let raw: unknown;
       try {
-        raw = await extractManifest(askHelper(db, opts.sdk && (() => opts.sdk!)), listMessages(db, conv.id), folders);
+        raw = await extractManifest(askHelper(db, opts.sdk && (() => opts.sdk!)), listTexts(db, conv.id), folders);
       } catch (err) {
         console.error(`[apps] manifest extraction for ${conv.id} failed: ${err}`);
       }

@@ -12,7 +12,7 @@ import { isInterrupt, isTypedPrompt, toTandemMessages } from "./map";
 import { chromeArgs, realSdk, withProvider, type AgentQuery, type AgentSdk } from "./sdk";
 import { transition, type AgentEvent } from "./state";
 import {
-  copyMessages, deleteConversation, getConversation, remoteConversations, insertConversation, insertMessage, lastTurn, listMessages, liveConversationIds, panelFolders,
+  copyMessages, deleteConversation, getConversation, remoteConversations, insertConversation, insertMessage, lastTurn, listMessages, listTexts, liveConversationIds, panelFolders,
   updateConversation, type ConversationPatch, forkTitle, listOpenConversations,
 } from "./store";
 import { askHelper } from "./helper";
@@ -256,7 +256,6 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     }
     if (!conv.folderIds.length) throw new HttpError(409, "This conversation has no connected folders left; connect one first.");
     const turn = lastTurn(db, convId) + 1;
-    const earlier = listMessages(db, convId);
     append(convId, turn, "user", prompt, raw); // the SDK never echoes the prompt
     if (!conv.title) patch(convId, { title: clip(prompt || "Image", 60) });
     move(convId, "send");
@@ -274,11 +273,11 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     // the CLI boots while the snapshot runs; it gets the prompt only after, so the snapshot still sees the folder untouched
     await runHook("beforeTurn", convId, turn);
     // no transcript to resume (deleted, or never started): hand the model the gist instead
-    session.inbox.push(content(!resumed && turn > 1 ? `${contextPreamble(conv, earlier)}\n\n${prompt}` : prompt), uuid);
+    session.inbox.push(content(!resumed && turn > 1 ? `${contextPreamble(conv, listTexts(db, convId).filter((m) => m.turn < turn))}\n\n${prompt}` : prompt), uuid);
   }
 
   async function summarize(convId: Id) {
-    const messages = listMessages(db, convId);
+    const messages = listTexts(db, convId);
     const first = messages.find((m) => m.role === "user")?.text;
     try {
       const { title, summary } = await generateTitle(askHelper(db, sdkFor), messages);
@@ -329,7 +328,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
   /** An image the user sent, read back from the agent's transcript; only uuids of this conversation's own messages. */
   async function image(convId: Id, uuid: string, n: number) {
     const conv = mustGet(convId);
-    if (!listMessages(db, convId).some((m) => (m.raw as { uuid?: string } | null)?.uuid === uuid)) throw new HttpError(404, "no such message");
+    if (!db.query("SELECT 1 FROM messages WHERE conv_id = ? AND json_extract(raw, '$.uuid') = ?").get(convId, uuid)) throw new HttpError(404, "no such message");
     const img = await sdkFor(conv.agent).userImage(uuid, n, conv.agentSessionId);
     if (!img) throw new HttpError(404, "the image is no longer in the agent's history");
     return img;

@@ -1,11 +1,11 @@
 // The work-log text of a timeline entry: one cheap helper-agent one-shot, like the card title (agent/title.ts).
 import { z } from "zod";
-import type { Message } from "@shared/types";
 import type { Ask } from "../agent/helper";
+import type { TextMessage } from "../agent/store";
 
 export type WorkLog = { title: string; paragraph: string };
 /** Writes the entry text from the messages of the logged stretch of work. Throws on failure. */
-export type WorkLogWriter = (messages: Message[], commitSubjects: string[]) => Promise<WorkLog>;
+export type WorkLogWriter = (messages: TextMessage[], commitSubjects: string[]) => Promise<WorkLog>;
 
 const zWorkLog = z.object({ title: z.string().min(1).max(120), paragraph: z.string().min(1).max(2000) });
 
