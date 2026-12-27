@@ -150,7 +150,7 @@ function CodeChat() {
         {conv ? <ConvTitle conv={conv} /> : <h1>Conversation</h1>}
         <button className="icon-btn" aria-label="Hide chat" title="Hide chat" onClick={() => setOpen(false)}><HideIcon size={18} aria-hidden /></button>
       </header>
-      {conv ? <ChatView conv={conv} folders={folders} compact /> : <p className="diff-chat-none">No open conversation in this panel. Start one on the canvas to chat about this code.</p>}
+      {conv ? <ChatView key={conv.id} conv={conv} folders={folders} compact /> : <p className="diff-chat-none">No open conversation in this panel. Start one on the canvas to chat about this code.</p>}
     </aside>
   );
 }
@@ -328,7 +328,7 @@ function DiffPage({ visible }: { visible: boolean }) {
             <button className="icon-btn" aria-label="Hide chat" title="Hide chat (⇧⌘L)" onClick={() => setChatOpen(false)}><PanelRightClose size={18} aria-hidden /></button>
           </header>
           <Pickers convs={convs} diff={diff} turns={turns} onTurn={(t) => { location.hash = diffHash(diff.convId, t); }} />
-          {conv ? <ChatView conv={conv} folders={folders} compact /> : <p className="diff-chat-none">This conversation is closed or on another panel. Reopen it from History to keep chatting.</p>}
+          {conv ? <ChatView key={conv.id} conv={conv} folders={folders} compact /> : <p className="diff-chat-none">This conversation is closed or on another panel. Reopen it from History to keep chatting.</p>}
         </aside>
       ) : (
         <div className="diff-chat-show">

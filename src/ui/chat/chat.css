@@ -299,7 +299,14 @@
 .chat[data-compact] .chat-head .chips, .chat[data-compact] .chat-usage { display: none; }
 
 /* ---- composer: one card, text on top, a quiet row of controls below ---- */
-.chat-foot { flex: none; padding: var(--s3) var(--s5) var(--s5); }
+.chat-latest {
+  position: absolute; bottom: 100%; left: 50%; margin-left: calc(var(--h-md) / -2); z-index: 1;
+  width: var(--h-md); height: var(--h-md); padding: 0; display: grid; place-items: center; border-radius: var(--r-pill); box-shadow: var(--shadow-pop);
+}
+/* solid: the chat scrolls under it, and .btn-ghost's own fill is see-through */
+.chat-foot .chat-latest { background: var(--surface-2); }
+.chat-foot .chat-latest:hover:not(:disabled) { background: var(--surface-3); }
+.chat-foot { position: relative; flex: none; padding: var(--s3) var(--s5) var(--s5); }
 .composer {
   position: relative;
   max-width: var(--col);

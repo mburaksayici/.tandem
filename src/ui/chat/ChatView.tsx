@@ -1,6 +1,6 @@
 import { append, isDictating, MicButton, takeDictation, useLive } from "./Dictation";
 import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
-import { AppWindow, ArrowUp, AtSign, Check, ChevronDown, Code, Copy, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Reply, Square, X } from "lucide-react";
+import { AppWindow, ArrowDown, ArrowUp, AtSign, Check, ChevronDown, Code, Copy, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Reply, Square, X } from "lucide-react";
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChatActionsContext, ConvContext, Prose, useCopied, type ChatActions } from "./Prose";
 import { FindBar } from "./FindBar";
@@ -13,6 +13,7 @@ import "./chat.css";
 import { api, serverUrl, subscribe } from "../lib/api";
 import { getDraft, setDraft } from "../lib/drafts";
 import { isSameCode, refLabel, refPrompt } from "./codeRefs";
+import { goToPlace, placeOf, readPlace, revisit, savePlace } from "./scroll";
 import { SidePanel } from "./ChangedFiles";
 import { ConvTitle } from "./ConvTitle";
 import { ConvControls, ConvSettings, useAddFolder } from "./ConvControls";
@@ -312,7 +313,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
 }
 
 /** A conversation in full: header, turns with tool calls and turn diffs, pending permissions, composer. */
-export function ChatView(props: { conv: Conversation; folders: Folder[]; latestOnly?: boolean; reading?: boolean } & ( // reading: full screen opens on the transcript, not in the text box
+export function ChatView(props: { conv: Conversation; folders: Folder[]; latestOnly?: boolean; reading?: boolean; side?: boolean } & ( // reading: full screen opens on the transcript, not in the text box; side: a compact chat with room for the Summary / Changes panel
   | { compact?: false; onExpand?: undefined; onCollapse: () => void; onClose: () => void }
   | { compact: true; onExpand?: undefined; onCollapse?: undefined; onClose?: undefined } // a side column (Diff mode): no header, tighter spacing; the host draws its own
   | { compact: true; onExpand: () => void; onCollapse: () => void; onClose: () => void } // the small canvas window: header with a big full-screen button
@@ -323,18 +324,35 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
   const convFolders = conv.folderIds.map((id) => props.folders.find((f) => f.id === id)).filter((f): f is Folder => !!f);
   const running = conv.state === "running" || conv.state === "needs-you";
   const scroller = useRef<HTMLDivElement>(null);
-  const pinned = useRef(true); // follow new content only while the user is at the bottom
+  const [left] = useState(() => placeOf(conv.id)); // where the user left this chat, if that is under six hours ago
+  const returnTo = useRef(left); // until the messages are in
+  const pinned = useRef(!left); // follow new content only while the user is at the bottom
+  const [away, setAway] = useState(false); // far enough up to offer the way down
+  const checkAway = () => { const el = scroller.current; if (el) setAway(el.scrollHeight - el.scrollTop - el.clientHeight > el.clientHeight / 2); };
+  const toLatest = () => {
+    pinned.current = true;
+    savePlace(conv.id, null);
+    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+    setAway(false);
+  };
+  // a pane can stay open for days: coming back to it counts as opening it
+  const visit = () => { if (!pinned.current && !returnTo.current && !revisit(conv.id)) toLatest(); };
   const attachRef = useRef<(files: File[]) => void>(() => undefined);
   const quoteRef = useRef<(text: string) => void>(() => undefined);
   const actions = useMemo<ChatActions>(() => ({ quote: (t) => quoteRef.current(t), attach: (f) => attachRef.current(f), diffs: chat.diffs }), [chat.diffs]);
   const [find, setFind] = useState<string | null>(null); // the find bar's opening text; null = closed
   const [dragging, setDragging] = useState(false);
   // latestOnly: mount with the last turn only; scrolling up draws the rest, keeping the view where it was
-  const [all, setAll] = useState(!props.latestOnly);
+  const [all, setAll] = useState(!props.latestOnly || !!left);
   const fromBottom = useRef<number | null>(null);
   const showAll = () => { const el = scroller.current; if (all || !el) return; fromBottom.current = el.scrollHeight - el.scrollTop; setAll(true); };
   const shownTurns = all ? turns : turns.slice(-1);
-  const jump = (turn: number) => scroller.current?.querySelector(`[data-turn="${turn}"]`)?.scrollIntoView({ block: "start" });
+  const jumpTo = useRef<number | null>(null); // a turn not drawn yet: scrolled to once showAll has drawn it
+  const jump = (turn: number) => {
+    const el = scroller.current?.querySelector(`[data-turn="${turn}"]`);
+    if (el) el.scrollIntoView({ block: "start" });
+    else if (!all) { jumpTo.current = turn; showAll(); }
+  };
   // on the canvas the fork opens; in Focus it arrives as its own pane
   const fork = (turn: number) => api("POST /api/conversations/:id/fork", { params: { id: conv.id }, body: { turn } })
     .then((copy) => { if (props.onCollapse) location.hash = `#/canvas/${copy.id}`; }, (err: Error) => chat.setError(err.message));
@@ -342,17 +360,24 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
   useEffect(() => { if (props.reading) scroller.current?.focus({ preventScroll: true }); }, []);
   useLayoutEffect(() => {
     const el = scroller.current;
+    if (el && returnTo.current && turns.length) {
+      if (!goToPlace(el, returnTo.current)) pinned.current = true;
+      returnTo.current = null;
+    }
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
+    checkAway();
   }, [turns, chat.streaming, chat.permissions]);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && fromBottom.current !== null) el.scrollTop = el.scrollHeight - fromBottom.current;
     fromBottom.current = null;
+    if (jumpTo.current !== null) jump(jumpTo.current);
+    jumpTo.current = null;
   }, [all]);
 
   return (
     <ConvContext.Provider value={conv}><ChatActionsContext.Provider value={actions}>
-    <div className="chat" data-compact={props.compact || undefined} data-dragging={dragging || undefined}
+    <div className="chat" data-compact={props.compact || undefined} data-dragging={dragging || undefined} onPointerEnter={visit} onFocusCapture={visit}
       onKeyDownCapture={(e) => { // ⌘F / Ctrl+F finds in this chat, not in the canvas around it
         if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "f") { e.preventDefault(); e.stopPropagation(); setFind(getSelection()?.toString().split("\n")[0]?.slice(0, 200) ?? ""); }
       }}
@@ -380,7 +405,14 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       {find !== null && <FindBar root={scroller} initial={find} onOpen={showAll} onClose={() => setFind(null)} />}
       <SelectionBar root={scroller} onQuote={actions.quote} onFind={setFind} />
       <div className="chat-scroll" ref={scroller} tabIndex={props.compact ? undefined : -1} onWheel={(e) => e.deltaY < 0 && showAll()}
-        onScroll={(e) => { const el = e.currentTarget; const wasPinned = pinned.current; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (wasPinned && !pinned.current) showAll(); }}>
+        onScroll={(e) => {
+          const el = e.currentTarget, wasPinned = pinned.current;
+          if (!el.clientHeight || returnTo.current) return; // hidden, or not back at its place yet
+          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          savePlace(conv.id, pinned.current ? null : readPlace(el));
+          checkAway();
+          if (wasPinned && !pinned.current) showAll();
+        }}>
         <div className="chat-col">
           {shownTurns.length < turns.length && <button className="btn-ghost chat-earlier" onClick={showAll}>Show {turns.length - shownTurns.length} earlier turns</button>}
           {shownTurns.map((t) => {
@@ -403,12 +435,14 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
       </div>
 
       <footer className="chat-foot">
-        <Composer conv={conv} running={running} compact={props.compact} reading={props.reading} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} quoteRef={quoteRef} onSend={chat.send} onStop={chat.interrupt} onError={chat.setError}
+        {away && <button className="btn-ghost chat-latest" aria-label="Go to the latest message" title="Go to the latest message"
+          onClick={() => { toLatest(); scroller.current?.closest<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true }); /* this button goes away; keep the keyboard in the chat */ }}><ArrowDown size={18} aria-hidden /></button>}
+        <Composer conv={conv} running={running} compact={props.compact} reading={props.reading} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} quoteRef={quoteRef} onSend={(...a) => { toLatest(); return chat.send(...a); }} onStop={chat.interrupt} onError={chat.setError}
           settings={<><ConvControls conv={conv} folders={props.folders} onError={chat.setError} /><ConvSettings conv={conv} onError={chat.setError} /></>}
           />
       </footer>
       </div>
-      {!props.compact && <SidePanel convId={conv.id} steps={conv.steps} onJump={jump} folders={props.folders} diffs={chat.diffs} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}
+      {(!props.compact || props.side) && <SidePanel convId={conv.id} steps={conv.steps} onJump={jump} folders={props.folders} diffs={chat.diffs} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}
       </div>
     </div>
     </ChatActionsContext.Provider></ConvContext.Provider>

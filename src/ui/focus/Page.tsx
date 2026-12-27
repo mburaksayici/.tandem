@@ -116,7 +116,7 @@ const Pane = memo(function Pane(props: { conv: Conversation; index: number; aler
         </button>
         <button className="icon-btn" aria-label="Hide pane" title="Hide pane: it comes back when it needs you or finishes" onClick={() => props.onHide(c.id)}><X size={14} aria-hidden /></button>
       </header>
-      <ChatView conv={c} folders={props.folders} compact latestOnly />
+      <ChatView conv={c} folders={props.folders} compact latestOnly side={props.zoomed} />
     </section>
   );
 });
