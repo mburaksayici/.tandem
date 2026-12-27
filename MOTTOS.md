@@ -453,6 +453,18 @@ add another theme for .tandem
 theme should be a very futuristic one.
 ```
 
+### 54
+```
+i want you to write a feature on tandem, but we need to discuss first, on showing 7 summaries per convo. on right hand side of full screen convo, summarising chunks of comvos. 
+
+right hand side of ful lconvo keeps code changes, which is great.  iwant it to be tabbed.  we want at most 7 summaries from bottom to top, one sentence summary of what happened. may be not  even a sentence, but 5-6 wrods 
+
+if 7 is filled, and if users input andor ais reply is valuable enough to add last one, remove from top and add to bot. we dont wanna summarise all, but we wanna update user on what happens. 
+but not all small updates require change, so it should worth it. 
+
+can you ask questions and plan this
+```
+
 ---
 
 ## B. Product mottos (extended)
