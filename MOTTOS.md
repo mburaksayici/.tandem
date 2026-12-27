@@ -446,6 +446,16 @@ last n days stays under the left pane. should be fixed. may be it should be more
 Suggest group should also have keep groups section that given the group which one you want to keep, you just click to checkbox, and others that are not kept either goes into those groups or be in the group that will be created new, so that it doesn't read ungrouped titles only. Existing group can stay but may not stay if user does not click that. And you should assume that we are grouping every conversation. Even though it's, let's say, chosen as last 3 days, okay?
 ```
 
+### 55
+```
+5. dont do one letter search. start from 3 letter. rank first doesnt makes sense? 
+6. ok to all. 
+1. i didnt get . you can id the tool use , and place the id if its re-read and during render read tool calls? do it in db so all stored once?  then one time save and cleanup. 
+```
+```
+screenshots, keep image if claude doesnt keep it. else, any blocker using from claude jsonl?
+```
+
 ---
 
 ## B. Product mottos (extended)
