@@ -71,7 +71,7 @@ function seed(panelId: string, folders: Folder[]) {
   const now = Date.now();
   const make = (i: number, title: string, summary: string, state: SessionState, folderIds: string[], age: number): Conversation => {
     const conv: Conversation = {
-      id: uid(), panelId, featureId: null, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, forkedFrom: null, agentSessionId: null, title, summary, state, status: "open", folderIds,
+      id: uid(), panelId, featureId: null, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, forkedFrom: null, agentSessionId: null, title, summary, steps: [], state, status: "open", folderIds,
       x: (i % 3) * 430, y: Math.floor(i / 3) * 300, costUsd: 0, tokens: 0, isApp: false, createdAt: now - age - 30 * MIN, updatedAt: now - age, closedAt: null,
     };
     convs.set(conv.id, conv);
@@ -107,10 +107,17 @@ function seed(panelId: string, folders: Folder[]) {
   const perm: PermissionRequest = { id: uid(), convId: b.id, toolName: "Bash", input: permTool, ts: now - 4 * MIN };
   perms.set(perm.id, perm);
 
-  make(2, "Flaky checkout e2e test", "The checkout spec raced the payment iframe. Replaced the fixed sleep with a wait on the `payment-ready` event; 50 runs green.", "done", ids(2), 22 * MIN);
+  const flaky = make(2, "Flaky checkout e2e test", "The checkout spec raced the payment iframe. Replaced the fixed sleep with a wait on the `payment-ready` event; 50 runs green.", "done", ids(2), 22 * MIN);
   make(3, "Invoice PDF shows the wrong currency", "The PDF template ignored the account locale and fell back to USD. Stopped on a failing snapshot test in the renderer.", "error", ids(0), 50 * MIN);
   make(4, "CSV export for finance", "Admin tool page that exports monthly payouts as CSV, with the columns finance asked for.", "idle", ids(2, 0), 3 * 60 * MIN);
   make(5, "Rate limiter for the public API", "Token bucket per API key in Redis, 429 with Retry-After, and a dashboard panel for rejected requests.", "done", ids(0, 1, 2), 26 * 60 * MIN);
+  a.steps = [{ turn: 1, text: "Moved refund credits to the queue" }];
+  // a longer one: seven lines, turn 5 ("thanks") got none
+  ["Reproduced the checkout race locally", "Traced it to the payment iframe", "Replaced sleep with payment-ready wait", "Ran the spec 50 times, green", "", "Found the same race in refunds", "Fixed the refund spec too", "Added a lint rule against sleeps"].forEach((text, i) => {
+    append(flaky.id, i + 1, "user", text ? `Next: ${text.toLowerCase()}.` : "thanks");
+    say(flaky.id, i + 1, text ? `${text}.\n\n${flaky.summary}` : "You're welcome.");
+    if (text) flaky.steps.push({ turn: i + 1, text });
+  });
   for (const c of convs.values()) if (!messages.has(c.id)) {
     append(c.id, 1, "user", `Please take this on: ${c.title.toLowerCase()}.`);
     say(c.id, 1, c.summary);
@@ -200,7 +207,7 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (area === "conversations" && !id && method === "POST") {
     const now = Date.now();
     const c: Conversation = {
-      id: uid(), panelId: body.panelId, featureId: null, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, forkedFrom: null, agentSessionId: null, title: body.prompt.slice(0, 48), summary: "", state: "running",
+      id: uid(), panelId: body.panelId, featureId: null, agent: "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, forkedFrom: null, agentSessionId: null, title: body.prompt.slice(0, 48), summary: "", steps: [], state: "running",
       status: "open", folderIds: body.folderIds, x: body.x, y: body.y, costUsd: 0, tokens: 0, isApp: false, createdAt: now, updatedAt: now, closedAt: null,
     };
     convs.set(c.id, c);
@@ -278,7 +285,7 @@ function pastConvs(): Conversation[] {
     ["Fix invoice rounding", "Three bags at 9.99 showed 29.96. Money now works in integer cents and rounds once, at the end, with a test for 3 × 9.99.", 152],
   ].map(([title, summary, days], i) => ({
     id: `past-${i}`, panelId: "", featureId: null, agent: i % 3 === 2 ? "codex" : "claude", model: null, permissionMode: "default", effort: null, thinking: true, remote: false, remoteUrl: null, forkedFrom: null, agentSessionId: null,
-    title: title as string, summary: summary as string, state: "done", status: "closed", folderIds: [], x: 0, y: 0, isApp: false, costUsd: 0, tokens: 0,
+    title: title as string, summary: summary as string, steps: [], state: "done", status: "closed", folderIds: [], x: 0, y: 0, isApp: false, costUsd: 0, tokens: 0,
     createdAt: now - (days as number) * DAY - 40 * MIN, updatedAt: now - (days as number) * DAY, closedAt: now - (days as number) * DAY,
   }));
   return past;

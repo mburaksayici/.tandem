@@ -470,10 +470,20 @@ button.conv-chip:hover, button.conv-chip[aria-expanded="true"] { background: var
 .perm-plan .perm-head > svg { color: var(--accent); }
 .perm-plan-body { max-height: min(50vh, 460px); overflow: auto; padding: var(--s3) var(--s4); border-radius: var(--r1); background: var(--fill-1); }
 
-/* ---- body row: the chat, and (big window only) the files changing on the right ---- */
+/* ---- body row: the chat, and (big window only) the summary and the files changing on the right ---- */
 .chat-body { flex: 1; min-height: 0; display: flex; }
 .chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .changed { flex: none; width: 280px; overflow-y: auto; padding: var(--s4) var(--s2); background: var(--bg-app); }
+.changed > .seg { display: flex; margin: 0 var(--s2) var(--s4); }
+.changed > .seg button { flex: 1; }
+.side-empty { margin: 0 var(--s2); font-size: var(--t-sm); color: var(--text-dim); }
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps button {
+  width: 100%; padding: var(--s2); border: 0; border-radius: var(--r1); background: none;
+  color: var(--text-dim); font-size: var(--t-ui); line-height: 1.4; text-align: left; overflow-wrap: anywhere;
+}
+.steps li:last-child button { color: var(--text); font-weight: 550; }
+.steps button:hover { background: var(--fill-1); color: var(--text); }
 .changed-head { margin: 0 var(--s2) var(--s3); font-size: var(--t-meta); font-weight: 550; color: var(--text-faint); }
 .changed-others { margin-top: var(--s6); padding-top: var(--s4); border-top: var(--hairline) solid var(--line); }
 .changed-others ~ section { opacity: 0.7; }

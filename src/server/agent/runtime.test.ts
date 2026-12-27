@@ -21,7 +21,7 @@ const ask = (o: Options, toolName: string, input: Record<string, unknown>, signa
 let db: Database;
 let events: ServerEvent[];
 let mainCalls: { options: Options; prompts: string[] }[];
-let title: { title: string; summary: string } | null;
+let title: { title: string; summary: string; steps?: unknown } | null;
 let transcriptExists: boolean;
 let sentUuids: Set<string>;
 let remoteCalls: boolean[];
@@ -156,6 +156,28 @@ test("the model titles once; later turns and renames keep the title", async () =
   await rt.send(conv.id, "again");
   await until(() => getConversation(db, conv.id)!.summary === "Second turn.");
   expect(getConversation(db, conv.id)!.title).toBe("Add README");
+});
+
+test("a turn worth it adds a line, one that is not adds nothing, a fork takes only its turns' lines", async () => {
+  const rt = runtime(async function* () { yield say("Done."); yield ok("Done."); });
+  const step = (turn: number) => ({ turn, text: `Did thing ${turn}` });
+  title = { title: "T", summary: "one", steps: [step(1)] };
+  const conv = await rt.create(conv0);
+  const turn = async (summary: string, steps: unknown) => {
+    title = { title: "T", summary, steps };
+    await rt.send(conv.id, "next");
+    await until(() => getConversation(db, conv.id)!.summary === summary);
+    return getConversation(db, conv.id)!.steps;
+  };
+  await until(() => getConversation(db, conv.id)!.summary === "one");
+  expect(await turn("two", [])).toEqual([step(1)]);
+  expect(await turn("three", "nonsense")).toEqual([step(1)]);
+  expect(await turn("four", [step(4)])).toEqual([step(1), step(4)]);
+  expect((await rt.fork(conv.id, undefined, 2)).steps).toEqual([step(1)]);
+  title = null; // the helper fails: the summary falls back to the reply, the lines stay
+  await rt.send(conv.id, "next");
+  await until(() => getConversation(db, conv.id)!.summary === "Done.");
+  expect(getConversation(db, conv.id)!.steps).toEqual([step(1), step(4)]);
 });
 
 test("title query failure falls back to the last reply as summary", async () => {

@@ -13,7 +13,7 @@ import "./chat.css";
 import { api, serverUrl, subscribe } from "../lib/api";
 import { getDraft, setDraft } from "../lib/drafts";
 import { isSameCode, refLabel, refPrompt } from "./codeRefs";
-import { ChangedFiles } from "./ChangedFiles";
+import { SidePanel } from "./ChangedFiles";
 import { ConvTitle } from "./ConvTitle";
 import { ConvControls, ConvSettings, useAddFolder } from "./ConvControls";
 import { PermissionCard } from "./PermissionCard";
@@ -334,6 +334,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
   const fromBottom = useRef<number | null>(null);
   const showAll = () => { const el = scroller.current; if (all || !el) return; fromBottom.current = el.scrollHeight - el.scrollTop; setAll(true); };
   const shownTurns = all ? turns : turns.slice(-1);
+  const jump = (turn: number) => scroller.current?.querySelector(`[data-turn="${turn}"]`)?.scrollIntoView({ block: "start" });
   // on the canvas the fork opens; in Focus it arrives as its own pane
   const fork = (turn: number) => api("POST /api/conversations/:id/fork", { params: { id: conv.id }, body: { turn } })
     .then((copy) => { if (props.onCollapse) location.hash = `#/canvas/${copy.id}`; }, (err: Error) => chat.setError(err.message));
@@ -385,7 +386,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
           {shownTurns.map((t) => {
             const diff = chat.diffs.find((d) => d.turn === t.turn);
             return (
-              <section key={t.turn} className="turn" aria-label={`Turn ${t.turn}`} data-latest={t === turns.at(-1) || undefined}>
+              <section key={t.turn} className="turn" data-turn={t.turn} aria-label={`Turn ${t.turn}`} data-latest={t === turns.at(-1) || undefined}>
                 <Items items={t.items} folders={props.folders} live={running && t === turns.at(-1)} />
                 {t === turns.at(-1) && chat.streaming && <Prose text={chat.streaming} live />}
                 {diff && diff.files.length > 0 && <TurnDiffRow diff={diff} />}
@@ -407,7 +408,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
           />
       </footer>
       </div>
-      {!props.compact && <ChangedFiles convId={conv.id} folders={props.folders} diffs={chat.diffs} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}
+      {!props.compact && <SidePanel convId={conv.id} steps={conv.steps} onJump={jump} folders={props.folders} diffs={chat.diffs} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}
       </div>
     </div>
     </ChatActionsContext.Provider></ConvContext.Provider>

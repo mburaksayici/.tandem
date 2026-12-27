@@ -16,7 +16,7 @@ import {
   updateConversation, type ConversationPatch, forkTitle, listOpenConversations,
 } from "./store";
 import { askHelper } from "./helper";
-import { clip, contextPreamble, generateTitle, lastAssistantText } from "./title";
+import { addSteps, clip, contextPreamble, generateTitle, lastAssistantText } from "./title";
 
 export interface TurnHooks {
   beforeTurn?(conv: Conversation, turn: number): Promise<void>; // a user message is about to start `turn`
@@ -281,9 +281,10 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     const messages = listMessages(db, convId);
     const first = messages.find((m) => m.role === "user")?.text;
     try {
-      const { title, summary } = await generateTitle(askHelper(db, sdkFor), messages);
+      const { title, summary, steps } = await generateTitle(askHelper(db, sdkFor), messages, mustGet(convId).steps);
+      const now = mustGet(convId); // it may have moved on while the helper wrote
       // the model names a conversation once: only while it still has the quick title from its first prompt, so a rename sticks
-      patch(convId, mustGet(convId).title === clip(first || "Image", 60) ? { title, summary } : { summary });
+      patch(convId, { summary, steps: addSteps(now.steps, steps, messages.at(-1)?.turn ?? 0), ...(now.title === clip(first || "Image", 60) && { title }) });
     } catch (err) {
       console.error(`[agent] title/summary query failed for ${convId}, using the last reply:`, err);
       const text = lastAssistantText(messages);
@@ -315,7 +316,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
     while (cards.some((c) => Math.abs(c.x - at.x) < 380 && Math.abs(c.y - at.y) < 230)) at.y += 240;
     let copy = insertConversation(db, {
       panelId: from.panelId, agent: from.agent, model: from.model, permissionMode: from.permissionMode, effort: from.effort, thinking: from.thinking,
-      agentSessionId: session, title: forkTitle(db, from), forkedFrom: from.id, summary: from.summary, state: "idle", status: "open",
+      agentSessionId: session, title: forkTitle(db, from), forkedFrom: from.id, summary: from.summary, steps: from.steps.filter((s) => s.turn <= upTo), state: "idle", status: "open",
       folderIds: from.folderIds, ...at, isApp: false, closedAt: null,
     });
     if (from.featureId) copy = updateConversation(db, copy.id, { featureId: from.featureId });

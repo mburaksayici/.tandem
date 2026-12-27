@@ -27,3 +27,18 @@ test("a database from before forks were linked opens, keeps its rows, and opens 
     db.close();
   }
 });
+
+test("a database from before the summary lines opens, keeps its rows, and opens again", () => {
+  const path = join(mkdtempSync(join(tmpdir(), "tandem-db-")), "t.db");
+  const old = new Database(path, { create: true });
+  old.exec(schema.replace(" steps TEXT NOT NULL DEFAULT '[]',", ""));
+  expect(old.query("SELECT 1 FROM pragma_table_info('conversations') WHERE name = 'steps'").get()).toBeNull();
+  old.run('INSERT INTO panels (id, name, "order", created_at) VALUES (\'p\', \'P\', 0, 0)');
+  old.run("INSERT INTO conversations (id, panel_id, title, created_at, updated_at) VALUES ('c', 'p', 'Old one', 0, 0)");
+  old.close();
+  for (let i = 0; i < 2; i++) {
+    const db = openDb(path);
+    expect(db.query("SELECT title, steps FROM conversations").all()).toEqual([{ title: "Old one", steps: "[]" }]);
+    db.close();
+  }
+});

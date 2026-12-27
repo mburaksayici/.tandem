@@ -1,4 +1,4 @@
-import type { ChangedFile, Folder, TurnDiff } from "@shared/types";
+import type { ChangedFile, ConvStep, Folder, TurnDiff } from "@shared/types";
 import { FileText } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
@@ -17,22 +17,52 @@ function useUncommitted(convId: string, refresh: unknown) {
 
 const key = (f: ChangedFile) => `${f.folderId}:${f.path}`;
 
-/** Right-hand list of the uncommitted files, per folder: the ones this conversation's turns touched first, the rest below. Drag one into the message box to mention it. */
-export function ChangedFiles(props: { convId: string; folders: Folder[]; diffs: TurnDiff[]; refresh: unknown; onOpen: () => void }) {
+type Tab = "summary" | "changes";
+const TAB_KEY = "tandem.chat.sideTab";
+
+/** Right of a full-screen chat, two tabs: what happened so far in a few short lines, and the uncommitted files. */
+export function SidePanel(props: { convId: string; steps: ConvStep[]; folders: Folder[]; diffs: TurnDiff[]; refresh: unknown; onOpen: () => void; onJump: (turn: number) => void }) {
   const files = useUncommitted(props.convId, props.refresh);
-  if (!files.length) return null;
+  const [tab, setTab] = useState<Tab>(() => (localStorage.getItem(TAB_KEY) === "changes" ? "changes" : "summary"));
+  const pick = (t: Tab) => { setTab(t); localStorage.setItem(TAB_KEY, t); };
+  return (
+    <aside className="changed" aria-label="Summary and changed files">
+      <div className="seg" role="tablist">
+        <button role="tab" aria-selected={tab === "summary"} onClick={() => pick("summary")}>Summary</button>
+        <button role="tab" aria-selected={tab === "changes"} onClick={() => pick("changes")}>Changes{files.length > 0 && ` ${files.length}`}</button>
+      </div>
+      {tab === "summary" ? <Steps steps={props.steps} onJump={props.onJump} />
+        : files.length ? <ChangedFiles {...props} files={files} />
+        : <p className="side-empty">No uncommitted changes.</p>}
+    </aside>
+  );
+}
+
+/** Oldest on top, newest at the bottom, like the chat; a click goes to the turn a line came from. */
+function Steps({ steps, onJump }: { steps: ConvStep[]; onJump: (turn: number) => void }) {
+  if (!steps.length) return <p className="side-empty">No summary yet. Lines appear here as work gets done.</p>;
+  return (
+    <ol className="steps" aria-live="polite">
+      {steps.map((s) => <li key={s.turn}><button title="Go to this turn" onClick={() => onJump(s.turn)}>{s.text}</button></li>)}
+    </ol>
+  );
+}
+
+/** The uncommitted files, per folder: the ones this conversation's turns touched first, the rest below. Drag one into the message box to mention it. */
+function ChangedFiles(props: { files: ChangedFile[]; folders: Folder[]; diffs: TurnDiff[]; onOpen: () => void }) {
+  const { files } = props;
   const mine = new Set(props.diffs.flatMap((d) => d.files.map(key)));
   const ours = files.filter((f) => mine.has(key(f)));
   const others = files.filter((f) => !mine.has(key(f)));
   return (
-    <aside className="changed" aria-label="Changed files">
+    <>
       <h2 className="changed-head">Changed in this conversation <b>{ours.length}</b></h2>
-      <FileGroups files={ours} {...props} />
+      <FileGroups {...props} files={ours} />
       {others.length > 0 && <>
         <h2 className="changed-head changed-others">Not changed in this conversation <b>{others.length}</b></h2>
-        <FileGroups files={others} {...props} />
+        <FileGroups {...props} files={others} />
       </>}
-    </aside>
+    </>
   );
 }
 

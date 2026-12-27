@@ -121,6 +121,9 @@ export interface Feature {
   createdAt: Ms;
 }
 
+/** One short line of the Summary tab: what a turn brought. */
+export interface ConvStep { turn: number; text: string }
+
 export interface Conversation {
   id: Id;
   panelId: Id;
@@ -136,6 +139,7 @@ export interface Conversation {
   agentSessionId: string | null; // Claude Agent SDK session id, used for resume
   title: string;
   summary: string;
+  steps: ConvStep[]; // what happened so far, oldest first; at most 7, an 8th drops the oldest
   state: SessionState;
   status: "open" | "closed"; // closed = off the canvas, in history
   folderIds: Id[]; // connected folders; first is the primary (cwd)
