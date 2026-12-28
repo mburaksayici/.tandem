@@ -1,7 +1,7 @@
 // Timeline entries: one per conversation (on close, or backfilled for open and imported ones) or per "log this" (on demand).
 import type { Database } from "bun:sqlite";
 import type { Conversation, Id, Ms, TimelineCommit, TimelineEntry, TurnDiff } from "@shared/types";
-import { getConversation, listMessages } from "../agent/store";
+import { getConversation, listTexts } from "../agent/store";
 import { clip, lastAssistantText } from "../agent/title";
 import type { ServerCtx } from "../ctx";
 import { readCommits } from "./gitlog";
@@ -60,7 +60,7 @@ export async function createTimelineEntry(
   const touched = new Set([...diffFolders(db, convId), ...commits.map((c) => c.folderId)]);
   const folderIds = touched.size ? folders.map((f) => f.id).filter((id) => touched.has(id)) : folders.map((f) => f.id);
   // stretch messages: what happened since the previous entry; all of it the first time
-  const all = listMessages(db, convId);
+  const all = listTexts(db, convId);
   const recent = all.filter((m) => m.ts > since);
   const messages = earlier.length && recent.length ? recent : all;
 

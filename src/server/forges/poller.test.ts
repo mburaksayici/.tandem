@@ -56,6 +56,16 @@ test("each repo is polled once on its own forge; folders without a known remote 
   expect(statuses.map((s) => [s.folderId, s.forge, s.repo])).toEqual([["f0", "github", "acme/api"], ["f1", "gitlab", "g/sub/web"], ["f2", "github", "acme/api"]]);
 });
 
+test("two repos on one host read its credential once per poll", async () => {
+  let reads = 0;
+  const forges = new Proxy({}, { get: () => ({ snapshot: async (ref: RepoRef) => snap(ref, "success") }) }) as Record<ForgeKind, Forge>;
+  poller = createRepoPoller({ db: setup(["git@github.com:acme/api.git", "git@github.com:acme/web.git"]), emit: () => {}, forges, readCredential: async () => (reads++, { cred: { token: "t" } }) });
+  await poller.poll();
+  expect(reads).toBe(1);
+  await poller.poll();
+  expect(reads).toBe(2);
+});
+
 test("no credential: status says so and the forge is never called", async () => {
   const { poller, calls } = make(["git@github.com:acme/api.git"], {}, false);
   expect((await poller.statuses())[0]!.error).toBe("no token");

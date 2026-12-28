@@ -5,7 +5,12 @@
   </picture>
 </p>
 
-<p align="center"><b>The bottleneck isn't the human, it's the IDE.</b><br>A desktop IDE for running many coding agents without getting lost in chat windows.</p>
+<p align="center"><b>.tandem, optimized for your focus.</b><br>The bottleneck isn't the human, it's the IDE.<br>A desktop IDE for running many coding agents without getting lost in chat windows.</p>
+
+<p align="center">
+  <a href="https://youtu.be/wHV1DYf2708"><img src="assets/launch-video.jpg" alt="Watch the 4-minute .tandem video: Your IDE is the bottleneck" width="640"></a>
+  <br><a href="https://youtu.be/wHV1DYf2708">Watch the video (3:48)</a> · <a href="https://youtube.com/shorts/cJJlp3GkN7o">55-second version</a>
+</p>
 
 ---
 

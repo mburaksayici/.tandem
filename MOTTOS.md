@@ -467,6 +467,16 @@ can you ask questions and plan this
 
 ### 55
 ```
+5. dont do one letter search. start from 3 letter. rank first doesnt makes sense? 
+6. ok to all. 
+1. i didnt get . you can id the tool use , and place the id if its re-read and during render read tool calls? do it in db so all stored once?  then one time save and cleanup. 
+```
+```
+screenshots, keep image if claude doesnt keep it. else, any blocker using from claude jsonl?
+```
+
+### 56
+```
 can you also make state on convo scrools? İ WANT İT TO RESET EVERY 6 HOURS, NOT exactly at 6 hours but pane is accessed, check state where was the scroll, if its moret han 6 hours, just scroll down to lates,t if its within 6 hours, let it be. also when we are so up, have a button to go to bottom.
 ```
 

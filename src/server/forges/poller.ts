@@ -30,13 +30,13 @@ export function createRepoPoller(deps: PollerDeps) {
   let inFlight: Promise<void> | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  async function pollRepo(ref: RepoRef, folderId: string): Promise<Status> {
+  async function pollRepo(ref: RepoRef, folderId: string, readCredential: PollerDeps["readCredential"]): Promise<Status> {
     const key = refKey(ref);
     const prev = byRepo.get(key) ?? empty(ref, 0);
     const stale = (error: string): Status => ({ ...prev, error });
     const hostKey = `${ref.forge}:${ref.host}`;
     if (now() < (pausedUntil.get(hostKey) ?? 0)) return stale("rate limited");
-    const found = await deps.readCredential(ref.forge, ref.host);
+    const found = await readCredential(ref.forge, ref.host);
     if (!found) return stale("no token");
     try {
       const raw = { ...(await deps.forges[ref.forge].snapshot(ref, found.cred)), fetchedAt: now() };
@@ -59,11 +59,17 @@ export function createRepoPoller(deps: PollerDeps) {
     // forges are independent: poll them in parallel, repos on one forge one at a time (kind to rate limits)
     const byForge = new Map<ForgeKind, { id: string; ref: RepoRef }[]>();
     for (const f of repos.values()) byForge.set(f.ref.forge, [...(byForge.get(f.ref.forge) ?? []), f]);
+    // reading one runs up to three commands, so once per host and poll, not per repo
+    const creds = new Map<string, ReturnType<PollerDeps["readCredential"]>>();
+    const readCredential: PollerDeps["readCredential"] = (forge, host) => {
+      const key = `${forge}:${host}`;
+      return creds.get(key) ?? creds.set(key, deps.readCredential(forge, host)).get(key)!;
+    };
     await Promise.all([...byForge.values()].map(async (list) => {
       for (const { ref, id } of list) {
         const key = refKey(ref);
         const prev = byRepo.get(key);
-        const next = await pollRepo(ref, id);
+        const next = await pollRepo(ref, id, readCredential);
         byRepo.set(key, next);
         // fetchedAt alone changing is not news
         if (prev && JSON.stringify({ ...prev, fetchedAt: 0 }) === JSON.stringify({ ...next, fetchedAt: 0 })) continue;

@@ -1,8 +1,9 @@
 // Card text: a quick title from the prompt, a helper-agent side query for title + summary, and the context
 // preamble for a conversation whose Claude Code session is gone.
 import { z } from "zod";
-import type { Conversation, ConvStep, Message } from "@shared/types";
+import type { Conversation, ConvStep } from "@shared/types";
 import type { Ask } from "./helper";
+import type { TextMessage } from "./store";
 
 /** Whitespace collapsed, cut to `max` characters with an ellipsis. */
 export const clip = (text: string, max: number) => {
@@ -27,7 +28,7 @@ const titleJob = {
   },
 };
 
-const transcriptOf = (messages: Message[]) =>
+const transcriptOf = (messages: TextMessage[]) =>
   messages.filter((m) => m.role === "user" || m.role === "assistant").map((m) => `${m.role}: ${m.text}`).join("\n");
 
 const MAX_STEPS = 7;
@@ -35,7 +36,7 @@ const MAX_STEPS = 7;
 const room = (steps: ConvStep[]) => (steps.length ? 1 : MAX_STEPS);
 
 /** Each turn after `after` in brief: what the user asked, and the agent's last reply. */
-function outline(messages: Message[], after: number): string {
+function outline(messages: TextMessage[], after: number): string {
   const turns = new Map<number, { asked: string[]; reply: string }>();
   for (const m of messages) {
     if (m.turn <= after || (m.role !== "user" && m.role !== "assistant")) continue;
@@ -56,7 +57,7 @@ export function addSteps(current: ConvStep[], proposed: ConvStep[], lastTurn: nu
 }
 
 /** One cheap one-shot on the helper agent: title, summary, and the new lines for the Summary tab (often none). Throws if it fails or returns something off-schema. */
-export async function generateTitle(ask: Ask, messages: Message[], steps: ConvStep[]): Promise<{ title: string; summary: string; steps: ConvStep[] }> {
+export async function generateTitle(ask: Ask, messages: TextMessage[], steps: ConvStep[]): Promise<{ title: string; summary: string; steps: ConvStep[] }> {
   // shortcut: keeps the last 6000 chars only, fine for a card; summarise older turns if titles drift
   const prompt = [
     `Conversation:\n${transcriptOf(messages).slice(-6000)}`,
@@ -70,10 +71,10 @@ export async function generateTitle(ask: Ask, messages: Message[], steps: ConvSt
 }
 
 /** Fallback card summary: the last thing the agent said. */
-export const lastAssistantText = (messages: Message[]) => messages.findLast((m) => m.role === "assistant")?.text ?? "";
+export const lastAssistantText = (messages: TextMessage[]) => messages.findLast((m) => m.role === "assistant")?.text ?? "";
 
 /** Prepended to the first prompt of a fresh session that continues an old conversation. */
-export function contextPreamble(conv: Conversation, earlier: Message[]): string {
+export function contextPreamble(conv: Conversation, earlier: TextMessage[]): string {
   const recent = earlier.filter((m) => m.role === "user" || m.role === "assistant").slice(-8);
   return [
     "Context: this continues an earlier conversation whose Claude Code session is no longer available.",

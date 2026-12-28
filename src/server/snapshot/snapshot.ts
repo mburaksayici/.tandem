@@ -70,7 +70,7 @@ export function takeSnapshot(ctx: ServerCtx, folder: FolderRef): Promise<string>
     // a tracked file that grows past 5 MB keeps its last small version. Upgrade if users snapshot media folders.
     const changed = (await g("ls-files", "-z", "-o", "-m", "--exclude-standard")).split("\0").filter(Boolean);
     const tooBig = changed.filter((p) => (statSync(join(folder.path, p), { throwIfNoEntry: false })?.size ?? 0) > MAX_FILE_BYTES);
-    await g("add", "-A", "--", ".", ...tooBig.map((p) => `:(exclude,literal)${p}`));
+    if (changed.length) await g("add", "-A", "--", ".", ...tooBig.map((p) => `:(exclude,literal)${p}`));
 
     const [tree, head] = await Promise.all([g("write-tree"), run(["--git-dir", snap, "rev-parse", "HEAD", "HEAD^{tree}"])]);
     // A fresh repo has no HEAD yet, so rev-parse fails and the first commit has no parent.
@@ -143,9 +143,10 @@ export async function compareToRepo(ctx: ServerCtx, folder: FolderRef, scope: Co
   if (!base || !SHA.test(base)) return null;
   const after = await takeSnapshot(ctx, folder);
   const snap = snapshotDir(ctx, folder.id);
-  if ((await run(["--git-dir", snap, "cat-file", "-e", `${base}^{commit}`])).code !== 0) {
-    await git(["--git-dir", snap, "fetch", "-q", "--no-tags", folder.path, base]);
+  await serial(folder.id, async () => { // two fetches at once would fight over git's shallow.lock
+    if ((await run(["--git-dir", snap, "cat-file", "-e", `${base}^{commit}`])).code === 0) return;
+    await git(["--git-dir", snap, "fetch", "-q", "--no-tags", "--depth=1", folder.path, base]); // the diff needs this commit's files, not the repo's history
     await git(["--git-dir", snap, "update-ref", `refs/tandem/base/${base}`, base]); // keeps it from gc
-  }
+  });
   return { base, after, label, files: await diffSnapshots(ctx, folder, base, after) };
 }

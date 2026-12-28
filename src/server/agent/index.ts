@@ -2,6 +2,7 @@ import { zAnswerPermission, zCreateConversation, zFork, zSendMessage, zUpdateCon
 import type { Conversation } from "@shared/types";
 import type { ServerCtx } from "../ctx";
 import { HttpError, route, type AreaRoutes } from "../route";
+import { IMAGE_NAME, imagePath } from "./images";
 import { createAgentRuntime, type AgentRuntime } from "./runtime";
 import { getConversation, listMessages, listOpenConversations, panelFolders, setConversationFolders, updateConversation } from "./store";
 
@@ -81,6 +82,11 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
       if (!/^[0-9a-f-]{36}$/.test(params.uuid!) || !/^\d$/.test(params.n!)) throw new HttpError(400, "bad image address");
       const img = await rt.image(found(params.id!).id, params.uuid!, Number(params.n));
       return new Response(img.bytes, { headers: { "Content-Type": img.mediaType, "Cache-Control": "private, max-age=31536000, immutable" } });
+    }),
+    route("GET /api/images/:name", async ({ params }) => {
+      const file = IMAGE_NAME.test(params.name!) && Bun.file(imagePath(db, params.name!));
+      if (!file || !(await file.exists())) throw new HttpError(404, "no such image");
+      return new Response(file, { headers: { "Content-Type": file.type, "Cache-Control": "private, max-age=31536000, immutable" } });
     }),
     route("POST /api/conversations/:id/interrupt", async ({ params }) => {
       await rt.interrupt(found(params.id!).id);

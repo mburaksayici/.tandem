@@ -9,6 +9,7 @@ import type { ServerCtx } from "./ctx";
 import { EVENTS_TOPIC, startServer, type Mount } from "./server";
 import { createStt } from "./stt";
 import { openDb } from "./store/db";
+import { slimStoredMessages } from "./store/slim";
 import { createVscode } from "./vscode";
 import { ensureInstalled } from "./vscode/process";
 import { migrateLegacyDataDir } from "./store/legacy";
@@ -36,3 +37,4 @@ const combine = (a: Mount, b: Mount): Mount => {
 };
 server = startServer({ port: Number(process.env.TANDEM_PORT ?? 0), token, routes: [...areas.flatMap((area) => area(ctx)), ...vscode.routes], mount: combine(vscode.mount, createStt(token)) });
 console.log(`TANDEM_READY ${JSON.stringify({ port: server.port, token })}`);
+slimStoredMessages(ctx.db).catch((err) => console.error("[slim] cleaning old messages failed; trying again at the next start:", err));

@@ -3,7 +3,7 @@ import { FileText } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 
-/** Uncommitted files of a conversation, refetched when `refresh` changes (a turn ended, a diff landed). */
+/** Uncommitted files of a conversation, refetched when `refresh` changes (a turn ended, its diff landed): each fetch snapshots the folders. */
 function useUncommitted(convId: string, refresh: unknown) {
   const [files, setFiles] = useState<ChangedFile[]>([]);
   useEffect(() => {
