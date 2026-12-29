@@ -511,6 +511,17 @@ not sure its copurighted name. may be we can have sth more generic
 no. sth odesnt match. we are the humans are the ones message in channel first each. without any headline. the text is ours. fix that.
 ```
 
+### 60
+```
+read that. https://superdesign.dev/blog/ui-design-prompts?utm_source=chatgpt.com#4-auth--onboarding according to this principles, i want you to recreate  app in design way. include also antropic frotnend design . especlially also https://github.com/sandipmandalgit/design_taste/tree/main 
+
+read, create action steps with multi agents, redesign the app in terms of not the functionality, but rather improving what we hasve in terms of terminology. 
+
+currently what we have, commit push to main, and then start applying those principles.
+
+RAN THE SWARM OF  AGENTS AS WE HAVE 100 JOHNNY IVE
+```
+
 ---
 
 ## B. Product mottos (extended)
