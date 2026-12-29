@@ -470,6 +470,37 @@ can you ask questions and plan this
 can you also make state on convo scrools? İ WANT İT TO RESET EVERY 6 HOURS, NOT exactly at 6 hours but pane is accessed, check state where was the scroll, if its moret han 6 hours, just scroll down to lates,t if its within 6 hours, let it be. also when we are so up, have a button to go to bottom.
 ```
 
+### 56
+```
+I realize on the focus mode when I talk and when other agents are also, jumping, so they place to the screen that I talk, and conversation that I talk, and probably text box that I am typing to. So fix this make this conversation to be latest, because it's the new one, right? I'm still talking, so it's the newest one. Make the one that I talk on the left hand side, or on the newest one, or let's say it's newest one. So don't let other pings from other conversations replace the session, the conversation that I talk in the focus mode on the left hand side on the focus mode, or the newest one pane on the focus mode, probably top left or left on the 2x1. Okay.
+```
+
+### 57
+```
+I want you to create slack mode for the canvas. idea is simple. 
+
+each panel = slack commınity like a new company. 
+each group = slack channel 
+each message in  canvas, with dates = message in slack channel, 
+turns in convo, reply to a thread. 
+catch up, agents pinging us. across panels pinging also switches. 
+
+do good big research on who does that online
+```
+
+### 58
+```
+reserach slack on how shoudl we integrate all. 
+ i wanswitch button on top right, to get into switch mode to convert all ui to slack mode. 
+
+not sure its copurighted name. may be we can have sth more generic
+```
+
+### 59
+```
+no. sth odesnt match. we are the humans are the ones message in channel first each. without any headline. the text is ours. fix that.
+```
+
 ---
 
 ## B. Product mottos (extended)
