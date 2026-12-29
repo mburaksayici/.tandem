@@ -2,7 +2,7 @@
    Loaded before the area stylesheets, so a copy left in an area would win: delete it there instead. */
 
 /* ---- buttons: one filled per view (primary), raised (ghost, bar, expand), quiet (head, icon) ---- */
-.btn-primary, .btn-ghost, .btn-danger, .btn-warn, .bar-btn, .expand-btn {
+.btn-primary, .btn-ghost, .btn-danger, .bar-btn, .expand-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -25,18 +25,16 @@
 
 .btn-primary, .bar-primary { background: var(--primary); color: var(--primary-fg); font-weight: 600; }
 .btn-danger { background: var(--err); color: var(--bg); font-weight: 600; } /* only the last step of a delete */
-.btn-warn { background: var(--warn-soft); color: var(--warn-ink); }
-.btn-warn:hover:not(:disabled) { background: color-mix(in srgb, var(--warn) 20%, transparent); }
 :is(.btn-primary, .bar-primary):hover:not(:disabled) { background: var(--primary-hover); }
 .btn-danger:hover:not(:disabled) { filter: brightness(1.08); }
 .bar-primary > svg { color: inherit; }
 
 /* disabled, one look: no fill, no shadow, dim text at full strength. A faded fill reads as a live grey button */
-:is(.btn-primary, .btn-danger, .btn-warn, .bar-primary, .btn-ghost, .bar-btn, .expand-btn, .head-btn, .icon-btn, .tab-add):disabled { background: var(--fill-1); color: var(--text-faint); box-shadow: none; filter: none; }
+:is(.btn-primary, .btn-danger, .bar-primary, .btn-ghost, .bar-btn, .expand-btn, .head-btn, .icon-btn, .tab-add):disabled { background: var(--fill-1); color: var(--text-faint); box-shadow: none; filter: none; }
 :is(.head-btn, .icon-btn, .tab-add):disabled { background: none; }
 
 /* press feedback: the control answers the click before the result arrives */
-:is(.btn-primary, .btn-ghost, .btn-danger, .btn-warn, .bar-btn, .expand-btn, .icon-btn, .composer-send):active:not(:disabled) { transform: scale(0.97); }
+:is(.btn-primary, .btn-ghost, .btn-danger, .bar-btn, .expand-btn, .icon-btn, .composer-send):active:not(:disabled) { transform: scale(0.97); }
 :is(.btn-primary, .btn-danger, .bar-primary):active:not(:disabled) { filter: brightness(0.92); }
 
 .icon-btn, .head-btn {
@@ -190,3 +188,9 @@ kbd {
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .pop { background: var(--surface); } }
 .modal, .tk-dialog { background: var(--surface); } /* over a dimmed page, glass only turns grey */
+
+/* ---- a header button's list (Menu) ---- */
+.head-menu-wrap { position: relative; }
+.composer-menu.head-menu { top: calc(100% + var(--s2)); bottom: auto; left: 0; right: auto; /* opens over the canvas, never back under the sidebar */ max-height: 60vh; overflow-y: auto; }
+.chat-head .composer-menu.head-menu { left: auto; right: 0; } /* the chat may touch the window's right edge */
+.head-menu [aria-checked="true"] { font-weight: 600; }

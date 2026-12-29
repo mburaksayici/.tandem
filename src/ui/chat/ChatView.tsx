@@ -1,7 +1,7 @@
 import { keys } from "../lib/keys";
 import { append, isDictating, MicButton, takeDictation, useLive } from "./Dictation";
 import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
-import { AppWindow, ArrowDown, ArrowUp, AtSign, Check, ChevronDown, Code, Copy, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImagePlus, Maximize2, Minimize2, Plus, Reply, Square, X } from "lucide-react";
+import { AppWindow, ArrowDown, ArrowUp, AtSign, Check, Code, Copy, Ellipsis, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImagePlus, Maximize2, Minimize2, Plus, Reply, Smartphone, Square, X } from "lucide-react";
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChatActionsContext, ConvContext, Prose, useCopied, type ChatActions } from "./Prose";
 import { FindBar } from "./FindBar";
@@ -17,7 +17,9 @@ import { isSameCode, refLabel, refPrompt } from "./codeRefs";
 import { goToPlace, placeOf, readPlace, revisit, savePlace } from "./scroll";
 import { SidePanel } from "./ChangedFiles";
 import { ConvTitle } from "./ConvTitle";
-import { ConvControls, ConvSettings, useAddFolder } from "./ConvControls";
+import { ConvControls, ModelSelect, ModeSelect, PhoneItem, useAddFolder } from "./ConvControls";
+import { ExternalLink } from "../repos/ExternalLink";
+import { Menu } from "../shell/Menu";
 import { PermissionCard } from "./PermissionCard";
 import { sameItems, toTurns, type ChatItem } from "./render";
 import { ToolRun } from "./ToolRow";
@@ -115,7 +117,7 @@ export async function toImages(files: Iterable<File>, onError: (message: string)
 
 let copied: (CodeRef & { panelId: string }) | null = null; // the lines last selected in VS Code, for any composer's paste
 
-function Composer(props: { conv: Conversation; running: boolean; settings: React.ReactNode; compact?: boolean; reading?: boolean; codeTarget?: boolean; onError: (message: string) => void;
+function Composer(props: { conv: Conversation; running: boolean; settings: React.ReactNode; model: React.ReactNode; compact?: boolean; reading?: boolean; codeTarget?: boolean; onError: (message: string) => void;
   attachRef: React.MutableRefObject<(files: File[]) => void>; quoteRef: React.MutableRefObject<(text: string) => void>; onSend: (text: string, images: Image[]) => Promise<boolean>; onStop: () => void }) {
   const { running, onSend, onStop, onError } = props;
   const convId = props.conv.id;
@@ -261,7 +263,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
           ))}
         </ul>
       )}
-      <textarea ref={ref} rows={1} value={shown} readOnly={!!live} placeholder={running ? (props.compact ? "Add while Claude works…" : "Add to the conversation while Claude works…") : props.compact ? "Reply…" : "Reply to Claude…  @ files · / commands · paste or drop images"}
+      <textarea ref={ref} rows={1} value={shown} readOnly={!!live} placeholder={running ? "Add a message while it works…" : props.compact ? "Reply…" : "Reply…  @ files · / commands · paste or drop images"}
         aria-label="Message" onChange={(e) => { talk(convId); setText(e.target.value); setCaret(e.target.selectionStart); setDismissed(false); setSlashPick(0); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onPaste={(e) => {
@@ -299,13 +301,11 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
         </div>
         {props.settings}
         <span className="chat-head-fill" />
+        {props.model}
         <MicButton to={convId} agent={props.conv.agent} onText={(said) => setText(append(said))} onError={onError} />
-        {running && (
-          <button className="composer-stop" onClick={onStop} aria-label="Stop" title="Stop (interrupt the turn)">
-            <Square size={14} fill="currentColor" aria-hidden />
-          </button>
-        )}
-        <button className="composer-send" aria-label="Send" title="Send (Enter)" disabled={!canSend} onClick={() => void send()}><ArrowUp size={18} aria-hidden /></button>
+        {/* one place for Stop and Send: Send takes it once there is something to send, and Stop steps to the left */}
+        {running && <button className="composer-stop" onClick={onStop} aria-label="Stop" title="Stop this turn"><Square size={14} fill="currentColor" aria-hidden /></button>}
+        {(!running || canSend) && <button className="composer-send" aria-label="Send" title="Send (Enter)" disabled={!canSend} onClick={() => void send()}><ArrowUp size={18} aria-hidden /></button>}
       </div>
     </div>
   );
@@ -401,15 +401,18 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
         <FolderChips folders={convFolders} />
         <span className="chat-head-fill" />
         {conv.tokens > 0 && <span className="chat-usage" title="Tokens (input + output) and cost so far in this conversation">{formatTokens(conv.tokens)} tokens · ${conv.costUsd.toFixed(2)}</span>}
-        <button className="icon-btn" aria-label="Diff since last commit" title="Diff: files changed since the last commit" onClick={() => openDiff(conv.id, "head")}><FileDiff size={18} aria-hidden /></button>
-        <button className="icon-btn" aria-label="Diff branch vs main" title="Diff: everything this branch changed compared with main" onClick={() => openDiff(conv.id, "main")}><GitCompare size={18} aria-hidden /></button>
-        <button className="icon-btn" aria-label={conv.isApp ? "Show in Apps" : "Save as internal app"} title={conv.isApp ? "Show in Apps" : "Save as internal app"}
-          onClick={() => { location.hash = conv.isApp ? "#/apps" : `#/apps/flag/${conv.id}`; }}><AppWindow size={18} aria-hidden /></button>
+        {conv.remoteUrl && <ExternalLink href={conv.remoteUrl} className="icon-btn" title="Phone access is on. Open this chat on claude.ai"><Smartphone size={16} aria-label="Phone access is on. Open this chat on claude.ai" /></ExternalLink>}
+        <button className="head-btn" title="Files changed since the last commit" onClick={() => openDiff(conv.id, "head")}><FileDiff size={16} aria-hidden /> Changes</button>
+        <Menu label="More" className="head-icon" button={<Ellipsis size={18} aria-hidden />}>
+          <button role="menuitem" onClick={() => openDiff(conv.id, "main")}><GitCompare size={16} aria-hidden /> Everything on this branch<span className="dim">against main</span></button>
+          <button role="menuitem" onClick={() => { location.hash = conv.isApp ? "#/apps" : `#/apps/flag/${conv.id}`; }}><AppWindow size={16} aria-hidden /> {conv.isApp ? "Show in Apps" : "Save as an app"}</button>
+          <PhoneItem conv={conv} onError={chat.setError} />
+          {props.onExpand && <button role="menuitem" onClick={props.onCollapse}><Minimize2 size={16} aria-hidden /> Back to a card<span className="dim">Esc</span></button>}
+        </Menu>
         {props.onExpand
           ? <button className="icon-btn" aria-label="Full screen" title="Full screen (F)" onClick={props.onExpand}><Maximize2 size={18} aria-hidden /></button>
           : <button className="icon-btn" aria-label="Back to small window" title="Back to small window" onClick={props.onCollapse}><Minimize2 size={18} aria-hidden /></button>}
-        {props.onExpand && <button className="icon-btn" aria-label="Hide window" title="Hide window (Esc)" onClick={props.onCollapse}><ChevronDown size={18} aria-hidden /></button>}
-        <button className="icon-btn" aria-label="Close conversation" title={`Close: moves it to History (${keys("⌘W")})`} onClick={props.onClose}><X size={18} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Close and move to History" title={`Close and move to History  ${keys("⌘W")}`} onClick={props.onClose}><X size={18} aria-hidden /></button>
       </header>}
 
       <div className="chat-body"><div className="chat-main">
@@ -449,8 +452,8 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
         {away && <button className="btn-ghost chat-latest" aria-label="Go to the latest message" title="Go to the latest message"
           onClick={() => { toLatest(); scroller.current?.closest<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true }); /* this button goes away; keep the keyboard in the chat */ }}><ArrowDown size={18} aria-hidden /></button>}
         <Composer conv={conv} running={running} compact={props.compact} reading={props.reading} codeTarget={props.compact && !props.onExpand} attachRef={attachRef} quoteRef={quoteRef} onSend={(...a) => { toLatest(); return chat.send(...a); }} onStop={chat.interrupt} onError={chat.setError}
-          settings={<><ConvControls conv={conv} folders={props.folders} onError={chat.setError} /><ConvSettings conv={conv} onError={chat.setError} /></>}
-          />
+          settings={<><ConvControls conv={conv} folders={props.folders} onError={chat.setError} /><ModeSelect conv={conv} onError={chat.setError} /></>}
+          model={<ModelSelect conv={conv} onError={chat.setError} />} />
       </footer>
       </div>
       {(!props.compact || props.side) && <SidePanel convId={conv.id} steps={conv.steps} onJump={jump} folders={props.folders} diffs={chat.diffs} refresh={chat.diffs.length} onOpen={() => openDiff(conv.id, "head")} />}

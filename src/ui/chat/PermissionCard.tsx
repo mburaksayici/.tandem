@@ -5,7 +5,7 @@ import { useContext, useState } from "react";
 import { api } from "../lib/api";
 import { ConvContext, Prose, useCopied } from "./Prose";
 import { planFileName } from "./markdown";
-import { toolSummary } from "./render";
+import { toolSummary, toolWords } from "./render";
 import { ToolInput, toolIcon } from "./ToolRow";
 
 type Question = { question: string; options?: { label: string; description?: string }[] };
@@ -64,6 +64,7 @@ export function PermissionCard(props: { request: PermissionRequest; agent: Agent
           <button className="btn-ghost" disabled={busy} onClick={() => answer(false, note.trim() || "Keep planning; do not start yet.")}>Keep planning</button>
           <button className="btn-primary" disabled={busy} onClick={() => answer(true, "")}>Approve and start</button>
         </div>
+        <p className="perm-save-note">Once approved, edits run without asking. Commands still ask.</p>
       </section>
     );
   }
@@ -92,13 +93,14 @@ export function PermissionCard(props: { request: PermissionRequest; agent: Agent
     );
   }
 
-  const { arg } = toolSummary(toolName, input, props.folders);
+  const { arg } = toolSummary(toolName, input, props.folders), { ask } = toolWords(toolName);
+  const command = /^(Bash|execute)$/.test(toolName);
   return (
-    <section className="perm" role="alertdialog" aria-label={`Allow ${toolName}?`}>
+    <section className="perm" role="alertdialog" aria-label={ask}>
       <header className="perm-head">
         <Icon size={18} aria-hidden />
-        <span>Allow <b>{toolName}</b>?</span>
-        {toolName !== "Bash" && <code className="perm-arg">{arg}</code>}
+        <b title={toolName}>{ask}</b>
+        {!command && <code className="perm-arg">{arg}</code>}
       </header>
       <ToolInput name={toolName} input={input} />
       <div className="perm-actions">
@@ -106,8 +108,8 @@ export function PermissionCard(props: { request: PermissionRequest; agent: Agent
           onChange={(e) => setNote(e.target.value)} />
         <button className="btn-ghost" disabled={busy} onClick={() => answer(false)}>Deny</button>
         <button className="btn-primary" disabled={busy} onClick={() => answer(true)}>Allow</button>
-        <button className="btn-warn" disabled={busy} title={props.agent === "claude" ? "Allow this, then switch to Auto: safe actions run, risky ones still ask" : `Allow this and everything ${name} asks for next in this conversation`}
-          onClick={() => answer(true, undefined, "auto")}>{props.agent === "claude" ? "Switch to Auto" : "Allow everything"}</button>
+        <button className="head-btn perm-always" disabled={busy} title={props.agent === "claude" ? "Allow this, then switch to Auto: safe actions run, risky ones still ask" : `Allow this and everything ${name} asks for next in this conversation`}
+          onClick={() => answer(true, undefined, "auto")}>{props.agent === "claude" ? "Allow and switch to Auto" : "Allow everything from now on"}</button>
       </div>
     </section>
   );

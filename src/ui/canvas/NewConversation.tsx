@@ -104,7 +104,7 @@ export function NewConversation(props: {
           {props.folders.length ? (
             <fieldset className="pick">
               <legend>
-                Folders <span className="dim">Claude starts in the first one you pick</span>
+                Folders <span className="dim">The agent starts in the first one you pick</span>
                 <button type="button" className="link-btn" onClick={() => setPicked(all ? [] : [...picked, ...props.folders.map((f) => f.id).filter((id) => !picked.includes(id))])}>
                   {all ? "Clear" : "All"}
                 </button>
@@ -152,8 +152,7 @@ export function NewConversation(props: {
           <div className="composer-bar">
             <button className="composer-icon" aria-label="Attach images" title="Attach images (or paste, drop)" onClick={() => fileInput.current?.click()}><ImagePlus size={18} aria-hidden /></button>
             <div className="conv-settings">
-              <span className="conv-agent" title={agentOf(agent).label}><AgentIcon agent={agent} /></span>
-              <Select label="Agent" value={agent} options={AGENTS.map((a) => ({ value: a.id, label: a.label }))}
+              <Select label="Agent" icon={<AgentIcon agent={agent} />} value={agent} options={AGENTS.map((a) => ({ value: a.id, label: a.label }))}
                 onChange={(v) => { const next = v as AgentKind; setAgent(next); setModel(agentOf(next).models[0]!.id); }} />
               <Select label="Model" value={model ?? ""} disabled={agentOf(agent).models.length < 2}
                 options={agentOf(agent).models.map((m) => ({ value: m.id ?? "", label: m.label }))} onChange={(v) => setModel(v || null)} />

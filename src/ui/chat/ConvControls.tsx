@@ -1,8 +1,7 @@
 import type { Conversation, Effort, Folder, PermissionMode } from "@shared/types";
-import { ArrowUpRight, Check, ChevronDown, Folder as FolderIcon, FolderGit2, FolderPlus, GitBranch, Smartphone } from "lucide-react";
+import { Check, ChevronDown, FilePenLine, Folder as FolderIcon, FolderGit2, FolderPlus, GitBranch, ListChecks, ShieldCheck, ShieldOff, ShieldQuestionMark, Smartphone, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
-import { ExternalLink } from "../repos/ExternalLink";
 import { AgentIcon } from "./AgentIcon";
 import { agentOf, EFFORTS, modesOf } from "./agents";
 import { Select } from "./Select";
@@ -36,31 +35,34 @@ export function useAddFolder(conv: Conversation, onError: (message: string) => v
   };
 }
 
-/** Permission mode, model, effort and thinking: the row inside the composer card. Changes apply from the next turn. */
-export function ConvSettings({ conv, onError }: { conv: Conversation; onError: (message: string) => void }) {
-  const agent = agentOf(conv.agent);
+// each mode has its own shape, so the narrowest pane still says how much the agent may do
+const MODE_ICON: Record<PermissionMode, LucideIcon> = { default: ShieldQuestionMark, plan: ListChecks, acceptEdits: FilePenLine, auto: ShieldCheck, bypassPermissions: ShieldOff };
+
+/** What the agent may do without asking. Applies from the next turn. */
+export function ModeSelect({ conv, onError }: { conv: Conversation; onError: (message: string) => void }) {
+  const patch = usePatch(conv, onError), Icon = MODE_ICON[conv.permissionMode];
+  return <Select className="conv-mode" label="Permission mode" value={conv.permissionMode} icon={<Icon size={16} aria-hidden />} options={modesOf(conv.agent).map((m) => ({ value: m.id, label: m.label, hint: m.hint }))}
+    onChange={(v) => void patch({ permissionMode: v as PermissionMode })} />;
+}
+
+/** The agent and its model; for Claude, effort and thinking in the same list. An agent with nothing to choose is only named. */
+export function ModelSelect({ conv, onError }: { conv: Conversation; onError: (message: string) => void }) {
+  const agent = agentOf(conv.agent), patch = usePatch(conv, onError), claude = conv.agent === "claude";
+  return <Select className="conv-model" label="Model" title={agent.label} icon={<AgentIcon agent={conv.agent} />} value={conv.model ?? ""} disabled={agent.models.length < 2 && !claude}
+    options={agent.models.map((m) => ({ value: m.id ?? "", label: m.label }))} onChange={(v) => void patch({ model: v || null })}
+    more={claude ? [
+      { label: "Effort", value: conv.effort ?? "", options: EFFORTS.map((x) => ({ value: x.id ?? "", label: x.label })), onChange: (v) => void patch({ effort: (v || null) as Effort | null }) },
+      { label: "Thinking", value: conv.thinking ? "on" : "off", options: [{ value: "on", label: "On" }, { value: "off", label: "Off" }], onChange: (v) => void patch({ thinking: v === "on" }) },
+    ] : undefined} />;
+}
+
+/** Continue this chat from a phone (Claude only: no other agent offers it). A row for the chat's menu. */
+export function PhoneItem({ conv, onError }: { conv: Conversation; onError: (message: string) => void }) {
   const patch = usePatch(conv, onError);
-  return (
-    <div className="conv-settings">
-      <span className="conv-agent" title={agent.label}><AgentIcon agent={conv.agent} /></span>
-      <Select label="Permission mode" value={conv.permissionMode} options={modesOf(conv.agent).map((m) => ({ value: m.id, label: m.label, hint: m.hint }))}
-        onChange={(v) => void patch({ permissionMode: v as PermissionMode })} />
-      <Select className="conv-model" label="Model" title={agent.label} value={conv.model ?? ""} disabled={agent.models.length < 2}
-        options={agent.models.map((m) => ({ value: m.id ?? "", label: m.label }))} onChange={(v) => void patch({ model: v || null })} />
-      {conv.agent === "claude" && <>
-        <Select className="conv-extra" label="Effort" value={conv.effort ?? ""} options={EFFORTS.map((x) => ({ value: x.id ?? "", label: x.label }))}
-          onChange={(v) => void patch({ effort: (v || null) as Effort | null })} />
-        <Select className="conv-extra" label="Thinking" value={conv.thinking ? "on" : "off"} options={[{ value: "on", label: "Thinking: on" }, { value: "off", label: "Thinking: off" }]}
-          onChange={(v) => void patch({ thinking: v === "on" })} />
-        <button type="button" className="sel conv-remote" aria-label="Remote Control" aria-pressed={conv.remote} data-live={conv.remoteUrl ? "" : undefined}
-          title={conv.remote ? (conv.remoteUrl ? "Remote Control on: continue this chat from claude.ai/code or the Claude app" : "Remote Control is connecting…") : "Remote Control off: turn on to reach this chat from your phone"}
-          onClick={() => void patch({ remote: !conv.remote })}>
-          <Smartphone size={16} aria-hidden /><span className="sel-label">Remote</span>
-        </button>
-        {conv.remoteUrl && <ExternalLink href={conv.remoteUrl} className="sel conv-remote-link" title="Open this chat on claude.ai"><ArrowUpRight size={16} aria-label="Open on claude.ai" /></ExternalLink>}
-      </>}
-    </div>
-  );
+  if (conv.agent !== "claude") return null;
+  return <button role="menuitemcheckbox" aria-checked={conv.remote} title="Reach this chat from claude.ai/code or the Claude app" onClick={() => void patch({ remote: !conv.remote })}>
+    <Smartphone size={16} aria-hidden /> {conv.remote ? "Stop phone access" : "Continue on your phone"}{conv.remote && !conv.remoteUrl && <span className="dim">connecting…</span>}
+  </button>;
 }
 
 /** Folders and branch of one conversation, under the composer. */

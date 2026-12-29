@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Message } from "@shared/types";
-import { numberedLines, runSummary, sameItems, shortPath, toolSummary, toTurns } from "./render";
+import { numberedLines, runSummary, sameItems, shortPath, toolSummary, toolWords, toTurns, wants } from "./render";
 
 let seq = 0;
 const msg = (turn: number, role: Message["role"], text: string, raw: unknown = null): Message =>
@@ -60,6 +60,17 @@ test("Edit counts added and removed lines", () => {
 test("Bash shows the first line of the command; unknown tools show their first string", () => {
   expect(toolSummary("Bash", { command: "npm test\n&& echo" }).arg).toBe("npm test");
   expect(toolSummary("mcp__x__search", { limit: 3, q: "invoices" }).arg).toBe("invoices");
+});
+
+test("a tool reads in plain words for every agent, and an unknown one keeps its name", () => {
+  expect(["Bash", "execute", "edit", "mcp__db__query"].map((n) => toolWords(n).ask)).toEqual(["Run this command?", "Run this command?", "Edit this file?", "Use db: query?"]);
+});
+
+test("a waiting card says what the agent wants, whoever the agent is", () => {
+  expect(wants({ toolName: "Bash", input: { command: "npm test\n&& echo" } })).toEqual({ text: "Wants to run", code: "npm test" });
+  expect(wants({ toolName: "execute", input: { command: ["git", "push"], description: "Push" } })).toEqual({ text: "Wants to run", code: "git push" });
+  expect(wants({ toolName: "AskUserQuestion", input: { questions: [{ question: "Which region?" }] } })).toEqual({ text: "Which region?" });
+  expect(wants({ toolName: "ExitPlanMode", input: { plan: "…" } }).text).toBe("Has a plan for you to approve");
 });
 
 test("images the user attached point at the agent's transcript, before their text", () => {

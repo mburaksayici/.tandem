@@ -48,6 +48,6 @@ export const modesOf = (agent: AgentKind) => agent === "claude" ? MODES : MODES.
     : m.id === "plan" ? { ...m, hint: "Asks each time; this agent has no plan step here" } : m);
 
 export const EFFORTS: { id: Effort | null; label: string }[] = [
-  { id: null, label: "Effort: default" }, { id: "low", label: "Low" }, { id: "medium", label: "Medium" },
+  { id: null, label: "Default" }, { id: "low", label: "Low" }, { id: "medium", label: "Medium" },
   { id: "high", label: "High" }, { id: "xhigh", label: "Extra high" }, { id: "max", label: "Max" },
 ];

@@ -97,7 +97,7 @@ export function toolSummary(name: string, input: Record<string, unknown>, folder
   const str = (k: string) => (typeof input[k] === "string" ? (input[k] as string) : "");
   const path = str("file_path") || str("notebook_path");
   switch (name) {
-    case "Bash": return { arg: str("command").split("\n")[0]! };
+    case "Bash": case "execute": return { arg: (commandOf(input) ?? str("description")).split("\n")[0]! };
     case "Thinking": return { arg: "" };
     case "Edit": return { arg: shortPath(path, folders), added: lines(input.new_string), removed: lines(input.old_string) };
     case "MultiEdit": {
@@ -117,6 +117,43 @@ export function toolSummary(name: string, input: Record<string, unknown>, folder
       return { arg: typeof first === "string" ? first.split("\n")[0]! : "" };
     }
   }
+}
+
+/** The shell command of a call, from any agent: a string, or the argument list some send. */
+export const commandOf = (input: Record<string, unknown>) => typeof input.command === "string" ? input.command : Array.isArray(input.command) ? input.command.join(" ") : null;
+
+// one wording for tool rows, permission cards and canvas cards: Claude Code's tool names, then the tool kinds every ACP agent reports
+const WORDS: [RegExp, string, string, string][] = [ // to do it, done, the question
+  [/^(Bash|execute)$/, "Run", "Ran", "Run this command?"],
+  [/^(Read|read)$/, "Read", "Read", "Read this file?"],
+  [/^(Write)$/, "Write", "Wrote", "Write this file?"],
+  [/^(Edit|MultiEdit|NotebookEdit|edit)$/, "Edit", "Edited", "Edit this file?"],
+  [/^delete$/, "Delete", "Deleted", "Delete this?"],
+  [/^move$/, "Move", "Moved", "Move this?"],
+  [/^(Grep|Glob|search)$/, "Search", "Searched", "Search for this?"],
+  [/^(WebFetch|fetch)$/, "Open", "Opened", "Open this page?"],
+  [/^WebSearch$/, "Search the web for", "Searched the web for", "Search the web for this?"],
+  [/^(Task|Agent)$/, "Start a helper", "Started a helper", "Start a helper agent?"],
+  [/^TodoWrite$/, "Update the list", "Updated the list", "Update the list?"],
+  [/^AskUserQuestion$/, "Ask", "Asked", "Answer this?"],
+  [/^(Thinking|think)$/, "Think", "Thought", "Think?"],
+];
+/** What a tool call does, in plain words. An unknown tool keeps its own name: "Use db: query?". */
+export function toolWords(name: string): { act: string; done: string; ask: string } {
+  const w = WORDS.find(([re]) => re.test(name));
+  if (w) return { act: w[1], done: w[2], ask: w[3] };
+  const plain = name.replace(/^mcp__/, "").replace(/__/g, ": ");
+  return { act: `Use ${plain}`, done: `Used ${plain}`, ask: `Use ${plain}?` };
+}
+
+/** The question a waiting conversation asks, as its canvas card says it. */
+export function wants(r: { toolName: string; input: unknown }, folders: { path: string; name: string }[] = []): { text: string; code?: string } {
+  const input = (r.input ?? {}) as Record<string, unknown>;
+  if (r.toolName === "ExitPlanMode") return { text: "Has a plan for you to approve" };
+  const { arg } = toolSummary(r.toolName, input, folders);
+  if (r.toolName === "AskUserQuestion") return { text: arg || "Has a question for you" };
+  const act = toolWords(r.toolName).act;
+  return { text: `Wants to ${act.charAt(0).toLowerCase()}${act.slice(1)}`, code: arg || undefined };
 }
 
 // Claude Code's tool names, then the tool kinds every ACP agent reports

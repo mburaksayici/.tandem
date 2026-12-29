@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CodeBlock } from "streamdown";
 import { ChatImages } from "./ChatImages";
 import { Prose } from "./Prose";
-import { numberedLines, runSummary, toolSummary, type ChatItem } from "./render";
+import { commandOf, numberedLines, runSummary, toolSummary, toolWords, type ChatItem } from "./render";
 
 const icons: Record<string, LucideIcon> = {
   Bash: SquareTerminal, Read: FileText, Edit: FilePenLine, MultiEdit: FilePenLine, Write: FilePlus, NotebookEdit: FilePenLine,
@@ -51,9 +51,10 @@ function Result({ name, input, result }: { name: string; input: Record<string, u
 }
 export const toolIcon = (name: string) => icons[name] ?? Wrench;
 
-/** Readable view of a tool's input: the command, an old/new diff for edits, else JSON. */
+/** Readable view of a tool's input: the command, an old/new diff for edits, else every field by name. Nothing is left out: this is what the user allows. */
 export function ToolInput({ name, input }: { name: string; input: Record<string, unknown> }) {
-  if (name === "Bash" && typeof input.command === "string") return <pre className="code-box"><span className="prompt">$ </span>{input.command}</pre>;
+  const command = /^(Bash|execute)$/.test(name) ? commandOf(input) : null;
+  if (command) return <><pre className="code-box"><span className="prompt">$ </span>{command}</pre>{name === "execute" && <Fields input={{ ...input, command: undefined, description: undefined }} />}</>;
   if ((name === "Edit" || name === "Write") && (typeof input.new_string === "string" || typeof input.content === "string")) {
     const removed = typeof input.old_string === "string" ? input.old_string.split("\n") : [];
     const added = String(input.new_string ?? input.content).split("\n");
@@ -64,7 +65,13 @@ export function ToolInput({ name, input }: { name: string; input: Record<string,
       </pre>
     );
   }
-  return <pre className="code-box">{JSON.stringify(input, null, 2)}</pre>;
+  return <Fields input={input} />;
+}
+
+function Fields({ input }: { input: Record<string, unknown> }) {
+  const rows = Object.entries(input).filter(([, v]) => v !== undefined);
+  if (!rows.length) return null;
+  return <dl className="code-box tool-fields">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{typeof v === "string" ? v : JSON.stringify(v, null, 2)}</dd></div>)}</dl>;
 }
 
 /** One tool call as a compact row: icon, name, its key argument, edit stat; expands to input and output. */
@@ -78,7 +85,7 @@ export function ToolRow({ item, folders }: { item: Extract<ChatItem, { kind: "to
     <li className="tool" data-open={open || undefined} data-error={item.result?.isError || undefined}>
       <button className="tool-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon size={16} aria-hidden className="tool-icon" />
-        <span className="tool-name">{thinking ? "Thought" : item.name}</span>
+        <span className="tool-name" title={item.name}>{pending ? toolWords(item.name).act : toolWords(item.name).done}</span>
         {thinking ? <span className="tool-arg thought-peek">{!open && item.result?.text.split("\n")[0]}</span> : <code className="tool-arg">{arg}</code>}
         <span className="tool-meta">
           {item.result?.isError && <span className="tool-err">failed</span>}
