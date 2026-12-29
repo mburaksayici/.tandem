@@ -1,5 +1,6 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useRef } from "react";
+import { px } from "../lib/px";
 
 export type SelectOption = { value: string; label: string; hint?: string };
 export type SelectGroup = { label: string; value: string; options: SelectOption[]; onChange: (value: string) => void };
@@ -14,9 +15,9 @@ export function Select(props: { label: string; value: string; options: SelectOpt
     const el = list.current!, r = btn.current!.getBoundingClientRect();
     el.showPopover();
     // opens up from the composer; down when the button sits too near the top
-    const up = r.top > el.offsetHeight + 16;
-    el.style.left = `${Math.min(r.left, innerWidth - el.offsetWidth - 8)}px`;
-    el.style.top = `${up ? r.top - el.offsetHeight - 6 : r.bottom + 6}px`;
+    const up = px(r.top) > el.offsetHeight + 16;
+    el.style.left = `${Math.min(px(r.left), px(innerWidth) - el.offsetWidth - 8)}px`;
+    el.style.top = `${up ? px(r.top) - el.offsetHeight - 6 : px(r.bottom) + 6}px`;
     el.toggleAttribute("data-up", up);
     (opts().find((o) => o.getAttribute("aria-selected") === "true") ?? opts()[0])?.focus();
   };

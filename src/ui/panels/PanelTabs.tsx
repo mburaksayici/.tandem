@@ -3,6 +3,7 @@ import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import "./panels.css";
 import { MAX_PANELS, type PanelsState } from "./usePanels";
+import { px } from "../lib/px";
 
 export interface PanelScope { all: boolean; pick: (panelId: string | null) => void }
 
@@ -45,7 +46,7 @@ export function PanelTabs({ state, focus, news }: { state: PanelsState; focus?: 
 
   const openMenu = (id: string, el: Element, confirm: boolean) => {
     const r = el.closest(".tab")!.getBoundingClientRect();
-    setMenu(news ? { id, left: r.right + 8, top: r.top, confirm } : { id, left: r.left, confirm });
+    setMenu(news ? { id, left: px(r.right) + 8, top: px(r.top), confirm } : { id, left: px(r.left), confirm });
   };
 
   const commitRename = (id: string, name: string) => {

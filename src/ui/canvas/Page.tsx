@@ -28,9 +28,12 @@ import { intoPage } from "../shell/arrows";
 import { latest } from "./time";
 import { KINDS, parseShow, SHOW_MAX, showLabel, shown, type Show, type ShowKind } from "./show";
 import { useConversations } from "./useConversations";
+import { px } from "../lib/px";
 
 const nodeTypes = { conv: Card };
 const GROW_MS = 200;
+/** Room inside, in the canvas's own pixels: a DOMRect is in screen pixels, which differ when Settings makes everything larger. */
+const roomIn = (el: Element) => ({ width: el.clientWidth, height: el.clientHeight });
 let lastComposerAt: { x: number; y: number; featureId?: string } | null = null; // survives leaving the canvas
 const RECENT_GAP = 40;
 const MOVE_MS = 320; // --d-medium: the view and the cards travel together
@@ -126,7 +129,7 @@ function Canvas() {
   const fit = (ms = reducedMotion() ? 0 : MOVE_MS): Promise<boolean> => {
     if (!wrap.current) return Promise.resolve(false); // the user left the canvas before a queued fit ran
     moved.current = false;
-    const cards = flow.getNodes() as CardNode[], view = wrap.current.querySelector(".react-flow")!.getBoundingClientRect();
+    const cards = flow.getNodes() as CardNode[], view = roomIn(wrap.current.querySelector(".react-flow")!);
     const all = flow.getNodesBounds(cards);
     if (!cards.length || Math.min((view.width - PAD.left - PAD.right) / all.width, (view.height - PAD.top - PAD.bottom) / all.height) >= READ_ZOOM) return flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: ms });
     const rank = (c: Conversation) => (c.state === "needs-you" ? 0 : c.state === "running" ? 1 : 2);
@@ -221,7 +224,7 @@ function Canvas() {
       savedView.current = flow.getViewport();
       setRecent(true);
       // full-size columns fill the width from the top; the wheel then scrolls down through the older ones
-      const width = wrap.current!.getBoundingClientRect().width, margin = 48;
+      const width = wrap.current!.clientWidth, margin = 48;
       const cols = recentCols(width, margin), span = cols * (CARD_W + RECENT_GAP) - RECENT_GAP;
       setRecentColumns(cols);
       const zoom = Math.min(1, (width - 2 * margin) / span);
@@ -239,7 +242,7 @@ function Canvas() {
     if (back && document.activeElement === document.body) wrap.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${back}"]`)?.focus({ preventScroll: true });
     const conv = inCard && convs.find((c) => c.id === inCard);
     if (!conv) return;
-    const r = wrap.current!.getBoundingClientRect();
+    const r = roomIn(wrap.current!);
     const zoom = Math.min(1, r.width / (OPEN_W + 80), r.height / (OPEN_H + 80));
     const at = flow.getNode(conv.id)?.position ?? conv; // in Recent the card sits in its slot, not at its saved spot
     void flow.setCenter(at.x + CARD_W / 2, at.y + OPEN_H / 2, { zoom, duration: reducedMotion() ? 0 : GROW_MS });
@@ -275,7 +278,7 @@ function Canvas() {
  if (!ids.length) return; // a loop round nothing: draw again
     const r = wrap.current!.getBoundingClientRect();
     const mid = (k: "x" | "y") => loop.reduce((s, p) => s + p[k], 0) / loop.length;
-    setPicked({ ids, at: { x: Math.min(Math.max(mid("x") - r.left, 190), r.width - 190), y: Math.min(Math.max(mid("y") - r.top, 140), r.height - 140) } });
+    setPicked({ ids, at: { x: Math.min(Math.max(px(mid("x") - r.left), 190), px(r.width) - 190), y: Math.min(Math.max(px(mid("y") - r.top), 140), px(r.height) - 140) } });
   };
 
   /** The whole canvas, tidied: groups newest first from the top-left, each group's cards newest first, loose cards as one more block; cards out of view wait below; then fit. */

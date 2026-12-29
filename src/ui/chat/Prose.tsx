@@ -12,6 +12,7 @@ import { openLightbox, type LightboxItem } from "./Lightbox";
 import { pullRef, remarkAlerts } from "./markdown";
 import { asPath, decode, hrefPath } from "./paths";
 import { count } from "../lib/count";
+import { px } from "../lib/px";
 
 const CONTROLS = { code: { copy: true, download: false }, table: false, mermaid: false };
 const BOOT_TIMEOUT_MS = 45_000; // VS Code start + workbench + bridge, like Diff mode's "Open in VS Code"
@@ -93,7 +94,7 @@ function PathMenu({ menu, path, line, onOpen, onClose }: { menu: Menu; path: str
     ...(mediaKind(hit.path) ? [["Preview", () => openLightbox({ items: [{ kind: mediaKind(hit.path) === "video" ? "video" : "image", src: rawUrl(conv.id, hit.path), name: hit.path }], index: 0, attach: actions?.attach })] as [string, () => unknown]] : []),
   ] : [];
   return createPortal( // on <body>: the canvas window is transformed, which would clip and shift a fixed menu
-    <div ref={box} className="pop path-menu" role="menu" aria-label={`File options for ${path}`} style={{ left: Math.min(menu.x, innerWidth - 260), top: Math.min(menu.y, innerHeight - 260) }}>
+    <div ref={box} className="pop path-menu" role="menu" aria-label={`File options for ${path}`} style={{ left: Math.min(px(menu.x), px(innerWidth) - 260), top: Math.min(px(menu.y), px(innerHeight) - 260) }}>
       {menu.error ? <p className="path-menu-note">{menu.error}</p> : !hit ? <p className="path-menu-note">Finding {path}…</p>
         : items.map(([label, f]) => <button key={label} role="menuitem" onClick={run(f)}>{label}</button>)}
     </div>,
@@ -170,7 +171,7 @@ function PullCard({ folderId, number, at, onLeave }: { folderId: string; number:
     pulls.get(key)!.then(setPr, (err: Error) => { pulls.delete(key); setError(err.message); });
   }, [folderId, number]);
   return createPortal( // on <body>, below the link: inside the chat a later card would cover it
-    <span className="pop pull-card" role="tooltip" onMouseLeave={onLeave} style={{ left: Math.min(at.left, innerWidth - 440), top: at.bottom + 6 }}>
+    <span className="pop pull-card" role="tooltip" onMouseLeave={onLeave} style={{ left: Math.min(px(at.left), px(innerWidth) - 440), top: px(at.bottom) + 6 }}>
       {error ? <span className="pull-card-note">{error}</span> : !pr ? <span className="pull-card-note">Loading pull request {number}…</span> : <>
         <span className="pull-card-head"><span className="badge" data-kind={pr.state === "merged" || pr.state === "open" ? "ok" : undefined}>{pr.state}</span><b>#{pr.number}</b> {pr.title}</span>
         <span className="pull-card-meta">{pr.author} · {pr.head} → {pr.base} · <span className="add">+{pr.additions}</span> <span className="del">−{pr.deletions}</span> · {count(pr.changedFiles, "file")}</span>

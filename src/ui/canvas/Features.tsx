@@ -7,6 +7,7 @@ import { AGENTS, agentOf } from "../chat/agents";
 import { CARD_W, FocusRing, type CardNode } from "./Card";
 import { arrange, type Pt } from "./lasso";
 import { count } from "../lib/count";
+import { px } from "../lib/px";
 
 export const BOX_PAD = 44;
 export const BOX_TOP = 72; // room for the label above the cards
@@ -45,7 +46,7 @@ export function Lasso(props: { onDone: (loop: Pt[]) => void }) {
   const layer = useRef<HTMLDivElement>(null);
   const [loop, setLoop] = useState<Pt[]>([]);
   const r = layer.current?.getBoundingClientRect();
-  const d = loop.map((p, i) => `${i ? "L" : "M"}${p.x - (r?.left ?? 0)} ${p.y - (r?.top ?? 0)}`).join("") + (loop.length > 2 ? "Z" : "");
+  const d = loop.map((p, i) => `${i ? "L" : "M"}${px(p.x - (r?.left ?? 0))} ${px(p.y - (r?.top ?? 0))}`).join("") + (loop.length > 2 ? "Z" : "");
   return (
     <div className="lasso" ref={layer} aria-label="Draw around conversations to group them"
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setLoop([{ x: e.clientX, y: e.clientY }]); }}
@@ -152,7 +153,7 @@ export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => v
           onPointerDown={(e) => { if ((e.target as Element).closest("button")) return; e.currentTarget.setPointerCapture(e.pointerId); last.current = { x: e.clientX, y: e.clientY }; travel.current = 0; }}
           onPointerMove={(e) => {
             if (!last.current) return;
-            const dx = e.clientX - last.current.x, dy = e.clientY - last.current.y;
+            const dx = px(e.clientX - last.current.x), dy = px(e.clientY - last.current.y);
             travel.current += Math.abs(dx) + Math.abs(dy);
             props.onMove(feature, dx / getZoom(), dy / getZoom());
             last.current = { x: e.clientX, y: e.clientY };

@@ -12,6 +12,7 @@ import { axisTicks, cardSize, DAY, layoutTimeline, OTHER_LANE, scaleOf, type Sca
 import "./timeline.css";
 import { useTimeline } from "./useTimeline";
 import { count } from "../lib/count";
+import { px } from "../lib/px";
 
 const MIN_PPD = 1.5, MAX_PPD = 480;
 const PRESETS: Record<Scale, number> = { months: 4, weeks: 22, days: 120 };
@@ -73,7 +74,7 @@ export default function TimelinePage() {
     const el = box.current;
     if (!el) return;
     const zoomBy = (k: number, clientX: number) => {
-      const at = clientX - el.getBoundingClientRect().left;
+      const at = px(clientX - el.getBoundingClientRect().left);
       setView((v) => {
         const next = clampPpd(v.ppd * k);
         return { ...v, ppd: next, x: ((v.x + at) / v.ppd) * next - at };
@@ -133,7 +134,7 @@ export default function TimelinePage() {
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const d = drag.current;
-    if (d) setView((v) => ({ ...v, x: d.vx - (e.clientX - d.x), y: clampY(d.vy - (e.clientY - d.y)) }));
+    if (d) setView((v) => ({ ...v, x: d.vx - px(e.clientX - d.x), y: clampY(d.vy - px(e.clientY - d.y)) }));
   };
 
   useEffect(() => {
@@ -173,7 +174,7 @@ export default function TimelinePage() {
           <h1>Timeline</h1>
           {entries && (
             <span className="page-sub tl-stats">
-              {active.name} · {count(entries.length, "entry", "entries")} · {count(commits, "commit")} · {count(folders.length, "folder")}
+              {count(entries.length, "entry", "entries")} · {count(commits, "commit")}
               {entries[0] && <> · from {shortDate(entries[0].ts, true)}</>}
             </span>
           )}
