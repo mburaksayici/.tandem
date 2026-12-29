@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Conversation } from "@shared/types";
-import { move, parseGrid, pickPanes } from "./model";
+import { autoGrid, move, parseGrid, pickPanes } from "./model";
 
 const conv = (id: string, createdAt: number, more: Partial<Conversation> = {}) =>
   ({ id, panelId: "p1", featureId: null, createdAt, updatedAt: createdAt, ...more }) as Conversation;
@@ -32,11 +32,12 @@ test("filters by panel or group", () => {
   expect(ids(pickPanes(convs, { scope: "feature:f1", rank: {}, hidden: new Set(), max: 5 }).panes)).toEqual(["c"]);
 });
 
-test("saved layouts parse, clamp, and fall back", () => {
+test("saved layouts parse and clamp; without one the panes are wide enough to read", () => {
   expect(parseGrid("3x2")).toEqual({ cols: 3, rows: 2 });
   expect(parseGrid("4")).toEqual({ cols: 4, rows: 1 });
   expect(parseGrid("20x0")).toEqual({ cols: 8, rows: 1 });
-  expect(parseGrid("junk")).toEqual({ cols: 5, rows: 1 });
+  expect(parseGrid("junk")).toBeNull();
+  expect([300, 1240, 1390, 4000].map((w) => autoGrid(w).cols)).toEqual([1, 3, 3, 5]);
 });
 
 test("arrows travel the grid; up and down stop at edges and empty cells", () => {

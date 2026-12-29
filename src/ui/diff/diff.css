@@ -6,16 +6,19 @@
   grid-template-rows: minmax(0, 1fr);
 }
 .diff-code, .diff-main { grid-area: 1 / 1; }
-.diff-chat, .diff-chat-show { grid-column: 2; }
+.diff-chat { grid-column: 2; }
 .diff-empty { background: var(--bg); }
 
 /* ---- changed files + diff ---- */
-.diff-main { min-width: 0; min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+.diff-main { min-width: 0; min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .diff-main.diff-empty { display: block; }
-.diff-files { overflow-y: auto; padding: var(--s3) var(--s2); background: var(--bg-app); }
-.diff-files-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); margin: 0 var(--s2) var(--s3); }
-.diff-files-head h2 { margin: 0; font-size: var(--t-meta); font-weight: 500; color: var(--text-faint); }
-.diff-files-head h2 b { margin-left: var(--s1); color: var(--text); }
+.diff-files { grid-row: 1 / -1; overflow-y: auto; padding: var(--s3) var(--s2); background: var(--bg-app); }
+.diff-turn { width: 100%; margin-bottom: var(--s3); font-size: var(--t-ui); font-weight: 600; }
+.diff-head { display: flex; align-items: center; gap: var(--s3); min-width: 0; min-height: 52px; padding: 0 var(--s3) 0 var(--s4); }
+.diff-head h1 { min-width: 0; margin: 0; font-size: var(--t-ui); font-weight: 600; direction: rtl; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
+.diff-dir { font-weight: 400; color: var(--text-dim); }
+.diff-head > :not(h1) { flex: none; }
+.diff-head > .page-head-fill { flex: 1; }
 .diff-files ul { list-style: none; margin: 0; padding: 0; }
 .diff-files .changed-file { width: 100%; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--t-ui); text-align: left; cursor: default; }
 .diff-files .changed-file:hover { background: var(--fill-1); }
@@ -25,22 +28,10 @@
 .diff-view:focus-visible, .vscode-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .diff-editor { position: absolute; inset: 0; }
 
-/* ---- pickers (top of the chat column) ---- */
-.diff-pickers {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr); /* a long chat title must not widen the column */
-  gap: var(--s2);
-  padding: 0 var(--s4) var(--s3);
-}
-.diff-turn {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  font-size: var(--t-ui);
-  color: var(--text-dim);
-}
-.diff-turn > span { width: 44px; }
-.diff-turn select { flex: 1; }
+/* the arrow beside a title: a native list under a small icon */
+.conv-switch { position: relative; flex: none; }
+.conv-switch select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; }
+.conv-switch:has(select:focus-visible) { box-shadow: var(--ring); }
 
 /* ---- VS Code ---- */
 .diff-code { position: relative; min-width: 0; min-height: 0; display: flex; }
@@ -104,7 +95,6 @@
   padding: 0 var(--s2) 0 var(--s4);
 }
 .diff-chat-head h1 {
-  flex: 1;
   min-width: 0;
   margin: 0;
   font-size: var(--t-body);
@@ -115,17 +105,14 @@
 }
 .diff-chat > .chat { flex: 1; min-height: 0; height: auto; }
 .diff-chat-none { margin: 0; padding: var(--s4); font-size: var(--t-body); color: var(--text-dim); }
-.diff-chat-show { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s2); margin: var(--s2); }
 .keep-mounted { height: 100%; }
 .keep-mounted[hidden] { display: none; }
 
 /* ---- changed images, video and sound: before | after ---- */
 .media-diff { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s4); padding: var(--s5); overflow: auto; }
 .media-diff figure { margin: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--s2); }
-.media-diff figcaption { font-size: 13px; color: var(--text-dim); }
-.media-diff figure[data-side="before"] figcaption { color: var(--err); }
-.media-diff figure[data-side="after"] figcaption { color: var(--ok); }
-.media-diff img, .media-diff video { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; align-self: flex-start; border: 1px solid var(--border); border-radius: 6px;
+.media-diff figcaption { font-size: var(--t-meta); color: var(--text-dim); }
+.media-diff img, .media-diff video { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; align-self: flex-start; border-radius: var(--r1);
   /* checkerboard so transparent pixels read as transparent */
   background: repeating-conic-gradient(var(--surface-2) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px; }
 .media-diff audio { width: 100%; }

@@ -2,6 +2,7 @@ import { keys } from "../lib/keys";
 import type { Conversation } from "@shared/types";
 import { Archive, Download, FolderGit2, Hash, Inbox, Maximize2, Minimize2, Plus, SquarePen, User, X } from "lucide-react";
 import { useContext, useEffect, useRef, useState } from "react";
+import { ConvTitle } from "../chat/ConvTitle";
 import { AgentIcon } from "../chat/AgentIcon";
 import { agentOf } from "../chat/agents";
 import { ChatView } from "../chat/ChatView";
@@ -131,7 +132,7 @@ export function Channels() {
         <span className="msg-text">{c.prompt || c.title || "New conversation"}</span>
         <span className="msg-thread" data-waiting={asks || undefined}>
           <AgentIcon agent={c.agent} size={18} />
-          <span>{asks ? `${agent} is waiting for your answer` : c.state === "running" ? `${agent} is replying…` : `${c.turns} ${c.turns === 1 ? "reply" : "replies"}, ${since(c.updatedAt)}`}</span>
+          <span>{asks ? `${agent} needs you` : c.state === "running" ? `${agent} is replying…` : `${c.turns} ${c.turns === 1 ? "reply" : "replies"}, ${since(c.updatedAt)}`}</span>
           <StateBadge state={c.state} />
           {step && !asks && <span className="msg-step">{step.text}</span>}
         </span>
@@ -158,7 +159,7 @@ export function Channels() {
           </button>
           <div className="channel-group">
             <span>Channels</span>
-            <button className="icon-btn" aria-label="Add a channel" title="Add a channel: a new group of this panel" onClick={() => setNaming(true)}><Plus size={14} aria-hidden /></button>
+            <button className="icon-btn" aria-label="Add a channel" title="Add a channel. On the canvas it is a group." onClick={() => setNaming(true)}><Plus size={14} aria-hidden /></button>
           </div>
           {channels.map((c) => {
             const asks = c.convs.filter(waits).length;
@@ -184,7 +185,7 @@ export function Channels() {
           )}
           <div className="channel-group"><span>Panel</span></div>
           <button className="side-item" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}><FolderGit2 size={16} aria-hidden /><span className="side-label">{folders.length ? `${folders.length} folder${folders.length === 1 ? "" : "s"}` : "Connect folders"}</span></button>
-          <button className="side-item" disabled={!active} title="Bring sessions you ran outside .tandem onto this panel" onClick={() => setImporting(true)}><Download size={16} aria-hidden /><span className="side-label">Import sessions</span></button>
+          <button className="side-item" disabled={!active} title="Bring in conversations you had with your agents outside tandem" onClick={() => setImporting(true)}><Download size={16} aria-hidden /><span className="side-label">Import</span></button>
         </nav>
 
         <section className="messages" aria-label={catchUp ? "Catch up" : `Channel ${channel?.name ?? ""}`}>
@@ -193,8 +194,8 @@ export function Channels() {
             <h1>{catchUp ? "Catch up" : channel?.name}</h1>
             <span className="page-head-fill" />
             {(error || data.error) && <span className="form-error" role="alert">{error || data.error}</span>}
-            {catchUp && pings.length > 0 && <span className="messages-hint">Next ping <kbd>{keys("⌥⇧↓")}</kbd></span>}
-            {catchUp && unread.length > 0 && <button className="btn-ghost" title="Conversations waiting for your answer stay" onClick={() => unread.forEach((c) => data.clear(c.id))}>Mark all as read</button>}
+            {catchUp && pings.length > 0 && <span className="messages-hint">Next <kbd>{keys("⌥⇧↓")}</kbd></span>}
+            {catchUp && unread.length > 0 && <button className="btn-ghost" title="Keeps the ones that need you" onClick={() => unread.forEach((c) => data.clear(c.id))}>Mark all as read</button>}
           </header>
           {catchUp ? (
             listed.length ? (
@@ -212,7 +213,7 @@ export function Channels() {
                   ))}</div>
                 ))}
               </div>
-            ) : <p className="messages-none">You're all caught up. Agents that need you or finish show here, from every panel.</p>
+            ) : <p className="messages-none">All caught up. Conversations that need you or finish appear here, from every panel.</p>
           ) : channel?.convs.length ? (
             <div className="messages-scroll" data-latest key={channel.id}><div>
               {channel.convs.map((c) => {
@@ -223,22 +224,22 @@ export function Channels() {
             </div></div>
           ) : (
             <EmptyState icon={Hash} title={folders.length ? "No messages yet" : `Connect folders to ${active?.name ?? "this panel"}`}
-              text={folders.length ? "Each conversation is a message here, and its turns are the thread." : "Conversations work in the folders you connect to a panel."}
+              text={folders.length ? "Write a message to start a conversation. The agent answers in its thread." : "Conversations work in the folders you connect to a panel."}
               action={folders.length ? "New conversation" : "Connect folders"} onAction={() => (folders.length ? compose(channel?.id ?? GENERAL) : setDrawer(true))} />
           )}
-          {!catchUp && channel && channel.convs.length > 0 && <button className="messages-new" onClick={() => compose(channel.id)}><Plus size={16} aria-hidden /> Message #{channel.name}</button>}
+          {!catchUp && channel && channel.convs.length > 0 && <button className="messages-new" onClick={() => compose(channel.id)}><Plus size={16} aria-hidden /> New conversation in #{channel.name}</button>}
         </section>
 
         {conv && (
           <aside className="thread" tabIndex={-1} aria-label={`Thread: ${conv.title}`}>
             <header className="messages-head">
               <StateBadge state={conv.state} />
-              <h2>Thread</h2>
+              <ConvTitle conv={conv} as="h2" />
               <span className="messages-hint">{panels.length > 1 && `${panelName(conv.panelId)} › `}#{channelName(conv)}</span>
               <span className="page-head-fill" />
               <button className="icon-btn" aria-label="Close conversation" title={`Close "${conv.title}": moves it to History`}
                 onClick={() => api("POST /api/conversations/:id/close", { params: { id: conv.id } }).then(() => setThread(null), (err: Error) => setError(err.message))}><Archive size={16} aria-hidden /></button>
-              <button className="icon-btn" aria-label={wide ? "Back beside the channel" : "Enlarge thread"} title={wide ? "Back beside the channel (Esc)" : "Enlarge thread"} onClick={() => setWide(!wide)}>
+              <button className="icon-btn" aria-label={wide ? "Shrink thread" : "Enlarge thread"} title={wide ? "Shrink thread (Esc)" : "Enlarge thread"} onClick={() => setWide(!wide)}>
                 {wide ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
               </button>
               <button className="icon-btn" aria-label="Hide thread" title="Hide thread (Esc)" onClick={() => { setThread(null); setWide(false); }}><X size={16} aria-hidden /></button>

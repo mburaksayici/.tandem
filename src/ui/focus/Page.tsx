@@ -1,6 +1,6 @@
 import { keys as shortcut } from "../lib/keys";
 import type { Conversation, Feature, Folder, SessionState } from "@shared/types";
-import { Focus, Keyboard, LayoutGrid, Maximize2, Minimize2, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Focus, Keyboard, LayoutGrid, Maximize2, Minimize2, Plus, X } from "lucide-react";
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Choice, NewConversation, startIn, type Started } from "../canvas/NewConversation";
 import { StateBadge } from "../canvas/StateBadge";
@@ -13,9 +13,11 @@ import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "../canvas/canvas.css"; // the .expanded overlay
 import "./focus.css";
-import { GRID_MAX, move, parseGrid, pickPanes, type Scope } from "./model";
+import { autoGrid, GRID_MAX, move, parseGrid, pickPanes, type Scope } from "./model";
 
-const SCOPE_KEY = "tandem.focus.scope", GRID_KEY = "tandem.focus.panes", ALERTS_KEY = "tandem.alerts";
+const SCOPE_KEY = "tandem.focus.scope", GRID_KEY = "tandem.focus.grid", OLD_GRID_KEY = "tandem.focus.panes", ALERTS_KEY = "tandem.alerts";
+// earlier versions saved the default 5x1 by themselves, so that one is not a choice
+const savedGrid = () => { const old = localStorage.getItem(OLD_GRID_KEY); return parseGrid(localStorage.getItem(GRID_KEY) ?? (old === "5x1" ? null : old)); };
 const RANGE = Array.from({ length: GRID_MAX }, (_, i) => i + 1);
 const PRESETS = [{ cols: 2, rows: 1 }, { cols: 2, rows: 2 }, { cols: 4, rows: 1 }, { cols: 3, rows: 3 }];
 const ALERTS: SessionState[] = ["needs-you", "done", "error"];
@@ -29,7 +31,7 @@ export function useFocusData(panelIds: string[]) {
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [folders, setFolders] = useState<Record<string, Folder[]>>({});
   const [features, setFeatures] = useState<Feature[]>([]);
-  const [rank, setRank] = useState<Record<string, number>>({}); // frozen on first sight so panes stay put; "Order by latest" refreshes it
+  const [rank, setRank] = useState<Record<string, number>>({}); // frozen on first sight so panes stay put; "Newest first" refreshes it
   const [alerts, setAlerts] = useState<Record<string, SessionState>>(() => JSON.parse(localStorage.getItem(ALERTS_KEY) ?? "{}"));
   useEffect(() => localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts)), [alerts]);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -138,7 +140,7 @@ const Pane = memo(function Pane(props: { conv: Conversation; index: number; aler
         <button className="icon-btn" aria-label={props.zoomed ? "Back to the grid" : "Enlarge pane"} title={props.zoomed ? "Back to the grid (Esc)" : "Enlarge pane (F)"} onClick={zoom}>
           {props.zoomed ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}
         </button>
-        <button className="icon-btn" aria-label="Hide pane" title="Hide pane: it comes back when it needs you or finishes" onClick={() => props.onHide(c.id)}><X size={14} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Hide pane" title="Hide until it needs you or finishes" onClick={() => props.onHide(c.id)}><X size={14} aria-hidden /></button>
       </header>
       <ChatView conv={c} folders={props.folders} compact latestOnly side={props.zoomed} />
     </section>
@@ -151,7 +153,12 @@ export default function FocusPage() {
   const data = useContext(FocusContext);
   if (!data) throw new Error("FocusPage outside <FocusContext.Provider>");
   const { scope } = data;
-  const [grid, setGrid] = useState(() => parseGrid(localStorage.getItem(GRID_KEY)));
+  const [chosen, setChosen] = useState(savedGrid);
+  const root = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(() => document.querySelector("main.content")?.clientWidth ?? innerWidth);
+  useEffect(() => { const ro = new ResizeObserver(([e]) => setWidth(e!.contentRect.width)); ro.observe(root.current!); return () => ro.disconnect(); }, []);
+  const grid = chosen ?? autoGrid(width);
+  const setGrid = (g: { cols: number; rows: number }) => { setChosen(g); localStorage.setItem(GRID_KEY, `${g.cols}x${g.rows}`); };
   const [picking, setPicking] = useState(false);
   const [hover, setHover] = useState(grid);
   const [keys, setKeys] = useState(false); // the key guide: opens when asked, never by itself
@@ -165,11 +172,10 @@ export default function FocusPage() {
   const newBtn = useRef<HTMLButtonElement>(null);
   const at = useRef(0); // the pane last clicked or focused: a click in a transcript leaves focus on the body
   const land = useRef<number | null>(null); // the pane to focus once a page turn has drawn
-  useEffect(() => { localStorage.setItem(GRID_KEY, `${grid.cols}x${grid.rows}`); }, [grid]);
 
   // a deleted panel or a dissolved group falls back to everything
   const known = scope === "all" || panels.some((p) => scope === `panel:${p.id}`) || data.features.some((f) => scope === `feature:${f.id}`);
-  const { panes: shown, page: pg, pages } = pickPanes(data.convs, { scope: known ? scope : "all", rank: data.rank, hidden: data.hidden, max: grid.cols * grid.rows, page, talking: data.talking });
+  const { panes: shown, elsewhere, page: pg, pages } = pickPanes(data.convs, { scope: known ? scope : "all", rank: data.rank, hidden: data.hidden, max: grid.cols * grid.rows, page, talking: data.talking });
   const cols = Math.min(grid.cols, shown.length || 1);
   const rows = Math.ceil(shown.length / cols) || 1;
   const zoomed = shown.some((c) => c.id === zoom) ? zoom : null; // a pane closed, hidden or paged away is not enlarged
@@ -199,7 +205,7 @@ export default function FocusPage() {
       const { cols, count, pg, pages, zoomed } = nav.current;
       if (zoomed) return false; // an enlarged pane is alone: the arrows leave for the bar and sidebar
       const i = current(), m = move(i, key, cols, count);
-      if (!m.turn && m.i === i && panes()[i]?.contains(document.activeElement)) { // off the top row: "+ New" first; off the bottom: the page's controls
+      if (!m.turn && m.i === i && panes()[i]?.contains(document.activeElement)) { // off the top row: "New conversation" first; off the bottom: the page's controls
         if (key !== "ArrowUp" || !newBtn.current || newBtn.current.disabled) return false;
         newBtn.current.focus();
         return true;
@@ -257,11 +263,11 @@ export default function FocusPage() {
   const panelName = (id: string) => panels.find((p) => p.id === id)?.name ?? "";
 
   return (
-    <div className="focus">
+    <div className="focus" ref={root}>
       <header className="page-head focus-bar">
         <h1>Focus</h1>
         <select className="focus-scope" aria-label="Show conversations from" value={known ? scope : "all"} onChange={(e) => pick(e.target.value as Scope)}>
-          <option value="all">All projects</option>
+          <option value="all">All panels</option>
           {panels.map((p) => {
             const groups = data.features.filter((f) => f.panelId === p.id);
             return (
@@ -272,17 +278,24 @@ export default function FocusPage() {
             );
           })}
         </select>
-        {pages > 1 && <span className="focus-page" title="← and → past the grid's edge turn the page">Page {pg + 1} of {pages}</span>}
+        {pages > 1 && (
+          <span className="focus-page" data-waiting={elsewhere.some((c) => c.state === "needs-you") || undefined}>
+            <button className="icon-btn" aria-label="Previous page" title="Previous page (← past the first pane)" disabled={pg === 0} onClick={() => setPage(pg - 1)}><ChevronLeft size={16} aria-hidden /></button>
+            {pg + 1} of {pages}
+            <button className="icon-btn" aria-label="Next page" title="Next page (→ past the last pane)" disabled={pg + 1 === pages} onClick={() => setPage(pg + 1)}><ChevronRight size={16} aria-hidden /></button>
+            {elsewhere.some((c) => c.state === "needs-you") && <span>Needs you on another page</span>}
+          </span>
+        )}
         <span className="fill" />
         {data.error && <span className="form-error" role="alert">{data.error}</span>}
         <div className="focus-grid">
-          <button className="head-btn" aria-haspopup="true" aria-label={`Panes: ${grid.cols} by ${grid.rows}`} aria-expanded={picking} onClick={() => { setHover(grid); setPicking(!picking); }}>
+          <button className="head-btn" aria-haspopup="true" aria-label={`Panes: ${grid.cols} across, ${grid.rows} down`} title={`Panes: ${grid.cols} across, ${grid.rows} down`} aria-expanded={picking} onClick={() => { setHover(grid); setPicking(!picking); }}>
             <LayoutGrid size={16} aria-hidden /> {grid.cols} × {grid.rows}
           </button>
           {picking && (
             <>
               <div className="focus-grid-away" onClick={() => setPicking(false)} />
-              <div className="pop focus-grid-pop" role="dialog" aria-label="Pane grid" onKeyDown={(e) => e.key === "Escape" && setPicking(false)}>
+              <div className="pop focus-grid-pop" role="dialog" aria-label="Number of panes" onKeyDown={(e) => e.key === "Escape" && setPicking(false)}>
                 <div className="focus-presets">
                   {PRESETS.map((g) => <button key={`${g.cols}x${g.rows}`} className="btn-ghost" onClick={() => { setGrid(g); setPicking(false); }}>{g.cols}×{g.rows}</button>)}
                 </div>
@@ -299,21 +312,20 @@ export default function FocusPage() {
           )}
         </div>
         <div className="focus-grid">
-          <button className="head-btn head-icon" aria-haspopup="true" aria-label="Keyboard in Focus" aria-expanded={keys} title="Keyboard: move between panes" onClick={() => (keys ? closeKeys() : setKeys(true))}>
+          <button className="head-btn head-icon" aria-haspopup="true" aria-label="Keyboard in Focus" aria-expanded={keys} title="Keyboard help" onClick={() => (keys ? closeKeys() : setKeys(true))}>
             <Keyboard size={16} aria-hidden />
           </button>
           {keys && (
             <>
               <div className="focus-grid-away" onClick={closeKeys} />
               <div className="pop focus-grid-pop focus-keys" role="dialog" aria-label="Keyboard in Focus" onKeyDown={(e) => e.key === "Escape" && closeKeys()}>
-                <p>Move between panes without the mouse:</p>
                 <ul>
-                  <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span><span>move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar; above the top row, <b>+ New</b>.</span></li>
-                  <li><span><kbd>N</kbd> <kbd>C</kbd></span><span>a new conversation, from anywhere outside a reply box (<kbd>C</kbd> as in tmux). <kbd>{shortcut("⌘N")}</kbd> works too, even while typing.</span></li>
-                  <li><span><kbd>Esc</kbd></span><span>step out of the reply box. Then the arrows move, even with a draft. On an enlarged pane, back to the grid.</span></li>
-                  <li><span><kbd>Enter</kbd></span><span>step back into the reply box.</span></li>
-                  <li><span><kbd>F</kbd></span><span>on a pane, enlarge it to read the whole reply; <kbd>F</kbd> again or <kbd>Esc</kbd> puts it back in the grid. The button at the pane's top right does the same. Inside an enlarged pane, <kbd>↑</kbd> <kbd>↓</kbd> scroll the reply and reach its buttons (tool calls, Allow, Deny).</span></li>
-                  <li><span><kbd>Space</kbd></span><span>on a pane, start dictating; again to stop. <kbd>Enter</kbd> while dictating sends.</span></li>
+                  <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span><span>Move between panes. Past an edge, go to the next page.</span></li>
+                  <li><span><kbd>N</kbd> <kbd>C</kbd></span><span>New conversation. While typing, use <kbd>{shortcut("⌘N")}</kbd>.</span></li>
+                  <li><span><kbd>Esc</kbd></span><span>Leave the reply box, so the arrows move again.</span></li>
+                  <li><span><kbd>Enter</kbd></span><span>Go back into the reply box.</span></li>
+                  <li><span><kbd>F</kbd></span><span>Enlarge the pane, or put it back.</span></li>
+                  <li><span><kbd>Space</kbd></span><span>Start or stop dictating. <kbd>Enter</kbd> sends what you said.</span></li>
                 </ul>
                 <div className="focus-keys-actions">
                   <button className="btn-ghost" autoFocus onClick={closeKeys}>Got it</button>
@@ -322,9 +334,9 @@ export default function FocusPage() {
             </>
           )}
         </div>
-        <button className="head-btn" title="Put the most recently active conversations first" onClick={() => { data.reorder(); setPage(0); }}>Order by latest</button>
+        <button className="head-btn" title="Put the most recently active conversations first" onClick={() => { data.reorder(); setPage(0); }}>Newest first</button>
         {data.hidden.size > 0 && <button className="head-btn" onClick={() => data.setHidden(new Set())}>Show {data.hidden.size} hidden</button>}
-        <button ref={newBtn} className="btn-ghost" disabled={!active} title="New conversation (N or C)" aria-keyshortcuts="N C" onClick={compose}><Plus size={18} aria-hidden /> New</button>
+        <button ref={newBtn} className="btn-ghost" disabled={!active} title="New conversation (N or C)" aria-keyshortcuts="N C" onClick={compose}><Plus size={16} aria-hidden /> New conversation</button>
       </header>
       {shown.length ? (
         <div ref={panesRef} className="focus-panes" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
@@ -335,8 +347,11 @@ export default function FocusPage() {
           ))}
         </div>
       ) : (
-        <EmptyState icon={Focus} title="Nothing to focus on" text="Your latest open conversations show here side by side. Start one on the canvas."
-          action="Go to the canvas" onAction={() => { location.hash = "#/canvas"; }} />
+        <EmptyState icon={Focus} {...data.hidden.size
+          ? { title: `${data.hidden.size} hidden`, text: "A hidden conversation comes back by itself when it needs you or finishes.", action: "Show them", onAction: () => data.setHidden(new Set()) }
+          : known && scope !== "all"
+          ? { title: "No open conversations here", text: "Other panels or groups may have some.", action: "Show all panels", onAction: () => pick("all") }
+          : { title: "No open conversations", text: "Your latest open conversations appear here side by side.", action: "New conversation", onAction: compose }} />
       )}
       {composing && (
         <div className="expanded" data-fill>

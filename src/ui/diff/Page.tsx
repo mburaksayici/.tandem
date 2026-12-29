@@ -1,7 +1,7 @@
 import { keys, mod } from "../lib/keys";
 import { mediaKind } from "@shared/media";
 import type { ChangedFile, Conversation, TurnDiff } from "@shared/types";
-import { ArrowLeft, FileDiff, FileText, MessageSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { ArrowLeft, ChevronDown, FileDiff, FileText, MessageSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useConversations } from "../canvas/useConversations";
 import { ConvTitle } from "../chat/ConvTitle";
@@ -148,38 +148,40 @@ function CodeChat() {
   const conv = convs.find((c) => c.id === pinned) ?? newest;
   return (
     <>
-    {!open && <button className="code-chat-show" data-side={from ? "right" : undefined} aria-label="Show chat" title="Show chat" onClick={() => setOpen(true)}><ShowIcon size={16} aria-hidden /></button>}
+    {!open && <button className="code-chat-show" data-side={from ? "right" : undefined} aria-label="Show conversation" title="Show conversation" onClick={() => setOpen(true)}><ShowIcon size={16} aria-hidden /></button>}
     <aside className="diff-chat code-chat" data-side={from ? "right" : undefined} aria-label="Conversation" hidden={!open}>
       <header className="diff-chat-head">
-        {from && <button className="icon-btn" aria-label="Back" title="Back to the chat (Esc)" onClick={() => { location.hash = from.hash; }}><ArrowLeft size={18} aria-hidden /></button>}
+        {from && <button className="icon-btn" aria-label="Back" title="Back to the conversation (Esc)" onClick={() => { location.hash = from.hash; }}><ArrowLeft size={18} aria-hidden /></button>}
         {conv ? <ConvTitle conv={conv} /> : <h1>Conversation</h1>}
-        <button className="icon-btn" aria-label="Hide chat" title="Hide chat" onClick={() => setOpen(false)}><HideIcon size={18} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Hide conversation" title="Hide conversation" onClick={() => setOpen(false)}><HideIcon size={18} aria-hidden /></button>
       </header>
-      {conv ? <ChatView key={conv.id} conv={conv} folders={folders} compact /> : <p className="diff-chat-none">No open conversation in this panel. Start one on the canvas to chat about this code.</p>}
+      {conv ? <ChatView key={conv.id} conv={conv} folders={folders} compact /> : <p className="diff-chat-none">No open conversation in this panel. Start one on the canvas to work on this code.</p>}
     </aside>
     </>
   );
 }
 
-/** Which conversation and which changes VS Code shows; the files themselves are listed in VS Code's side bar. */
-function Pickers(props: { convs: Conversation[]; diff: TurnDiff; turns: TurnDiff[]; onTurn: (turn: number) => void }) {
+/** Which changes to show: the title of the file list it steers. */
+function TurnPicker({ diff, turns }: { diff: TurnDiff; turns: TurnDiff[] }) {
   return (
-    <div className="diff-pickers">
-      <label className="diff-turn">
-        <span>Chat</span>
-        <select value={props.diff.convId} onChange={(e) => { location.hash = `#/diff/${encodeURIComponent(e.target.value)}`; }}>
-          {props.convs.map((c) => <option key={c.id} value={c.id}>{c.title || "New conversation"}</option>)}
-        </select>
-      </label>
-      <label className="diff-turn">
-        <span>Show</span>
-        <select value={props.diff.turn} onChange={(e) => props.onTurn(Number(e.target.value))}>
-          <option value={0}>Since last commit</option>
-          <option value={-1}>Branch vs main{props.diff.turn === -1 && props.diff.label ? ` (${props.diff.label})` : ""}</option>
-          {props.turns.map((d) => <option key={d.turn} value={d.turn}>Turn {d.turn} · {d.files.length} file{d.files.length === 1 ? "" : "s"}</option>)}
-        </select>
-      </label>
-    </div>
+    <select className="diff-turn" aria-label="Changes to show" value={diff.turn} onChange={(e) => { location.hash = diffHash(diff.convId, Number(e.target.value)); }}>
+      <option value={0}>Since last commit</option>
+      <option value={-1}>Compared with {(diff.turn === -1 && diff.label) || "main"}</option>
+      {turns.map((d) => <option key={d.turn} value={d.turn}>Turn {d.turn}, {d.files.length} file{d.files.length === 1 ? "" : "s"}</option>)}
+    </select>
+  );
+}
+
+/** A small arrow beside the title: the panel's other conversations. The title itself renames. */
+function ConvSwitch({ convs, convId }: { convs: Conversation[]; convId: string }) {
+  if (convs.length < 2) return null;
+  return (
+    <span className="conv-switch icon-btn" title="Show another conversation">
+      <ChevronDown size={16} aria-hidden />
+      <select aria-label="Show another conversation" value={convId} onChange={(e) => { location.hash = `#/diff/${encodeURIComponent(e.target.value)}`; }}>
+        {convs.map((c) => <option key={c.id} value={c.id}>{c.title || "New conversation"}</option>)}
+      </select>
+    </span>
   );
 }
 
@@ -279,11 +281,11 @@ function DiffPage({ visible }: { visible: boolean }) {
   if (!diff || !file) {
     const waiting = !loaded || (scoped ? compared.loading : convId && !diffsLoaded && !diffsError);
     if (waiting) return <div className="diff-main diff-empty" />;
-    const what = route?.turn === 0 ? "Nothing uncommitted" : route?.turn === -1 ? "This branch matches the base branch" : null;
+    const what = route?.turn === 0 ? "No uncommitted changes" : route?.turn === -1 ? "This branch has no changes of its own" : null;
     return (
       <div className="diff-main diff-empty">
-        <EmptyState icon={FileDiff} title={what ?? (route?.turn ? `Turn ${route.turn} changed no files` : "No changes to review yet")}
-          text={(scoped ? compared.error : diffsError) ?? "When an agent edits files in a conversation, each turn's changes show here, next to the chat."}
+        <EmptyState icon={FileDiff} title={what ?? (route?.turn ? `Turn ${route.turn} changed no files` : "No changes yet")}
+          text={(scoped ? compared.error : diffsError) ?? "When an agent edits files, each turn's changes appear here."}
           action="Go to the canvas" onAction={() => { location.hash = "#/canvas"; }} />
       </div>
     );
@@ -292,15 +294,12 @@ function DiffPage({ visible }: { visible: boolean }) {
   const folder = folders.find((f) => f.id === file.folderId);
   const multiFolder = new Set(diff.files.map((f) => f.folderId)).size > 1;
   const media = !!mediaKind(file.path);
-  const status = openError ?? sides.error ?? (media ? null : file.binary ? "Binary file: open it in VS Code to see it." : sides.before === undefined ? "Loading…" : null);
+  const status = openError ?? sides.error ?? (media ? null : file.binary ? "This file has no text to compare. Open it in VS Code." : sides.before === undefined ? "Loading…" : null);
   return (
     <>
       <div className="diff-main">
         <nav className="diff-files" aria-label="Changed files">
-          <header className="diff-files-head">
-            <h2>{diff.label ? `vs ${diff.label}` : `Turn ${diff.turn}`} <b>{diff.files.length}</b></h2>
-            <button className="expand-btn" title="Open this diff in the panel's VS Code window, to edit it there" onClick={() => void openInVscode(diff, file)}><VscodeLogo size={16} /> Open in VS Code</button>
-          </header>
+          <TurnPicker diff={diff} turns={turns} />
           <ul>
             {diff.files.map((f) => (
               <li key={fileKey(f)}>
@@ -314,6 +313,13 @@ function DiffPage({ visible }: { visible: boolean }) {
             ))}
           </ul>
         </nav>
+        <header className="diff-head">
+          <h1 title={file.oldPath ? `${file.oldPath} → ${file.path}` : file.path}><span className="diff-dir">{[multiFolder && folder?.name, file.path.slice(0, file.path.lastIndexOf("/"))].filter(Boolean).map((d) => `${d}/`)}</span>{file.path.split("/").at(-1)}</h1>
+          <span className="changed-n"><span className="add">+{file.added}</span> <span className="del">−{file.removed}</span></span>
+          <span className="page-head-fill" />
+          <button className="head-btn" title="Edit this file in VS Code" onClick={() => void openInVscode(diff, file)}><VscodeLogo size={16} /> Open in VS Code</button>
+          {!chatOpen && <button className="head-btn head-icon" aria-label="Show conversation" title={`Show conversation (${keys("⇧⌘L")})`} onClick={() => setChatOpen(true)}><PanelRightOpen size={16} aria-hidden /></button>}
+        </header>
         <div className="diff-view" tabIndex={-1} aria-label="Diff">
           {media && <MediaDiff key={`${diff.turn}:${fileKey(file)}`} diff={diff} file={file} />}
           {!media && sides.before !== undefined && sides.after !== undefined && !file.binary && (
@@ -326,21 +332,17 @@ function DiffPage({ visible }: { visible: boolean }) {
         </div>
       </div>
 
-      {chatOpen ? (
+      {chatOpen && (
         <aside className="diff-chat" aria-label="Conversation">
           <header className="diff-chat-head">
             {conv ? <ConvTitle conv={conv} /> : <h1>Conversation</h1>}
-            {conv && <button className="expand-btn" title="Back to this conversation, full screen" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /> Back to chat</button>}
-            <button className="icon-btn" aria-label="Hide chat" title={`Hide chat (${keys("⇧⌘L")})`} onClick={() => setChatOpen(false)}><PanelRightClose size={18} aria-hidden /></button>
+            <ConvSwitch convs={convs} convId={diff.convId} />
+            <span className="page-head-fill" />
+            {conv && <button className="icon-btn" aria-label="Open on canvas" title="Open full screen on the canvas" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /></button>}
+            <button className="icon-btn" aria-label="Hide conversation" title={`Hide conversation (${keys("⇧⌘L")})`} onClick={() => setChatOpen(false)}><PanelRightClose size={18} aria-hidden /></button>
           </header>
-          <Pickers convs={convs} diff={diff} turns={turns} onTurn={(t) => { location.hash = diffHash(diff.convId, t); }} />
-          {conv ? <ChatView key={conv.id} conv={conv} folders={folders} compact /> : <p className="diff-chat-none">This conversation is closed or on another panel. Reopen it from History to keep chatting.</p>}
+          {conv ? <ChatView key={conv.id} conv={conv} folders={folders} compact /> : <p className="diff-chat-none">This conversation is closed or on another panel. Bring it back from History to continue.</p>}
         </aside>
-      ) : (
-        <div className="diff-chat-show">
-          {conv && <button className="expand-btn" title="Back to this conversation, full screen" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /> Back to chat</button>}
-          <button className="icon-btn" aria-label="Show chat" title={`Show chat (${keys("⇧⌘L")})`} onClick={() => setChatOpen(true)}><PanelRightOpen size={18} aria-hidden /></button>
-        </div>
       )}
     </>
   );

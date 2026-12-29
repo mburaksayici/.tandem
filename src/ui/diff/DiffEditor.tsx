@@ -93,7 +93,7 @@ export function DiffEditor(props: { before: string; after: string; path: string;
       clearTimeout(timer);
       timer = setTimeout(() => { const l = selectedLines(ed, false); if (l && l.end > l.start) post(l); }, 150);
     });
-    const add = ed.addAction({ id: "tandem.addToChat", label: "Add to chat", keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyL], contextMenuGroupId: "navigation", run: () => post(selectedLines(ed, true), true) });
+    const add = ed.addAction({ id: "tandem.addToChat", label: "Add to message", keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyL], contextMenuGroupId: "navigation", run: () => post(selectedLines(ed, true), true) });
     return () => { clearTimeout(timer); sub.dispose(); add.dispose(); };
   }, [absPath, panelId]);
 
