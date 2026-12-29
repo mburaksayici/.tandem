@@ -3,15 +3,21 @@ import { useEffect, useState } from "react";
 import "./panels.css";
 import { MAX_PANELS, type PanelsState } from "./usePanels";
 
+export interface PanelScope { all: boolean; pick: (panelId: string | null) => void }
+
+/** "Mobile app" -> "MA", for the rail. */
+const initials = (name: string) => (name.match(/[\p{L}\p{N}]+/gu) ?? ["?"]).slice(0, 2).map((w) => [...w][0]).join("").toUpperCase();
+
 /**
  * Panel tabs in the top bar. Cmd+1..4 switch, double-click renames, right-click or × removes (soft: History restores it).
  * In Focus (`focus` set) a tab also scopes the panes to its panel, and an "All" tab shows every panel's.
+ * In Channels (`news` set) they stand in the sidebar's rail as initials, with a number while agents wait there and a dot for anything else new.
  */
-export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all: boolean; pick: (panelId: string | null) => void } }) {
+export function PanelTabs({ state, focus, news }: { state: PanelsState; focus?: PanelScope; news?: (panelId: string) => { waiting: number; unread: boolean } }) {
   const { panels, active } = state;
   const select = (id: string) => { state.select(id); focus?.pick(id); };
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [menu, setMenu] = useState<{ id: string; left: number; confirm: boolean; error?: string } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; left: number; top?: number; confirm: boolean; error?: string } | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,8 +42,10 @@ export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all:
     return () => { window.removeEventListener("pointerdown", close); window.removeEventListener("keydown", close); };
   }, [menu]);
 
-  const openMenu = (id: string, el: Element, confirm: boolean) =>
-    setMenu({ id, left: el.closest(".tab")!.getBoundingClientRect().left, confirm });
+  const openMenu = (id: string, el: Element, confirm: boolean) => {
+    const r = el.closest(".tab")!.getBoundingClientRect();
+    setMenu(news ? { id, left: r.right + 8, top: r.top, confirm } : { id, left: r.left, confirm });
+  };
 
   const commitRename = (id: string, name: string) => {
     setRenaming(null);
@@ -51,7 +59,7 @@ export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all:
   const menuPanel = panels.find((p) => p.id === menu?.id);
 
   return (
-    <div className="tabs" role="tablist" aria-label="Panels">
+    <div className={news ? "tabs panel-rail" : "tabs"} role="tablist" aria-orientation={news && "vertical"} aria-label="Panels">
       {focus && panels.length > 1 && (
         <div className="tab" role="tab" aria-selected={focus.all} tabIndex={0} title="Every panel's conversations"
           onClick={() => focus.pick(null)} onKeyDown={(e) => e.key === "Enter" && focus.pick(null)}>
@@ -74,9 +82,10 @@ export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all:
                 if (e.key === "Escape") setRenaming(null);
               }} />
           ) : (
-            <span className="tab-name">{p.name}</span>
+            <span className="tab-name" aria-label={p.name}>{news ? initials(p.name) : p.name}</span>
           )}
-          {panels.length > 1 && renaming !== p.id && (
+          {news && <PanelNews {...news(p.id)} />}
+          {!news && panels.length > 1 && renaming !== p.id && (
             <button className="tab-close" aria-label={`Remove ${p.name}`}
               onClick={(e) => { e.stopPropagation(); openMenu(p.id, e.currentTarget, true); }}>
               <X size={14} aria-hidden />
@@ -92,7 +101,7 @@ export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all:
       {addError && <span className="tab-error" role="alert">{addError}</span>}
 
       {menu && menuPanel && (
-        <div className="pop tab-menu" role="menu" style={{ left: menu.left }}>
+        <div className="pop tab-menu" role="menu" style={{ left: menu.left, top: menu.top }}>
           {menu.confirm ? (
             <>
               <p>Remove <b>{menuPanel.name}</b>? Its conversations stay in History, where you can restore it. Your folders on disk are not touched.</p>
@@ -113,3 +122,6 @@ export function PanelTabs({ state, focus }: { state: PanelsState; focus?: { all:
     </div>
   );
 }
+
+const PanelNews = ({ waiting, unread }: { waiting: number; unread: boolean }) =>
+  waiting ? <span className="side-badge" aria-label={`${waiting} waiting for you`}>{waiting}</span> : unread ? <span className="rail-dot" role="img" aria-label="Something new" /> : null;

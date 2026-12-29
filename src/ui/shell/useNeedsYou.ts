@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import type { Conversation, PermissionRequest } from "@shared/types";
 import { api, subscribe } from "../lib/api";
 
 export type Waiting = { conv: Conversation; requests: PermissionRequest[] };
+
+/** What useNeedsYou found, for the pages. */
+export const WaitingContext = createContext<Waiting[]>([]);
 
 /** Conversations blocked on the user, with their pending requests; seeded once from the server, then kept live. */
 export function useNeedsYou() {

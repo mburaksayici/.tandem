@@ -6,6 +6,7 @@ import { ChevronDown, Clock, Download, Eye, FolderGit2, Group, Layers, LayoutGri
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
+import { useSeen } from "../focus/Page";
 import { useHistorySearch } from "../history/useHistorySearch";
 import { api } from "../lib/api";
 import { getDraft, NEW, talk } from "../lib/drafts";
@@ -17,9 +18,10 @@ import { Card, CARD_W, OPEN_H, OPEN_W, type CardNode } from "./Card";
 import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, ForkLines, Lasso, SuggestPanel, tidyShown, type Box } from "./Features";
 import { gridSlots, inside, type Pt } from "./lasso";
 import { ImportSessions } from "./ImportSessions";
+import { Channels } from "./Channels";
 import { Choice, NewConversation } from "./NewConversation";
 import { MicButton, useLive } from "../chat/Dictation";
-import { getSettings } from "../settings/store";
+import { getSettings, useSettings } from "../settings/store";
 import { intoPage } from "../shell/arrows";
 import { latest } from "./time";
 import { KINDS, parseShow, SHOW_MAX, showLabel, shown, type Show, type ShowKind } from "./show";
@@ -66,6 +68,7 @@ function Canvas() {
   const wrap = useRef<HTMLDivElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<CardNode>([]);
   const [open, setOpen] = useState<{ id: string; full: boolean; closing: false | "card" | "away"; reading?: boolean } | null>(null); // full screen closes to its open card, or away to the others
+  useSeen(open?.id);
   const [now, setNow] = useState(Date.now); // a minute tick: lit cards go dark once they age out, old ones leave the Show filter
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
   const [show, setShow] = useState<Show>(() => parseShow(localStorage.getItem(SHOW_KEY + active?.id)));
@@ -638,5 +641,6 @@ function Canvas() {
 }
 
 export default function CanvasPage() {
-  return <ReactFlowProvider><Canvas /></ReactFlowProvider>;
+  const [{ channels }] = useSettings();
+  return channels ? <Channels /> : <ReactFlowProvider><Canvas /></ReactFlowProvider>;
 }

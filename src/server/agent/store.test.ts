@@ -68,3 +68,10 @@ test("deleting a conversation removes its messages and search entries", () => {
   expect(search("invoice", "message")).toEqual([]);
   expect(search("billing", "conv")).toEqual([]);
 });
+
+test("a listed conversation has its first prompt and counts its turns, two messages of one instant too", () => {
+  const c = insertConversation(db, { ...base, folderIds: ["fa"] });
+  for (const [turn, role] of [[1, "user"], [1, "assistant"], [2, "user"], [2, "assistant"]] as const) insertMessage(db, { convId: c.id, turn, role, text: `${role} ${turn}`, raw: null }, 5);
+  expect(c).toMatchObject({ turns: 0, prompt: "" });
+  expect(listOpenConversations(db, "p1")[0]).toMatchObject({ turns: 2, prompt: "user 1" });
+});

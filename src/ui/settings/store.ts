@@ -24,12 +24,13 @@ export interface Settings {
   defaultAgent: AgentKind;
   defaultModel: string | null;
   defaultMode: PermissionMode;
+  channels: boolean; // the whole window as channels: panels in a rail, groups as channels, conversations as messages
   sidebarLatest: number; // latest conversations listed in the sidebar; 0 hides the list
 }
 
 export const DEFAULTS: Settings = {
   theme: "dark", style: "midnight", look: 2, scale: 1, reduceMotion: false, sounds: true, systemNotifications: true, ciFailures: true, ciPasses: true, prComments: true,
-  defaultAgent: "claude", defaultModel: "claude-opus-5-6", defaultMode: "acceptEdits", sidebarLatest: 5,
+  defaultAgent: "claude", defaultModel: "claude-opus-5-6", defaultMode: "acceptEdits", channels: false, sidebarLatest: 5,
 };
 
 const KEY = "tandem.settings";

@@ -92,3 +92,13 @@
 .connect-form textarea { font-family: var(--mono); font-size: var(--t-sm); }
 .connect-form label { font-size: var(--t-ui); color: var(--text-dim); }
 .drawer-cta { width: 100%; height: 40px; }
+
+/* ---- the panels as a rail (Channels) ---- */
+.panel-rail { grid-row: 1 / -1; flex-direction: column; gap: var(--s3); padding: var(--s3) 0; }
+.panel-rail .tab { justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: var(--r2); background: var(--fill-1); font-size: var(--t-sm); font-weight: 650; }
+.panel-rail .tab:hover { background: var(--fill-2); }
+.panel-rail .tab[aria-selected="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.panel-rail .tab-add { width: 40px; height: 40px; }
+.panel-rail .tab-rename { position: absolute; left: 0; z-index: 30; }
+.sidebar .panel-rail .side-badge { position: absolute; top: -6px; right: -7px; box-sizing: border-box; min-width: 18px; height: 18px; margin: 0; padding: 0 5px; line-height: 18px; font-size: 11px; }
+.rail-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--text); }

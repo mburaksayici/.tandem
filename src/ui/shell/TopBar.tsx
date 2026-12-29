@@ -1,4 +1,4 @@
-import { Bell, CircleAlert, CircleCheck, MessageSquareText, MessagesSquare, Mic, Search } from "lucide-react";
+import { Bell, CircleAlert, CircleCheck, Hash, MessageSquareText, MessagesSquare, Mic, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { stopDictation, useDictation } from "../chat/Dictation";
@@ -7,28 +7,30 @@ import { answerPermission } from "../chat/useChat";
 import { ciOverview, since } from "../repos/model";
 import { useRepos } from "../repos/useRepos";
 import { openPalette } from "../palette/Palette";
-import { PanelTabs } from "../panels/PanelTabs";
+import { PanelTabs, type PanelScope } from "../panels/PanelTabs";
 import type { PanelsState } from "../panels/usePanels";
-import type { useFocusData } from "../focus/Page";
 import { SidebarToggle } from "./Sidebar";
 import { byRepo, useGitFeed, type FeedItem } from "./useGitFeed";
 import type { Waiting } from "./useNeedsYou";
 
-/** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). Left: panels; centre: search; right: the bell (Needs you, Git). */
-export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?: ReturnType<typeof useFocusData>; sidebarOpen: boolean; onSidebar: () => void }) {
+/** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). Left: panels; centre: search; right: the Channels switch and the bell (Needs you, Git). */
+export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?: PanelScope; channels: boolean; onChannels: () => void; sidebarOpen: boolean; onSidebar: () => void }) {
   return (
     <header className="topbar" data-tauri-drag-region>
       <div className="topbar-side" data-tauri-drag-region>
         <div className="brand" data-tauri-drag-region><img src="/logo.svg" alt="tandem" width="20" height="20" draggable={false} /></div>
         <SidebarToggle open={props.sidebarOpen} onToggle={props.onSidebar} />
       </div>
-      <PanelTabs state={props.panels} focus={props.focus && { all: props.focus.scope === "all", pick: (id) => props.focus!.setScope(id ? `panel:${id}` : "all") }} />
+      {!props.channels && <PanelTabs state={props.panels} focus={props.focus} />}
       <div className="topbar-fill" data-tauri-drag-region>
         <button className="search topbar-search" onClick={openPalette} aria-keyshortcuts="Meta+K">
           <Search size={15} strokeWidth={1.75} aria-hidden /><span>Search conversations or go to…</span><kbd>⌘K</kbd>
         </button>
       </div>
       <DictationChip />
+      <button className="head-btn channels-switch" role="switch" aria-checked={props.channels} title={props.channels ? "Back to the canvas and panel tabs" : "See everything as channels: panels in a rail, groups as channels, conversations as messages"} onClick={props.onChannels}>
+        <Hash size={16} strokeWidth={1.75} aria-hidden /><span>Channels</span><i aria-hidden />
+      </button>
       <Bellbox waiting={props.waiting} panels={props.panels} />
     </header>
   );

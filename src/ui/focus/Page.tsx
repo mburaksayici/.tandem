@@ -1,28 +1,27 @@
-import type { AgentKind, Conversation, Feature, PermissionMode, Folder, SessionState } from "@shared/types";
+import type { Conversation, Feature, Folder, SessionState } from "@shared/types";
 import { Focus, Keyboard, LayoutGrid, Maximize2, Minimize2, Plus, X } from "lucide-react";
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Choice, NewConversation } from "../canvas/NewConversation";
+import { Choice, NewConversation, startIn, type Started } from "../canvas/NewConversation";
 import { StateBadge } from "../canvas/StateBadge";
 import { ConvTitle } from "../chat/ConvTitle";
 import { ChatView } from "../chat/ChatView";
 import { isDictating } from "../chat/Dictation";
-import type { Image } from "../chat/useChat";
 import { api, subscribe } from "../lib/api";
-import { draftAt, getDraft, NEW, onTalk, talk } from "../lib/drafts";
+import { draftAt, getDraft, NEW, onTalk } from "../lib/drafts";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "../canvas/canvas.css"; // the .expanded overlay
 import "./focus.css";
 import { GRID_MAX, move, parseGrid, pickPanes, type Scope } from "./model";
 
-const SCOPE_KEY = "tandem.focus.scope", GRID_KEY = "tandem.focus.panes", KEYS_SEEN_KEY = "tandem.focus.keysSeen";
+const SCOPE_KEY = "tandem.focus.scope", GRID_KEY = "tandem.focus.panes", KEYS_SEEN_KEY = "tandem.focus.keysSeen", ALERTS_KEY = "tandem.alerts";
 const RANGE = Array.from({ length: GRID_MAX }, (_, i) => i + 1);
 const PRESETS = [{ cols: 2, rows: 1 }, { cols: 2, rows: 2 }, { cols: 4, rows: 1 }, { cols: 3, rows: 3 }];
-const ALERTS: SessionState[] = ["needs-you", "done"];
+const ALERTS: SessionState[] = ["needs-you", "done", "error"];
 const NO_FOLDERS: Folder[] = []; // stable, so a pane whose folders are still loading stays memoized
 const latest = (c: Conversation) => Math.max(c.updatedAt, draftAt(c.id)); // typing counts as activity
 
-/** Open conversations, folders and groups of every panel, kept live; an alert (needs you, done) is remembered until the pane is clicked. Also the scope, which the panel tabs set. */
+/** Open conversations, folders and groups of every panel, kept live; an alert (needs you, done, failed) is remembered, over restarts too, until the conversation is looked at or works on. Also the scope, which the panel tabs set. */
 export function useFocusData(panelIds: string[]) {
   const [scope, setScope] = useState<Scope>(() => (localStorage.getItem(SCOPE_KEY) as Scope | null) ?? "all");
   useEffect(() => localStorage.setItem(SCOPE_KEY, scope), [scope]);
@@ -30,7 +29,8 @@ export function useFocusData(panelIds: string[]) {
   const [folders, setFolders] = useState<Record<string, Folder[]>>({});
   const [features, setFeatures] = useState<Feature[]>([]);
   const [rank, setRank] = useState<Record<string, number>>({}); // frozen on first sight so panes stay put; "Order by latest" refreshes it
-  const [alerts, setAlerts] = useState<Record<string, SessionState>>({});
+  const [alerts, setAlerts] = useState<Record<string, SessionState>>(() => JSON.parse(localStorage.getItem(ALERTS_KEY) ?? "{}"));
+  useEffect(() => localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts)), [alerts]);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const hiddenRef = useRef(hidden);
   hiddenRef.current = hidden;
@@ -48,12 +48,13 @@ export function useFocusData(panelIds: string[]) {
   const seen = (cs: Conversation[]) => setRank((r) => (cs.every((c) => c.id in r) ? r : { ...Object.fromEntries(cs.map((c) => [c.id, latest(c)])), ...r }));
 
   useEffect(() => {
+    if (!panelIds.length) return; // still loading: no reason to drop the saved alerts
     let stale = false;
     Promise.all(panelIds.map((id) => api("GET /api/panels/:id/conversations", { params: { id } }))).then((all) => {
       if (stale) return;
       setConvs(all.flat());
       seen(all.flat());
-      setAlerts((a) => ({ ...Object.fromEntries(all.flat().filter((c) => c.state === "needs-you").map((c) => [c.id, c.state])), ...a }));
+      setAlerts((a) => Object.fromEntries(all.flat().filter((c) => c.state === "needs-you" || a[c.id] === c.state).map((c) => [c.id, c.state]))); // closed or moved on since: no longer news
     }, fail);
     panelIds.forEach((id) => api("GET /api/panels/:id/folders", { params: { id } }).then((f) => stale || setFolders((p) => ({ ...p, [id]: f })), fail));
     const unsubscribe = subscribe((e) => {
@@ -64,6 +65,7 @@ export function useFocusData(panelIds: string[]) {
       }
       if (e.type === "state.changed") {
         setConvs((prev) => prev.map((c) => (c.id === e.convId ? { ...c, state: e.to } : c)));
+        if (e.to === "running") clear(e.convId); // answered or sent on, wherever that was
         if (ALERTS.includes(e.to)) {
           setAlerts((a) => ({ ...a, [e.convId]: e.to }));
           if (hiddenRef.current.has(e.convId)) { // a hidden pane comes back at the front, behind the one being talked in; a shown one glows where it is
@@ -94,6 +96,19 @@ export function useFocusData(panelIds: string[]) {
 
 /** Lives in App so alerts are caught while another section is on screen. */
 export const FocusContext = createContext<ReturnType<typeof useFocusData> | null>(null);
+
+/** The conversation on screen counts as looked at, once the window has the focus: its alert goes. */
+export function useSeen(convId: string | undefined) {
+  const data = useContext(FocusContext);
+  const alert = convId && data?.alerts[convId], clear = data?.clear;
+  useEffect(() => {
+    if (!alert || !clear) return;
+    const look = () => { if (document.hasFocus()) clear(convId); };
+    look();
+    window.addEventListener("focus", look);
+    return () => window.removeEventListener("focus", look);
+  }, [convId, alert, clear]);
+}
 
 /** One conversation in the grid. Memoized: an event elsewhere must not re-render every pane's transcript. */
 const Pane = memo(function Pane(props: { conv: Conversation; index: number; alert?: SessionState; panel?: string; folders: Folder[];
@@ -225,10 +240,8 @@ export default function FocusPage() {
   });
 
   // the new conversation is the freshest, so it takes the first pane (the only one in 1x1)
-  const create = async (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => {
-    const conv = await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, agent, model, permissionMode, ...(images.length && { images }), x: 0, y: 0 } });
-    talk(conv.id);
-    if (group) await api("PATCH /api/conversations/:id", { params: { id: conv.id }, body: { featureId: group } });
+  const create = async (...started: Started) => {
+    await startIn(active!.id, group, ...started);
     setPage(0);
     setComposing(false);
   };

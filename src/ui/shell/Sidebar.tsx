@@ -1,4 +1,4 @@
-import { Moon, PanelLeft, Settings as SettingsIcon, Sun } from "lucide-react";
+import { Hash, Moon, PanelLeft, Settings as SettingsIcon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Conversation } from "@shared/types";
 import { StateBadge } from "../canvas/StateBadge";
@@ -40,12 +40,12 @@ const groups: { label: string; ids: SectionId[] }[] = [
   { label: "Agent", ids: ["plugins", "apps"] },
 ];
 
-/** Open on most pages, a rail on wide ones and narrow windows; ⌘\ flips it and the choice sticks. */
-export function useSidebar(section: SectionId) {
+/** Open on most pages, a rail on wide ones, narrow windows and in Channels, whose own list sits beside it; ⌘\ flips it and the choice sticks. */
+export function useSidebar(section: SectionId, channels: boolean) {
   const [open, setOpen] = useState(true);
-  useEffect(() => setOpen(!WIDE.has(section) && localStorage.getItem(KEY) !== "closed" && innerWidth >= 1280), [section]);
+  useEffect(() => setOpen(!channels && !WIDE.has(section) && localStorage.getItem(KEY) !== "closed" && innerWidth >= 1280), [section, channels]);
   const toggle = () => setOpen((o) => {
-    if (!WIDE.has(section)) localStorage.setItem(KEY, o ? "closed" : "open");
+    if (!channels && !WIDE.has(section)) localStorage.setItem(KEY, o ? "closed" : "open");
     return !o;
   });
   useEffect(() => {
@@ -76,18 +76,19 @@ function ConvItem(props: { conv: Conversation; panels: PanelsState; showPanel: b
   );
 }
 
-export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) => void; open: boolean; waiting: Waiting[]; panels: PanelsState }) {
+export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) => void; open: boolean; waiting: Waiting[]; panels: PanelsState; rail?: React.ReactNode }) {
   const [theme, setTheme] = useTheme();
   const health = useHealth();
   const nextTheme = theme === "dark" ? "light" : "dark";
   const many = props.panels.panels.length > 1;
   const { convs } = useConversationsOf(props.panels.panels.map((p) => p.id));
-  const [{ sidebarLatest }] = useSettings();
+  const [{ sidebarLatest, channels }] = useSettings();
   const latest = [...convs].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, sidebarLatest);
   const shortcut = (id: SectionId) => sections.findIndex((s) => s.id === id) + 1;
 
   const item = (id: SectionId) => {
-    const s = sections.find((x) => x.id === id)!;
+    const found = sections.find((x) => x.id === id)!;
+    const s = id === "canvas" && channels ? { label: "Channels", icon: Hash } : found;
     const n = shortcut(id);
     const badge = id === "canvas" && props.waiting.length > 0 ? props.waiting.length : 0;
     return (
@@ -105,6 +106,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
 
   return (
     <nav className="sidebar" data-open={props.open || undefined} aria-label="Sections">
+      {props.rail}
       <div className="side-scroll">
         {groups.map((g, i) => (
           <div key={g.label} className="side-group">

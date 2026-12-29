@@ -5,16 +5,18 @@ import Workbench from "./diff/Page";
 import { FocusContext, useFocusData } from "./focus/Page";
 import { subscribe } from "./lib/api";
 import { beep, notify } from "./lib/beep";
-import { getSettings } from "./settings/store";
+import { pingsOf, waits } from "./canvas/pings";
+import { getSettings, useSettings } from "./settings/store";
 import { Palette } from "./palette/Palette";
 import { Onboarding, onboarded } from "./onboarding/Onboarding";
+import { PanelTabs } from "./panels/PanelTabs";
 import { PanelsContext, usePanels } from "./panels/usePanels";
 import { useArrowNav } from "./shell/arrows";
 import { useAutoFix } from "./repos/autofix";
 import { Sidebar, useSidebar } from "./shell/Sidebar";
 import { sections, type SectionId } from "./shell/sections";
 import { TopBar } from "./shell/TopBar";
-import { useNeedsYou } from "./shell/useNeedsYou";
+import { useNeedsYou, WaitingContext } from "./shell/useNeedsYou";
 
 // dev only: `?fake=1` (or `?fake=empty`) fakes the conversation routes until the agent runtime lands
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("fake")) await import("./chat/fake");
@@ -24,7 +26,8 @@ export function App() {
   const panels = usePanels();
   const needsYou = useNeedsYou();
   const focus = useFocusData(panels.panels.map((p) => p.id));
-  const sidebar = useSidebar(section);
+  const [{ channels }, updateSettings] = useSettings();
+  const sidebar = useSidebar(section, channels);
   const [guide, setGuide] = useState(() => !onboarded());
   useArrowNav();
   useAutoFix();
@@ -80,20 +83,24 @@ export function App() {
   const { Page } = sections.find((s) => s.id === section)!;
   // Diff and VS Code modes stay mounted (hidden elsewhere): a VS Code window, once opened, takes seconds to boot again
   const workbench = section === "diff" || section === "code";
+  const scope = section === "focus" ? { all: focus.scope === "all", pick: (id: string | null) => focus.setScope(id ? `panel:${id}` : "all") } : undefined;
+  const pings = pingsOf(focus.convs, focus.alerts);
+  const news = (panelId: string) => { const mine = pings.filter((c) => c.panelId === panelId); return { waiting: mine.filter(waits).length, unread: mine.length > 0 }; };
   return (
-    <div className="shell" data-sidebar={sidebar.open ? "open" : "closed"}>
-      <TopBar waiting={needsYou} panels={panels} focus={section === "focus" ? focus : undefined} sidebarOpen={sidebar.open} onSidebar={sidebar.toggle} />
-      <Sidebar active={section} onSelect={setSection} open={sidebar.open} waiting={needsYou} panels={panels} />
+    <div className="shell" data-channels={channels || undefined} data-sidebar={sidebar.open ? "open" : "closed"}>
+      <TopBar waiting={needsYou} panels={panels} focus={scope} channels={channels}
+        onChannels={() => { updateSettings({ channels: !channels }); if (!channels) setSection("canvas"); }} sidebarOpen={sidebar.open} onSidebar={sidebar.toggle} />
+      <Sidebar active={section} onSelect={setSection} open={sidebar.open} waiting={needsYou} panels={panels} rail={channels && <PanelTabs state={panels} focus={scope} news={news} />} />
       <main className="content">
         <PanelsContext.Provider value={panels}>
-          <FocusContext.Provider value={focus}>
+          <FocusContext.Provider value={focus}><WaitingContext.Provider value={needsYou}>
             {!workbench && <Page key={panels.active?.id} />}
             <div className="keep-mounted" hidden={!workbench}><Workbench section={section === "code" ? "code" : "diff"} /></div>
             <Palette />
             <LightboxHost />
             <AppSuggestions />
             {guide && <Onboarding onDone={() => setGuide(false)} />}
-          </FocusContext.Provider>
+          </WaitingContext.Provider></FocusContext.Provider>
         </PanelsContext.Provider>
       </main>
     </div>

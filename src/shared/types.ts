@@ -140,6 +140,8 @@ export interface Conversation {
   title: string;
   summary: string;
   steps: ConvStep[]; // what happened so far, oldest first; at most 7, an 8th drops the oldest
+  turns: number; // user turns so far; 0 before the first message is stored
+  prompt: string; // the user's first message, up to 2000 characters; "" before it is stored or when it was only images
   state: SessionState;
   status: "open" | "closed"; // closed = off the canvas, in history
   folderIds: Id[]; // connected folders; first is the primary (cwd)

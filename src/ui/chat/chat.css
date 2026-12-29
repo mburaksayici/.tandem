@@ -263,8 +263,8 @@
 .chat[data-compact] .chat-scroll { scrollbar-gutter: stable; }
 .chat[data-compact] .prose, .chat[data-compact] .msg-user { font-size: var(--t-body); }
 .chat[data-compact] .turn-diff > span { white-space: nowrap; }
-.chat[data-compact] .perm-actions { flex-wrap: wrap; }
-.chat[data-compact] .perm-note { flex-basis: 100%; }
+:is(.chat[data-compact], .msg-ask) .perm-actions { flex-wrap: wrap; }
+:is(.chat[data-compact], .msg-ask) .perm-note { flex-basis: 100%; }
 .chat[data-compact] .perm { padding: var(--s3) var(--s4) var(--s4); }
 
 /* ---- model, folders and dictation ---- */

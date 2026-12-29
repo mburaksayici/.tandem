@@ -5,17 +5,29 @@ import { AgentIcon } from "../chat/AgentIcon";
 import { AGENTS, agentOf, MODES } from "../chat/agents";
 import { Select } from "../chat/Select";
 import { getSettings, updateSettings } from "../settings/store";
-import { getDraft, NEW, setDraft } from "../lib/drafts";
+import { api } from "../lib/api";
+import { getDraft, NEW, setDraft, talk } from "../lib/drafts";
 import { IMAGE_TYPES, toImages, useGrow } from "../chat/ChatView";
 import { append, isDictating, MicButton, takeDictation, useLive } from "../chat/Dictation";
 import type { Image } from "../chat/useChat";
 import "../chat/chat.css";
 
+/** What the form hands over. */
+export type Started = [folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]];
+
+/** Starts a conversation in a panel and, unless "", in one of its groups. For views without a spot to put the card at: Tidy finds it one. */
+export async function startIn(panelId: string, featureId: string, ...[folderIds, prompt, agent, model, permissionMode, images]: Started) {
+  const conv = await api("POST /api/conversations", { body: { panelId, folderIds, prompt, agent, model, permissionMode, ...(images.length && { images }), x: 0, y: 0 } });
+  talk(conv.id);
+  if (featureId) await api("PATCH /api/conversations/:id", { params: { id: conv.id }, body: { featureId } });
+  return conv;
+}
+
 /** Pick folders (in click order; the first is the primary cwd) and write the first prompt. */
 export function NewConversation(props: {
   initialPrompt?: string;
   folders: Folder[];
-  onCreate: (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => Promise<void>;
+  onCreate: (...started: Started) => Promise<void>;
   onCancel: () => void;
   onConnectFolders: () => void;
   children?: React.ReactNode; // more pickers above the folders (the canvas's panel and group)
