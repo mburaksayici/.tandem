@@ -74,14 +74,14 @@ function FileGroups(props: { files: ChangedFile[]; folders: Folder[]; onOpen: ()
       <h3 className="changed-folder">{props.folders.find((f) => f.id === folderId)?.name ?? "folder"}</h3>
       <ul>
         {list.map((f) => (
-          <li key={f.path} className="changed-file" data-status={f.status} draggable title={`${f.path}: drag into the message to mention it`}
+          <li key={f.path}><div className="changed-file" role="button" tabIndex={0} data-status={f.status} draggable title={`${f.path}: drag into the message to mention it`}
             onDragStart={(e) => { e.dataTransfer.setData("text/plain", `@${f.path} `); e.dataTransfer.effectAllowed = "copy"; }}
-            onClick={props.onOpen}>
+            onClick={props.onOpen} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); props.onOpen(); } }}>
             <FileText size={14} aria-hidden />
             <span className="changed-name">{f.path.split("/").at(-1)}</span>
             <span className="changed-dir">{f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : ""}</span>
             <span className="changed-n"><span className="add">+{f.added}</span> <span className="del">−{f.removed}</span></span>
-          </li>
+          </div></li>
         ))}
       </ul>
     </section>
