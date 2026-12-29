@@ -13,8 +13,8 @@
 .tabs .tab:hover { color: var(--text); }
 .tab-name { white-space: nowrap; }
 .tab-close {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
   border: 0;
@@ -40,9 +40,9 @@
   padding: var(--s1);
   font-size: var(--t-ui);
 }
-.tab-menu > button { height: 34px; padding: 0 var(--s3); border: 0; border-radius: var(--r1); background: none; text-align: left; }
+.tab-menu > button { height: var(--h-row); padding: 0 var(--s3); border: 0; border-radius: var(--r1); background: none; text-align: left; }
 .tab-menu > button:hover:not(:disabled) { background: var(--fill-1); }
-.tab-menu > button:disabled { color: var(--text-dim); opacity: 0.6; }
+.tab-menu > button:disabled { color: var(--text-faint); }
 .tab-menu p { margin: var(--s1) var(--s2); line-height: var(--lh-ui); }
 .tab-menu-error { color: var(--err); }
 .tab-menu-row { display: flex; justify-content: flex-end; gap: var(--s2); padding: var(--s2); }
@@ -63,7 +63,7 @@
   gap: var(--s4);
   padding: var(--s5);
   border-radius: var(--r3);
-  animation: drawer-in 160ms ease-out;
+  animation: drawer-in var(--d-micro) ease-out;
 }
 @keyframes drawer-in { from { opacity: 0; transform: translateX(-8px); } }
 .drawer-head { display: flex; align-items: flex-start; gap: var(--s3); }
@@ -91,14 +91,13 @@
 .connect-form { display: flex; flex-direction: column; gap: var(--s2); }
 .connect-form textarea { font-family: var(--mono); font-size: var(--t-code); }
 .connect-form label { font-size: var(--t-ui); color: var(--text-dim); }
-.drawer-cta { width: 100%; height: 40px; }
+.drawer-cta { width: 100%; height: var(--h-row); }
 
 /* ---- the panels as a rail (Channels) ---- */
 .panel-rail { grid-row: 1 / -1; flex-direction: column; gap: var(--s3); padding: var(--s3) 0; }
 .panel-rail .tab { justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: var(--r2); background: var(--fill-1); font-size: var(--t-ui); font-weight: 600; }
 .panel-rail .tab:hover { background: var(--fill-2); }
-.panel-rail .tab[aria-selected="true"] { box-shadow: 0 0 0 2px var(--accent); }
 .panel-rail .tab-add { width: 40px; height: 40px; }
 .panel-rail .tab-rename { position: absolute; left: 0; z-index: 30; }
-.sidebar .panel-rail .side-badge { position: absolute; top: -6px; right: -7px; box-sizing: border-box; min-width: 18px; height: 18px; margin: 0; padding: 0 5px; line-height: 18px; font-size: 11px; }
-.rail-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--text); }
+.sidebar .panel-rail .side-badge { position: absolute; top: -6px; right: -7px; box-sizing: border-box; margin: 0; }
+.rail-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }

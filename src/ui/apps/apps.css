@@ -32,7 +32,7 @@
 .app-url { flex: none; color: var(--accent); }
 .app-actions { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s2); }
 .app-flagging { display: flex; align-items: center; gap: var(--s3); margin: 0 auto var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--accent-soft); color: var(--accent); font-size: var(--t-ui); }
-.spin-dot { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 900ms linear infinite; }
+.spin-dot { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 1.2s linear infinite; }
 
 /* ---- logs drawer ---- */
 .app-logs {
@@ -58,7 +58,6 @@
 .field { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .field-row > .field { flex: 1; }
 .field > span { font-size: var(--t-ui); font-weight: 500; }
-.field input { height: 40px; }
 .field input.mono { font-family: var(--mono); }
 .field-row { display: flex; gap: var(--s3); }
 .field-row > .field-port { flex: 0 0 140px; }

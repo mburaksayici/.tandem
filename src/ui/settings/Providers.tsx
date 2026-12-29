@@ -1,3 +1,4 @@
+import { Loading } from "../shell/Loading";
 import type { ModelProvider, ProviderProtocol } from "@shared/types";
 import { ExternalLink as LinkIcon, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -20,7 +21,7 @@ export function Providers() {
     setError(null);
     try { await work(); await load(); } catch (err) { setError((err as Error).message); }
   };
-  if (!list) return error ? <p className="form-error" role="alert">{error}</p> : <p className="dim">Loading providers…</p>;
+  if (!list) return error ? <p className="form-error" role="alert">{error}</p> : <Loading label="Loading providers" />;
 
   return (
     <>

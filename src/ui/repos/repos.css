@@ -7,7 +7,7 @@
 .page-body > .form-error { margin-bottom: var(--s4); }
 .fill { flex: 1; }
 .with-icon { display: inline-flex; align-items: center; gap: var(--s2); }
-.spin { animation: spin 900ms linear infinite; }
+.spin { animation: spin 1.2s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---- token form ---- */

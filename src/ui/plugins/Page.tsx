@@ -1,3 +1,4 @@
+import { Loading } from "../shell/Loading";
 import type { MarketplaceInfo, PluginInfo } from "@shared/types";
 import { Download, Puzzle, RefreshCw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -45,6 +46,7 @@ export default function PluginsPage() {
       <div className="page-body">
         <AddPlugin marketplaces={data?.marketplaces ?? []} onInstalled={load} />
         {error && <p className="form-error" role="alert">{error}</p>}
+        {!data && !error && <Loading label="Reading the plugins" />}
         {data && data.plugins.length === 0 && (
           <EmptyState icon={Puzzle} title="Nothing installed yet" text="Claude Code has no plugins, skills or MCP servers configured. Add a plugin above." action="Refresh" onAction={load} />
         )}

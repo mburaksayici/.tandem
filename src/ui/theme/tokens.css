@@ -51,15 +51,17 @@
 
   --h-sm: 28px;    /* icon buttons */
   --h-md: 32px;    /* buttons, inputs, selects */
-  --h-row: 40px;   /* list rows */
+  --h-row: 36px;   /* list rows */
+  --h-row2: 44px;  /* rows with two lines */
   --h-bar: 44px;   /* page header, chat header, title bar */
   --sidebar: 232px;
   --rail: 52px;
 
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* enter, popovers, press; never ease-in */
-  --d-micro: 120ms;  /* hover out, colour, icon swap */
-  --d-small: 160ms;  /* menus, tooltips, toasts */
-  --d-medium: 200ms; /* card into chat, dialogs: the ceiling */
+  /* motion: one curve, three lengths. A loop means an agent works or a microphone listens, never anything else */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --d-micro: 120ms;  /* colour, hover, press */
+  --d-small: 200ms;  /* menus, dialogs, a card into its chat */
+  --d-medium: 320ms; /* cards changing places, the arrival at launch */
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   color-scheme: dark;
@@ -84,13 +86,13 @@
   /* a status colour as small text, on its own tint or on glass: pulled toward the text colour until it reads at 4.5:1 */
   --ok-ink: color-mix(in srgb, var(--ok) 75%, var(--text)); --warn-ink: color-mix(in srgb, var(--warn) 75%, var(--text));
   --err-ink: color-mix(in srgb, var(--err) 70%, var(--text)); --accent-ink: color-mix(in srgb, var(--accent) 70%, var(--text));
-  /* light behind the window: two slow glows (shell.css .shell, .content); a theme names its own colours */
+  /* the light in the window's frame while an agent works (shell.css); a theme names its own colour */
   --glow-1: color-mix(in srgb, var(--accent) 60%, var(--bg)); --glow-2: color-mix(in srgb, var(--accent) 35%, var(--bg));
-  --amber: var(--warn); /* warm fill behind "needs you"; --warn is its ink */
+  --amber: var(--warn); --amber-fg: var(--bg); /* the warm fill of "needs you" and the text on it; --warn is amber as ink */
   --glow-a: 30%;
   --edge: color-mix(in srgb, var(--accent) 45%, var(--text)); /* the thin light on a selected or working thing */
   --card-fill: linear-gradient(165deg, var(--surface-2), var(--surface) 58%);
-  --primary-fill: linear-gradient(180deg, color-mix(in srgb, var(--primary) 72%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black));
+  --primary-hover: color-mix(in srgb, var(--primary) 88%, var(--text));
   --mic-hi: color-mix(in srgb, var(--accent) 50%, white); --mic-lo: color-mix(in srgb, var(--accent) 65%, var(--glow-1));
   --glass: color-mix(in srgb, var(--surface) 90%, transparent); /* only on things that float; readable even where the blur does not draw */
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); /* a focused field */
@@ -100,8 +102,6 @@
   --shadow-card: 0 0 0 var(--hairline) var(--card-ring);
   --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 var(--hairline) rgb(255 255 255 / 0.14), 0 2px 8px rgb(0 0 0 / 0.3), 0 20px 52px rgb(0 0 0 / 0.5);
   --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 var(--hairline) rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.28);
-  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 18px color-mix(in srgb, var(--accent) 20%, transparent);
-  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1); /* arrivals: quick to be readable, slow to settle */
 }
 @media (min-resolution: 2dppx) { :root { --hairline: 0.5px; } }
 [data-theme="light"] {
@@ -111,17 +111,15 @@
   --err-soft: color-mix(in srgb, var(--err) 8%, transparent);
   --fill-1: color-mix(in srgb, var(--text) 5%, transparent);
   --fill-2: color-mix(in srgb, var(--text) 7%, transparent);
-  --amber: #ffb938; /* --warn is dark ink here, and as a tint it turns brown */
+  --amber-fg: var(--text); --amber: #ffb938; /* --warn is dark ink here, and as a tint it turns brown */
   --glow-a: 60%;
   --edge: var(--accent);
   --card-fill: var(--surface);
-  --primary-fill: linear-gradient(180deg, color-mix(in srgb, var(--primary) 89%, white), var(--primary) 70%);
   --mic-hi: color-mix(in srgb, var(--accent) 82%, white); --mic-lo: color-mix(in srgb, var(--accent) 78%, black);
   --btn: var(--surface); /* light raises with white and a shadow, as paper does */
   --btn-hover: color-mix(in srgb, var(--text) 4%, var(--surface));
   --shadow-pop: 0 0 0 var(--hairline) rgb(16 18 27 / 0.16), 0 2px 8px rgb(16 18 27 / 0.06), 0 20px 52px rgb(16 18 27 / 0.18);
   --shadow-btn: 0 0 0 var(--hairline) rgb(16 18 27 / 0.18), 0 1px 2px rgb(16 18 27 / 0.1);
-  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(16 18 27 / 0.22);
 }
 
 [data-theme="light"] {
@@ -235,8 +233,8 @@
 /* Contrast: lines, not light, carry the structure, and nothing is see-through */
 [data-style="contrast"][data-theme] {
   --line: var(--border); --line-strong: var(--border); --hairline: 1px;
-  --glass: var(--surface); --card-fill: var(--surface); --primary-fill: var(--primary); --glow-a: 0%;
-  --shadow-card: 0 0 0 1px var(--border); --shadow-pop: 0 0 0 1px var(--border); --shadow-btn: 0 0 0 1px var(--border); --shadow-primary: none;
+  --glass: var(--surface); --card-fill: var(--surface); --glow-a: 0%;
+  --shadow-card: 0 0 0 1px var(--border); --shadow-pop: 0 0 0 1px var(--border); --shadow-btn: 0 0 0 1px var(--border);
 }
 @media (prefers-reduced-transparency: reduce) { :root { --glass: var(--surface); } :root[data-style] { --glow-a: 0%; } }
 
@@ -330,9 +328,6 @@ a[href] { cursor: pointer; }
 [data-inactive] ::selection { background: color-mix(in srgb, var(--text-dim) 30%, transparent); }
 [data-inactive] :focus-visible { outline-color: var(--border-strong); }
 [data-inactive] .side-item[aria-current="page"] svg { color: var(--text-dim); }
-
-/* the current page reads by its glyph, not by a slab */
-.side-item[aria-current="page"] svg { color: var(--accent); }
 
 /* System Settings → Accessibility → Increase contrast */
 @media (prefers-contrast: more) {

@@ -1,3 +1,4 @@
+import { Loading } from "../shell/Loading";
 import type { ReviewComment } from "@shared/types";
 import { ArrowLeft, Bot, Check, CircleAlert, CircleCheck, CircleDot, Copy, ExternalLink as LinkIcon, FileDiff, GitCommit, GitMerge, GitPullRequest, MessageSquare, RefreshCw, Sparkles, Tag, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -60,7 +61,7 @@ export function PullView({ folderId, number }: { folderId: string; number: numbe
 
   const back = <a className="link-btn gh-back" href="#/repos"><ArrowLeft size={16} aria-hidden /> Repos</a>;
   if (!pr) return (
-    <div className="gh"><div className="page-body pr-body">{back}{error ? <p className="form-error" role="alert">{error}</p> : <p className="dim">Loading #{number}…</p>}</div></div>
+    <div className="gh"><div className="page-body pr-body">{back}{error ? <p className="form-error" role="alert">{error}</p> : <Loading label={`Loading #${number}`} />}</div></div>
   );
 
   const info = forgeInfo(pr.forge);

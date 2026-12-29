@@ -13,12 +13,12 @@
   padding: var(--s5) var(--s3);
   overflow-y: auto;
 }
-.set-nav-title { margin: 0 var(--s3) var(--s4); font-size: var(--t-title); font-weight: 600; }
+.set-nav-title { margin: 0 var(--s3) var(--s4); font-size: var(--t-lg); font-weight: 600; line-height: 30px; }
 .set-nav-item {
   display: flex;
   align-items: center;
   gap: var(--s3);
-  height: 36px;
+  height: var(--h-row);
   padding: 0 var(--s3);
   border: 0;
   border-radius: var(--r1);
@@ -30,11 +30,9 @@
   cursor: default;
 }
 .set-nav-item:hover { background: var(--fill-1); color: var(--text); }
-.set-nav-item[aria-current="page"] { background: var(--fill-2); color: var(--text); }
-.set-nav-item[aria-current="page"] svg { color: var(--accent); }
 
 .set-main { overflow-y: auto; scrollbar-gutter: stable; }
-.set-col { max-width: 800px; margin: 0 auto; padding: var(--s7) var(--s6) var(--s8); }
+.set-col { max-width: 800px; margin: 0 auto; padding: var(--s5) var(--s6) var(--s8); }
 .set-head { margin-bottom: var(--s6); }
 .set-head h2 { margin: 0; font-size: var(--t-title); font-weight: 600; letter-spacing: -0.02em; line-height: var(--lh-tight); }
 .set-head p { margin: var(--s2) 0 0; font-size: var(--t-body); color: var(--text-dim); max-width: 62ch; }
@@ -135,7 +133,7 @@
 .host-head { display: flex; align-items: center; gap: var(--s4); padding: var(--s4) var(--s5); }
 .host-logo {
   width: 48px;
-  height: 48px;
+  min-height: 52px;
   flex: none;
   display: grid;
   place-items: center;
@@ -173,7 +171,7 @@
 .host-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
 .host-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-ui); font-weight: 500; }
 .host-field-wide { grid-column: 1 / -1; }
-.host-field input { height: 40px; font-family: var(--mono); font-size: var(--t-code); font-weight: 400; }
+.host-field input { height: var(--h-md); font-family: var(--mono); font-size: var(--t-code); font-weight: 400; }
 .host-field small { font-size: var(--t-meta); font-weight: 400; color: var(--text-dim); }
 .host-field small a { display: inline-flex; align-items: center; gap: 3px; }
 .host-form .form-error { margin: var(--s3) 0 0; }

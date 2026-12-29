@@ -1,3 +1,4 @@
+import { Loading } from "../shell/Loading";
 import type { Task, TrackerAccount, TrackerKind } from "@shared/types";
 import { CircleAlert, ExternalLink as LinkIcon, ListTodo, Plus, RefreshCw, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -174,7 +175,7 @@ function Picker({ account, onClose }: { account: TrackerAccount; onClose: () => 
         <h2><Mark kind={account.kind} size={28} /> Choose {info.picks}</h2>
         <p className="dim">{info.picksRequired ? "Only what you tick is read." : "Tick none to read every board you can see (uses more of your API quota)."}</p>
         {error && <p className="form-error" role="alert">{error}</p>}
-        {!choices && !error && <p className="dim">Loading…</p>}
+        {!choices && !error && <Loading label="Loading" />}
         <ul className="tk-choices">
           {choices?.map((c) => <li key={c.id}><label><input type="checkbox" checked={chosen.has(c.id)} onChange={() => toggle(c.id)} /> {c.name}</label></li>)}
         </ul>

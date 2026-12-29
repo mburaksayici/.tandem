@@ -1,3 +1,4 @@
+import { Loading } from "../shell/Loading";
 import type { ForgeAccount, ForgeKind, RepoStatus } from "@shared/types";
 import { CircleAlert, ExternalLink as LinkIcon, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -43,7 +44,7 @@ export function CodeHosts() {
   const waiting = useWaiting();
   const [form, setForm] = useState<{ forge: ForgeKind; host: string } | null>(null);
   if (error) return <p className="form-error" role="alert">{error}</p>;
-  if (!accounts) return <p className="dim">Checking sign-ins…</p>;
+  if (!accounts) return <Loading label="Checking sign-ins" />;
 
   return (
     <>
