@@ -50,15 +50,22 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const slots = MAX_PANELS - panels.panels.length + free.length;
   const fail = (err: Error) => setError(err.message);
 
-  const check = () => { setAgents(null); api("GET /api/agents/setup").then(setAgents, fail); };
-  useEffect(() => { check(); api("GET /api/sessions").then((all) => setSessions(all.filter((s) => !s.imported)), fail); }, []);
+  const check = () => {
+    setError(null); setAgents(null);
+    api("GET /api/agents/setup").then(setAgents, fail);
+    if (!sessions) api("GET /api/sessions").then((all) => setSessions(all.filter((s) => !s.imported)), fail);
+  };
+  useEffect(check, []);
   const ready = agents?.filter((a) => a.installed && a.signedIn !== false).map((a) => a.agent) ?? []; // can run: installed, and not known to be signed out
   const chosen = main ?? (ready.includes(getSettings().defaultAgent) ? getSettings().defaultAgent : ready[0] ?? null);
   const countOf = (a: AgentKind) => sessions?.filter((s) => s.agent === a).length ?? 0;
   const panelIds = panels.panels.map((p) => p.id).join();
   useEffect(() => { if (panelIds) freePanels(panelIds.split(",")).then(setFree, fail); }, [panelIds]);
   const modal = step === "agents" || step === "panels" || step === "group" || step === "working";
-  useEffect(() => { if (modal && !dialog.current?.open) dialog.current?.showModal(); }, [modal]);
+  // the browser would focus the first button, Skip: Enter must never end the guide by accident
+  const title = useRef<HTMLHeadingElement>(null), go = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (modal && !dialog.current?.open) { dialog.current?.showModal(); title.current?.focus(); } }, [modal]);
+  useEffect(() => { if (document.activeElement === title.current) go.current?.focus(); }, [agents, sessions]);
 
   const finish = () => { localStorage.setItem(DONE_KEY, "1"); delete document.documentElement.dataset.tour; onDone(); };
   const tour = (s: Step) => {
@@ -171,7 +178,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       <AgentIcon agent={a.agent} />
       <span className="onboard-agent">{agentOf(a.agent).label}</span>
       <span className="onboard-state">
-        {!agents ? "Checking…" : stateOf(a)}
+        {!agents ? (error ? "Could not check" : "Checking…") : stateOf(a)}
         {agents && (sessions ? (countOf(a.agent) ? `. ${plural(countOf(a.agent), "conversation")} to import` : a.installed ? ". Nothing to import" : "") : ". Looking for conversations…")}
       </span>
     </label>
@@ -181,7 +188,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     <dialog ref={dialog} className="pop modal onboard" aria-label="Welcome to tandem" onCancel={(e) => { e.preventDefault(); if (step !== "working") finish(); }}>
       <div className="modal-body">
         {step === "agents" && <>
-          <h2>Bring your work in</h2>
+          <h2 ref={title} tabIndex={-1}>Bring your work in</h2>
           <p className="onboard-lead">
             tandem runs the agents you already use. Pick your main one: new conversations start on it, and tandem uses it to title cards, group conversations and write your work log.
             Then import what you have done with any of them; each conversation continues where it left off.
@@ -199,10 +206,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           {error && <p className="form-error" role="alert">{error}</p>}
           <footer className="modal-foot">
             <button className="btn-ghost" onClick={finish}>Skip</button>
-            <button className="btn-ghost" onClick={check} disabled={!agents}>Check again</button>
+            <button className="btn-ghost" onClick={check} disabled={!agents && !error}>Check again</button>
             {sessions?.length
-              ? <button className="btn-primary" autoFocus disabled={!agents} onClick={() => void next("panels")}>Import {plural(sessions.length, "conversation")}</button>
-              : <button className="btn-primary" autoFocus disabled={!sessions || !agents} onClick={() => void next("focus")}>Continue</button>}
+              ? <button ref={go} className="btn-primary" disabled={!agents} onClick={() => void next("panels")}>Import {plural(sessions.length, "conversation")}</button>
+              : <button ref={go} className="btn-primary" disabled={!sessions || !agents} onClick={() => void next("focus")}>Continue</button>}
           </footer>
         </>}
 
