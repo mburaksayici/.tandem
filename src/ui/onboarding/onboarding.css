@@ -28,6 +28,5 @@
 .tour-card strong { font-size: var(--t-lg); }
 .tour-card p { margin: 0 0 var(--s2); font-size: var(--t-body); line-height: var(--lh-read); color: var(--text-dim); }
 
-/* "start here": a still ring on Import and Suggest when they are the next step, and on the panel tabs during the tour */
-.head-btn[data-hint], [data-tour="focus"] .tabs { box-shadow: 0 0 0 2px var(--accent); }
-.head-btn[data-hint] { color: var(--text); background: var(--accent-soft); }
+/* a still ring on the panel tabs during the tour */
+[data-tour="focus"] .tabs { box-shadow: 0 0 0 2px var(--accent); }

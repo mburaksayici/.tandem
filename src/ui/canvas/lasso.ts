@@ -41,3 +41,13 @@ export function arrange(blocks: Block[], c: Cell, aspect: number): Map<string, P
   }
   return at;
 }
+
+/** Where to look when the cards do not all fit at a readable size: centred on `at`, never past the edge of `all`. Sizes in screen pixels, `pad` kept clear on each side. */
+export function viewAt(all: { x: number; y: number; width: number; height: number }, at: Pt, view: { width: number; height: number }, zoom: number, pad: { top: number; right: number; bottom: number; left: number }) {
+  const one = (start: number, size: number, mid: number, room: number, before: number, after: number) => {
+    const first = before - start * zoom, last = room - after - (start + size) * zoom; // the offsets that show the first and the last card
+    if (last >= first) return first; // this way everything fits: from the start
+    return Math.min(first, Math.max(last, before + (room - before - after) / 2 - mid * zoom));
+  };
+  return { x: one(all.x, all.width, at.x, view.width, pad.left, pad.right), y: one(all.y, all.height, at.y, view.height, pad.top, pad.bottom), zoom };
+}

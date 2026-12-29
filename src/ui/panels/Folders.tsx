@@ -16,7 +16,7 @@ export function FolderChips({ folders, max = 4 }: { folders: Folder[]; max?: num
           {f.name}
         </span>
       ))}
-      {folders.length > max && <span className="chip chip-more">+{folders.length - max}</span>}
+      {folders.length > max && <span className="chip chip-more" title={folders.slice(max).map((f) => f.path).join("\n")}>+{folders.length - max}</span>}
     </span>
   );
 }

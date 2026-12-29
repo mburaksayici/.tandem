@@ -244,7 +244,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <h2>Group them by topic?</h2>
           <p className="onboard-lead">
             An agent reads the conversation titles of {made.length === 1 ? made[0]!.name : `each of your ${made.length} panels`} and sorts them into groups, one call per panel on its quota.
-            You can ungroup or regroup anything later with Group and Suggest on the canvas.
+            You can ungroup or regroup anything later with Arrange on the canvas.
           </p>
           <div className="onboard-row">
             <span>Agent that groups</span>

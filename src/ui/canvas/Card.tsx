@@ -1,10 +1,13 @@
 import type { Conversation, Folder } from "@shared/types";
 import type { Node, NodeProps } from "@xyflow/react";
 import { GitFork, X } from "lucide-react";
-import { memo } from "react";
+import { memo, useContext } from "react";
 import { AgentIcon } from "../chat/AgentIcon";
+import { agentOf } from "../chat/agents";
 import { ChatView } from "../chat/ChatView";
 import { ConvTitle } from "../chat/ConvTitle";
+import { wants } from "../chat/render";
+import { WaitingContext } from "../shell/useNeedsYou";
 import { FolderChips } from "../panels/Folders";
 import { StateBadge } from "./StateBadge";
 import { ago } from "./time";
@@ -26,6 +29,8 @@ export const FocusRing = () => <span className="focus-ring" aria-hidden />;
 /** A conversation on the canvas: title, summary, state, folders, age. Rest on it for the whole summary; a click opens the chat inside the card. */
 export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
   const { conv, folders } = data;
+  const request = useContext(WaitingContext).find((w) => w.conv.id === conv.id)?.requests[0];
+  const asks = conv.state === "needs-you" && request ? wants(request, folders) : null;
   if (data.open) return (
     <article className="card card-open nodrag nowheel nopan" style={{ width: OPEN_W, height: OPEN_H, marginLeft: (CARD_W - OPEN_W) / 2 }}
       aria-label={conv.title || "Conversation"}>
@@ -45,12 +50,14 @@ export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
           <X size={16} aria-hidden />
         </button>
       </div>
-      <p className="card-summary">{conv.summary || "Claude is reading the task…"}</p>
+      {asks
+        ? <p className="card-summary card-asks">{asks.text}{asks.code && <> <code>{asks.code}</code></>}</p>
+        : <p className="card-summary">{conv.summary.replace(/`/g, "") || (conv.state === "running" ? `${agentOf(conv.agent).label} is reading the task…` : "No summary yet")}</p>}
       <div className="card-meta">
         {conv.forkedFrom && <span className="card-fork" title="Forked from another conversation"><GitFork size={14} aria-hidden /> Fork</span>}
         <AgentIcon agent={conv.agent} size={14} />
         {conv.model && <span className="card-model">{conv.model}</span>}
-        <FolderChips folders={folders} max={2} />
+        <FolderChips folders={folders} max={1} />
       </div>
     </article>
   );

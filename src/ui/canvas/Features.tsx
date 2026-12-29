@@ -63,7 +63,7 @@ export function FeaturePrompt(props: { count: number; features: Feature[]; at: P
   return (
     <form className="pop feature-prompt" style={{ left: props.at.x, top: props.at.y }} onSubmit={(e) => { e.preventDefault(); name.trim() && props.onNew(name.trim()); }}
       onKeyDown={(e) => e.key === "Escape" && props.onCancel()}>
-      <label>Group {n} as a feature
+      <label>Group {n}
         <input autoFocus value={name} maxLength={80} placeholder="Name it, e.g. Dark mode" onChange={(e) => setName(e.target.value)} />
       </label>
       {props.features.length > 0 && (

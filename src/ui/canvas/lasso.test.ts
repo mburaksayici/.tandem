@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { arrange, gridSlots, inside } from "./lasso";
+import { arrange, gridSlots, inside, viewAt } from "./lasso";
 
 const triangle = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }];
 
@@ -24,4 +24,11 @@ test("arrange puts the newest block top-left, its newest card first, and wraps r
   expect(at.get("c")).toEqual({ x: 20, y: 100 });
   expect(at.get("d")).toEqual({ x: 280, y: 0 }); // the frame is 250 wide, then the gap
   expect(at.get("e")!.y).toBeGreaterThan(100); // no room left on the first row
+});
+
+test("a view that cannot show every card centres on the one that matters, and stops at the outer cards", () => {
+  const all = { x: 0, y: 0, width: 4000, height: 300 }, view = { width: 1000, height: 600 }, pad = { top: 0, right: 50, bottom: 0, left: 50 };
+  expect(viewAt(all, { x: 2000, y: 100 }, view, 1, pad)).toEqual({ x: -1500, y: 0, zoom: 1 }); // the card is mid-screen; all rows fit, so from the top
+  expect(viewAt(all, { x: 100, y: 100 }, view, 1, pad).x).toBe(50);
+  expect(viewAt(all, { x: 3900, y: 100 }, view, 1, pad).x).toBe(-3050);
 });

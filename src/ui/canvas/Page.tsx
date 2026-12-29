@@ -3,7 +3,7 @@ import type { GroupProposal } from "@shared/api";
 import type { AgentKind, Conversation, Feature, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { ChevronDown, Clock, Download, Eye, FolderGit2, Group, Layers, LayoutGrid, Plus, Search, Sparkles, SquarePlus, Undo2 } from "lucide-react";
+import { ArrowDownWideNarrow, ChevronDown, Clock, Download, Eye, FolderGit2, Group, Layers, LayoutGrid, Plus, Search, Sparkles, SquarePlus, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
@@ -14,10 +14,11 @@ import { getDraft, NEW, talk } from "../lib/drafts";
 import { FolderDrawer } from "../panels/Folders";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
+import { Menu } from "../shell/Menu";
 import "./canvas.css";
 import { Card, CARD_W, OPEN_H, OPEN_W, type CardNode } from "./Card";
 import { BOX_PAD, BOX_TOP, FeatureBoxes, FeaturePrompt, ForkLines, Lasso, SuggestPanel, tidyShown, type Box } from "./Features";
-import { gridSlots, inside, type Pt } from "./lasso";
+import { gridSlots, inside, viewAt, type Pt } from "./lasso";
 import { ImportSessions } from "./ImportSessions";
 import { Channels } from "./Channels";
 import { Choice, NewConversation } from "./NewConversation";
@@ -34,7 +35,10 @@ let lastComposerAt: { x: number; y: number; featureId?: string } | null = null; 
 const RECENT_GAP = 40;
 const MOVE_MS = 320; // --d-medium: the view and the cards travel together
 // xyflow reads a bare number as pixels (0.2 became 0px): clear the toolbar on top and the mic below
+const PAD = { top: 44, bottom: 128, left: 48, right: 48 };
 const FIT_PAD = { top: "44px", bottom: "128px", left: "48px", right: "48px" } as const;
+const READ_ZOOM = 0.9; // below this a card's words get too small to read
+const VOICE_KEY = "tandem.voiceUsed"; // the microphone needs no label once it has been used
 /** As many columns as fit at full size (readable type beats more cards), at least two. */
 const recentCols = (width: number, margin: number) => Math.max(2, Math.floor((width - 2 * margin + RECENT_GAP) / (CARD_W + RECENT_GAP)));
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -80,16 +84,10 @@ function Canvas() {
   // the open conversation stays drawn even when the filter would hide it (History's "Bring back" opens old ones)
   const visible = open && !onShow.some((c) => c.id === open.id) ? [...onShow, ...inSub.filter((c) => c.id === open.id)] : onShow;
   const hidden = inSub.length - visible.length;
-  const [menu, setMenu] = useState<"groups" | "show" | null>(null); // the head's two drop-down lists
-  useEffect(() => {
-    if (!menu) return;
-    const onDown = (e: MouseEvent) => (e.target as Element).closest(".head-menu-wrap") || setMenu(null);
-    window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
-  }, [menu]);
   const [composerAt, setComposerAt] = useState(() => (getDraft(NEW) ? lastComposerAt : null)); // a half-written new conversation reopens
   useEffect(() => { lastComposerAt = composerAt; }, [composerAt]);
   const heard = useLive(NEW); // the canvas mic, as it is typed out
+  const [voiceUsed, setVoiceUsed] = useState(() => localStorage.getItem(VOICE_KEY) !== null);
   const [spoken, setSpoken] = useState(""); // what the canvas mic heard: the first prompt of the next conversation
   const [drawer, setDrawer] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -122,6 +120,20 @@ function Canvas() {
     api("GET /api/panels/:id/features", { params: { id: active.id } }).then((f) => stale || setFeatures(f), (err: Error) => setError(err.message));
     return () => { stale = true; };
   }, [active?.id, memberKey]);
+
+  /** Every card when that stays readable; else full-size type, on whoever needs you, then who is working, then the newest. The corner button still fits all. */
+  const moved = useRef(false); // the user has panned or zoomed since: a resize leaves their view alone
+  const fit = (ms = reducedMotion() ? 0 : MOVE_MS): Promise<boolean> => {
+    if (!wrap.current) return Promise.resolve(false); // the user left the canvas before a queued fit ran
+    moved.current = false;
+    const cards = flow.getNodes() as CardNode[], view = wrap.current.querySelector(".react-flow")!.getBoundingClientRect();
+    const all = flow.getNodesBounds(cards);
+    if (!cards.length || Math.min((view.width - PAD.left - PAD.right) / all.width, (view.height - PAD.top - PAD.bottom) / all.height) >= READ_ZOOM) return flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: ms });
+    const rank = (c: Conversation) => (c.state === "needs-you" ? 0 : c.state === "running" ? 1 : 2);
+    const first = cards.reduce((a, b) => ((rank(a.data.conv) - rank(b.data.conv) || b.data.conv.updatedAt - a.data.conv.updatedAt) <= 0 ? a : b));
+    const at = { x: first.position.x + CARD_W / 2, y: first.position.y + (first.measured?.height ?? 160) / 2 };
+    return flow.setViewport(viewAt(all, at, view, READ_ZOOM, PAD), { duration: ms });
+  };
 
   const close = useCallback((id: string) => {
     api("POST /api/conversations/:id/close", { params: { id } }).then(
@@ -171,7 +183,7 @@ function Canvas() {
     const left = lastSub.current;
     lastSub.current = sub;
     if (left === sub) return; // the first run (and StrictMode's rerun of it): nothing entered or left
-    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : MOVE_MS }).then(() => {
+    setTimeout(() => void fit().then(() => {
       const at = document.activeElement;
       if (at !== document.body && !at?.matches(".card-grouped")) return; // a tab or control the user is on keeps the focus
       const box = !sub && left && wrap.current?.querySelector<HTMLElement>(`.feature-box[data-id="${left}"]`);
@@ -236,13 +248,15 @@ function Canvas() {
   useEffect(() => {
     if (!initialized || !active || fittedFor.current === active.id) return;
     fittedFor.current = active.id;
-    void flow.fitView({ padding: FIT_PAD, maxZoom: 1 }).then(() => setFitted(true)); // queued by xyflow: it lands later, not now
+    void fit(0).then(() => setFitted(true)); // queued by xyflow: it lands later, not now
   }, [initialized, active?.id]);
 
-  // re-fit when the window is resized so cards are never cut off at the edge
+  // re-fit when the window is resized so cards are never cut off at the edge, unless the user chose this view
+  const refit = useRef(() => {});
+  refit.current = () => { if (!moved.current && !inCard && !recent && !needle) void fit(0); };
   useEffect(() => {
     let first = true;
-    const ro = new ResizeObserver(() => { if (first) first = false; else void flow.fitView({ padding: FIT_PAD, maxZoom: 1 }); });
+    const ro = new ResizeObserver(() => { if (first) first = false; else refit.current(); });
     ro.observe(wrap.current!);
     return () => ro.disconnect();
   }, [flow]);
@@ -301,7 +315,7 @@ function Canvas() {
     setConvs(moved);
     Promise.all(moved.filter((c) => { const o = was.get(c.id); return !o || o.x !== c.x || o.y !== c.y || o.featureId !== c.featureId; })
       .map((c) => api("PATCH /api/conversations/:id", { params: { id: c.id }, body: { x: c.x, y: c.y, featureId: c.featureId } }))).catch((err: Error) => setError(err.message));
-    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : MOVE_MS }), 60);
+    setTimeout(() => void fit(), 60);
   };
 
   /** Put the lassoed conversations in `feature`, then tidy the canvas round the change. */
@@ -363,6 +377,7 @@ function Canvas() {
     if (inCard) { if (el.getAttribute("data-id") === inCard) return; collapse(); } // travelling away puts the open card back
     const r = el.getBoundingClientRect(), w = wrap.current!.getBoundingClientRect();
     if (r.left >= w.left + 48 && r.right <= w.right - 48 && r.top >= w.top + 96 && r.bottom <= w.bottom - 128) return; // FIT_PAD
+    moved.current = true;
     const c = flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
     void flow.setCenter(c.x, c.y, { zoom: flow.getZoom(), duration: reducedMotion() ? 0 : MOVE_MS });
   };
@@ -411,7 +426,6 @@ function Canvas() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (menu && e.key === "Escape") { setMenu(null); return; } // a list closes before anything else
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f" && !open?.full && !composerAt) { e.preventDefault(); setFind((f) => f ?? ""); findInput.current?.focus(); }
       if (find !== null && e.key === "Escape" && !open) setFind(null);
       if (mod(e) && e.key.toLowerCase() === "n") { e.preventDefault(); newAt(); }
@@ -473,6 +487,7 @@ function Canvas() {
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
         onNodeClick={(_, node) => openChat(node.id)}
+        onMoveStart={(e) => { if (e) moved.current = true; }}
         onMove={(_, v) => wrap.current?.style.setProperty("--zoom", v.zoom.toFixed(2))} // the focus ring keeps its width on screen however far out
         onPaneClick={(e) => { if (inCard) return collapse(); const id = nearLatest(e.clientX, e.clientY); if (id) openChat(id); }}
         nodeDragThreshold={6} // a shaky click is still a click, not a 2px drag
@@ -504,6 +519,7 @@ function Canvas() {
       )}
 
       <header className="page-head canvas-head">
+        <h1>Canvas</h1>
         <button className="head-btn" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
           <FolderGit2 size={16} aria-hidden />
           {folders.length ? `${folders.length} folder${folders.length === 1 ? "" : "s"}` : "Connect folders"}
@@ -519,76 +535,58 @@ function Canvas() {
             {matches && <span className="canvas-find-n">{matches.size}</span>}
           </label>
         )}
-        <div className="head-menu-wrap">
-          <button className="head-btn" aria-haspopup="menu" aria-expanded={menu === "show"} title="Hide older conversations from view; nothing is closed or moved"
-            onClick={() => setMenu(menu === "show" ? null : "show")}>
-            <Eye size={16} aria-hidden /> {showLabel(show)}{hidden > 0 && <span className="show-hidden">{hidden} out of view</span>} <ChevronDown size={14} aria-hidden />
-          </button>
-          {menu === "show" && (
-            <div className="pop composer-menu head-menu show-menu" role="menu" aria-label="Show">
-              {KINDS.map((k) => (
-                <div key={k} className="show-row">
-                  <button role="menuitemradio" aria-checked={show.kind === k} onClick={() => { setShow({ ...show, kind: k }); setMenu(null); }}>{SHOW_ROWS[k][0]}</button>
-                  {k !== "all" && (
-                    <label className="show-n">
-                      <input type="number" min={1} max={SHOW_MAX} value={show[k]} aria-label={`${SHOW_ROWS[k][0]} how many ${SHOW_ROWS[k][1]}`}
-                        onChange={(e) => setShow({ ...show, kind: k, [k]: Math.min(SHOW_MAX, Math.max(1, Math.round(+e.target.value) || 1)) })} />
-                      {SHOW_ROWS[k][1]}
-                    </label>
-                  )}
-                </div>
-              ))}
+        <Menu label="Show" title="Hide older conversations from view; nothing is closed or moved"
+          button={<><Eye size={16} aria-hidden /> {showLabel(show)}{hidden > 0 && <span className="show-hidden">{hidden} out of view</span>} <ChevronDown size={14} aria-hidden /></>}>
+          {KINDS.map((k) => (
+            <div key={k} className="show-row">
+              <button role="menuitemradio" aria-checked={show.kind === k} onClick={() => setShow({ ...show, kind: k })}>{SHOW_ROWS[k][0]}</button>
+              {k !== "all" && (
+                <label className="show-n" onClick={(e) => e.stopPropagation()}>{/* typing a number keeps the list open */}
+                  <input type="number" min={1} max={SHOW_MAX} value={show[k]} aria-label={`${SHOW_ROWS[k][0]} how many ${SHOW_ROWS[k][1]}`}
+                    onChange={(e) => setShow({ ...show, kind: k, [k]: Math.min(SHOW_MAX, Math.max(1, Math.round(+e.target.value) || 1)) })} />
+                  {SHOW_ROWS[k][1]}
+                </label>
+              )}
             </div>
-          )}
-        </div>
+          ))}
+        </Menu>
         {groups.length > 0 && (
-          <div className="head-menu-wrap">
-            <button className="head-btn groups-btn" aria-haspopup="menu" aria-expanded={menu === "groups"} aria-pressed={!!sub} title="Open one group on its own; new conversations join it. Esc goes back to All groups"
-              onClick={() => setMenu(menu === "groups" ? null : "groups")}>
-              <Layers size={18} aria-hidden /> <span className="groups-name">{groups.find((f) => f.id === sub)?.name ?? "All groups"}</span> <ChevronDown size={14} aria-hidden />
-            </button>
-            {menu === "groups" && (
-              <div className="pop composer-menu head-menu" role="menu" aria-label="Groups">
-                <button role="menuitemradio" aria-checked={!sub} onClick={() => { setSub(null); setMenu(null); }}>All groups<span className="dim">{convs.length}</span></button>
-                {groups.map((f) => (
-                  <button key={f.id} role="menuitemradio" aria-checked={sub === f.id} onClick={() => { setSub(f.id); setMenu(null); }}>
-                    {f.name}<span className="dim">{convs.filter((c) => c.featureId === f.id).length}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <Menu label="Groups" className="groups-btn" pressed={!!sub} title="Open one group on its own; new conversations join it. Esc goes back to all groups"
+            button={<><Layers size={16} aria-hidden /> <span className="groups-name">{groups.find((f) => f.id === sub)?.name ?? "All groups"}</span> <ChevronDown size={14} aria-hidden /></>}>
+            <button role="menuitemradio" aria-checked={!sub} onClick={() => setSub(null)}>All groups<span className="dim">{convs.length}</span></button>
+            {groups.map((f) => (
+              <button key={f.id} role="menuitemradio" aria-checked={sub === f.id} onClick={() => setSub(f.id)}>
+                {f.name}<span className="dim">{convs.filter((c) => c.featureId === f.id).length}</span>
+              </button>
+            ))}
+          </Menu>
         )}
-        <button className="head-btn head-fold" aria-pressed={recent} title="Lay every chat out newest first; press again to put them back"
-          onClick={toggleRecent}>
-          <Clock size={16} aria-hidden /> Recent
-        </button>
-        <button className="head-btn head-fold" disabled={recent || !visible.length}
+        <Menu label="Arrange" title="Order the cards, or sort them into groups" pressed={recent || lassoing || !!suggest} disabled={!visible.length}
+          button={<><ArrowDownWideNarrow size={16} aria-hidden /> <span className="head-fold">{recent ? "Newest first" : lassoing ? "Draw a loop…" : "Arrange"}</span> <ChevronDown size={14} aria-hidden /></>}>
+          <button role="menuitemcheckbox" aria-checked={recent} title="Choose it again to put the cards back" onClick={toggleRecent}><Clock size={16} aria-hidden /> Newest first</button>
+          <button role="menuitemcheckbox" aria-checked={lassoing} disabled={recent || !!sub} title="Draw a loop round conversations to group them" onClick={() => { setLassoing(!lassoing); setPicked(null); }}><Group size={16} aria-hidden /> Group by drawing a loop</button>
+          <button role="menuitemcheckbox" aria-checked={!!suggest} disabled={recent || !!sub} title="An agent sorts the conversations into groups; nothing moves until you approve"
+            onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, count: 5, keep: [], busy: false, proposals: null })}><Sparkles size={16} aria-hidden /> Suggest groups</button>
+        </Menu>
+        <button className="head-btn" disabled={recent || !visible.length}
           title={untidy ? "Put the cards back where they were" : "Line up groups and conversations, newest first"}
           onClick={() => (untidy ? place(convs.map((c) => ({ ...c, ...untidy.get(c.id) }))) : tidyNow())}>
-          {untidy ? <Undo2 size={16} aria-hidden /> : <LayoutGrid size={16} aria-hidden />} {untidy ? "Undo" : "Tidy"}
+          {untidy ? <Undo2 size={16} aria-hidden /> : <LayoutGrid size={16} aria-hidden />} <span className="head-fold">{untidy ? "Undo" : "Tidy"}</span>
         </button>
-        <button className="head-btn head-fold" aria-pressed={lassoing} title="Draw a loop round conversations to group them as a feature"
-          disabled={recent || !!sub} onClick={() => { setLassoing(!lassoing); setPicked(null); }}>
-          <Group size={16} aria-hidden /> Group
-        </button>
-        <button className="head-btn head-fold" aria-pressed={!!suggest} data-hint={(!suggest && !features.length && convs.filter((c) => !c.featureId).length >= 4) || undefined} title="Let an agent sort every conversation into groups; you pick which groups to keep, and approve before anything moves"
-          disabled={recent || !!sub} onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, count: 5, keep: [], busy: false, proposals: null })}>
-          <Sparkles size={16} aria-hidden /> Suggest groups
-        </button>
-        <button className="head-btn head-fold" data-hint={nothingYet || undefined} title="Bring your Claude Code, Codex, Gemini CLI and OpenCode sessions onto this panel; each continues where it left off" disabled={!active} onClick={() => setImporting(true)}>
-          <Download size={16} aria-hidden /> Import
+        <span className="head-sep" aria-hidden />
+        <button className="head-btn head-icon" title="Import past conversations from your agents; each continues where it left off" aria-label="Import past conversations" disabled={!active} onClick={() => setImporting(true)}>
+          <Download size={16} aria-hidden />
         </button>
         <button className="head-btn head-icon" title="New conversation in view; the least recently used card moves out of the window" aria-label="New conversation in view" onClick={plus}>
           <SquarePlus size={16} aria-hidden />
         </button>
-        <button className="btn-primary" onClick={() => newAt()} aria-keyshortcuts="Meta+N">
+        <button className={nothingYet ? "btn-ghost" : "btn-primary"} onClick={() => newAt()} aria-keyshortcuts="Meta+N">{/* on an empty canvas the page itself holds the one filled button */}
           <Plus size={16} aria-hidden /> New conversation <kbd>{keys("⌘N")}</kbd>
         </button>
       </header>
-      {!composerAt && !open && (
-        <div className="canvas-voice">
-          <MicButton to={NEW} agent={getSettings().defaultAgent} onError={setError} onText={(said) => { setSpoken(said); newAt(); }} />
+      {!composerAt && !open && (folders.length > 0 || !nothingYet) && (
+        <div className="canvas-voice" data-known={(voiceUsed && !heard) || undefined}>
+          <MicButton to={NEW} agent={getSettings().defaultAgent} onError={setError} onText={(said) => { localStorage.setItem(VOICE_KEY, "1"); setVoiceUsed(true); setSpoken(said); newAt(); }} />
           <span className="pop canvas-voice-hint" role="status">{heard || "Hold to talk: starts a new conversation"}</span>
         </div>
       )}
@@ -598,7 +596,7 @@ function Canvas() {
           {folders.length ? (
             <EmptyState icon={LayoutGrid} title="Start a conversation"
               text={`Each conversation lands here as a card. Double-click anywhere on the canvas, or press ${keys("⌘N")}.`}
-              action="New conversation" onAction={() => newAt()} />
+              action="New conversation" onAction={() => newAt()} more={{ label: "or import your past conversations", onClick: () => setImporting(true) }} />
           ) : (
             <EmptyState icon={FolderGit2} title={`Connect folders to ${active?.name ?? "this panel"}`}
               text="A panel is a project: the repos and folders it spans. Conversations work in the folders you pick from here."
