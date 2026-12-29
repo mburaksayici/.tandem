@@ -48,10 +48,8 @@ const live = (s: string) => now && now.state !== "failed" && set({ ...now, live:
 
 export const useDictation = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => now);
 /** The words being typed out for `key`, shown after its text until they are committed. */
-export function useLive(key: string) {
-  const d = useDictation();
-  return d?.key === key && d.state !== "failed" ? d.live : "";
-}
+export const useLive = (key: string) => // its own words only, so the other text boxes don't redraw with every letter
+  useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => (now?.key === key && now.state !== "failed" ? now.live : ""));
 export const isDictating = (key: string) => now?.key === key && now.state !== "failed";
 /** Stop; the words still land where they belong. */
 export const stopDictation = () => { if (now?.state === "failed") set(null); else stopMic?.(); };

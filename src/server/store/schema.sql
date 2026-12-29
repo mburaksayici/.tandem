@@ -42,6 +42,11 @@ CREATE TABLE IF NOT EXISTS messages (
   turn INTEGER NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, raw TEXT NOT NULL, ts INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS messages_conv ON messages(conv_id, ts);
+-- images inside tool results: files in <data dir>/images, shared by the conversations that use them
+CREATE TABLE IF NOT EXISTS conv_images (
+  conv_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, PRIMARY KEY (name, conv_id)
+);
 -- What a conversation's turns pushed: commits, the branch they were on, PRs it opened. Code-host events match back on these.
 CREATE TABLE IF NOT EXISTS conv_links (
   conv_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,

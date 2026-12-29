@@ -137,6 +137,21 @@ test("compareToRepo: vs last commit and vs the branch it forked from", async () 
   expect(await readSnapshotFile(ctx, "f1", main!.base, "a.txt").then((b) => new TextDecoder().decode(b!))).toBe("one\n");
 });
 
+test("compareToRepo: brings one commit into the shadow repo, not the history, also for the next commit", async () => {
+  const { ctx, folder, write, dir } = setup();
+  const g = (...a: string[]) => sh(dir, "-c", "user.name=t", "-c", "user.email=t@t", ...a);
+  g("init", "-q", "-b", "main");
+  for (const n of ["1", "2", "3"]) { write("a.txt", `${n}\n`); g("add", "."); g("commit", "-qm", n); }
+  write("b.txt", "new\n");
+  const [one, two] = await Promise.all([compareToRepo(ctx, folder, "head"), compareToRepo(ctx, folder, "main")]); // together: both need the same fetch
+  expect([one, two].map((c) => c!.files.map((f) => `${f.status}:${f.path}`))).toEqual([["A:b.txt"], ["A:b.txt"]]);
+  const count = (sha: string) => sh(dir, "--git-dir", join(ctx.dataDir, "snap", "f1.git"), "rev-list", "--count", sha).trim();
+  expect(count(one!.base)).toBe("1");
+  g("add", "."); g("commit", "-qm", "4"); unlinkSync(join(dir, "a.txt"));
+  const next = await compareToRepo(ctx, folder, "head");
+  expect(next!.files.map((f) => `${f.status}:${f.path}`)).toEqual(["D:a.txt"]);
+});
+
 test("compareToRepo: null without a repo or a main branch", async () => {
   const { ctx, folder, write } = setup();
   write("a.txt", "x");

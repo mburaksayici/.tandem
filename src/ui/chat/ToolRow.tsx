@@ -2,6 +2,7 @@ import type { Folder } from "@shared/types";
 import { Bot, Brain, ChevronRight, FilePenLine, FilePlus, FileText, Globe, ListTodo, MessageCircleQuestionMark, Search, SquareTerminal, Wrench, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { CodeBlock } from "streamdown";
+import { ChatImages } from "./ChatImages";
 import { Prose } from "./Prose";
 import { numberedLines, runSummary, toolSummary, type ChatItem } from "./render";
 
@@ -43,7 +44,10 @@ function Result({ name, input, result }: { name: string; input: Record<string, u
   const path = typeof input.file_path === "string" ? input.file_path : typeof input.path === "string" ? input.path : "";
   const lines = !result.isError && /^(Read|read)$/.test(name) ? numberedLines(result.text) : null;
   if (lines) return <FileLines path={path} {...lines} />;
-  return <Output text={result.text} isError={result.isError} />;
+  return <>
+    {(result.text || !result.images) && <Output text={result.text} isError={result.isError} />}
+    {result.images && <ChatImages srcs={result.images} name="Image from this tool call" />}
+  </>;
 }
 export const toolIcon = (name: string) => icons[name] ?? Wrench;
 

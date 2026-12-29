@@ -163,7 +163,7 @@ export interface Message {
   turn: number; // 1-based user turn this message belongs to
   role: MessageRole;
   text: string; // plain text used for display fallback and full-text search
-  raw: unknown; // original SDK message JSON for rich rendering
+  raw: unknown; // the SDK message for rich rendering, without tool_use_result; images in tool results are { type: "file", name }
   ts: Ms;
 }
 

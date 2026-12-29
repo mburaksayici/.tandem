@@ -2,7 +2,7 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import type { PermissionRequest } from "@shared/types";
 
 (globalThis as { window?: unknown }).window ??= {}; // lib/api reads the shell's port from it
-const { answerPermission } = await import("./useChat");
+const { answerPermission, createLive } = await import("./useChat");
 const calls: string[] = [];
 const fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: string, init: RequestInit) => {
   calls.push(`${init.method} ${String(url).replace(/^https?:\/\/[^/]+/, "").replace(/\?.*/, "")} ${init.body}`);
@@ -21,4 +21,16 @@ test("auto-mode is switched on before the call is allowed; an approved plan leav
   await answerPermission(ask("ExitPlanMode"), false, "smaller");
   expect(calls).toEqual(['POST /api/permissions/p1 {"allow":false,"message":"smaller"}']);
   fetchSpy.mockRestore();
+});
+
+test("live text grows per block, and a stored message takes only its own blocks away", () => {
+  const live = createLive(), seen: string[] = [];
+  const off = live.subscribe((t) => seen.push(t));
+  live.add({ "m1:0": "Hel" });
+  live.add({ "m1:0": "lo", "m2:0": "next" });
+  live.drop("m1");
+  off();
+  live.drop();
+  expect(seen).toEqual(["Hel", "Hello\n\nnext", "next"]);
+  expect(live.text()).toBe("");
 });

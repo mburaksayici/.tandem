@@ -1,6 +1,6 @@
 // The cheap helper-agent one-shot that reads a conversation and says how to run the app it built.
-import type { Message } from "@shared/types";
 import type { Ask } from "../agent/helper";
+import type { TextMessage } from "../agent/store";
 
 const job = {
   system: "You read coding-agent conversations and extract how to run the internal web app they built or used. Be exact; never invent commands.",
@@ -19,7 +19,7 @@ const job = {
 };
 
 /** Raw (unvalidated) manifest from the helper agent; throws if the query failed. Validate with checkManifest. */
-export async function extractManifest(ask: Ask, messages: Message[], folders: string[]): Promise<unknown> {
+export async function extractManifest(ask: Ask, messages: TextMessage[], folders: string[]): Promise<unknown> {
   const transcript = messages.filter((m) => m.role !== "system").map((m) => `${m.role}: ${m.text}`).join("\n");
   // shortcut: last 12000 chars only; run commands are usually near the end, summarise older turns if extraction misses them
   const prompt = [

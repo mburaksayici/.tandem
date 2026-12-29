@@ -1,16 +1,16 @@
 import { append, isDictating, MicButton, takeDictation, useLive } from "./Dictation";
 import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
-import { AppWindow, ArrowDown, ArrowUp, AtSign, Check, ChevronDown, Code, Copy, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImageOff, ImagePlus, Maximize2, Minimize2, Plus, Reply, Square, X } from "lucide-react";
+import { AppWindow, ArrowDown, ArrowUp, AtSign, Check, ChevronDown, Code, Copy, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImagePlus, Maximize2, Minimize2, Plus, Reply, Square, X } from "lucide-react";
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChatActionsContext, ConvContext, Prose, useCopied, type ChatActions } from "./Prose";
 import { FindBar } from "./FindBar";
-import { openLightbox } from "./Lightbox";
+import { ChatImages } from "./ChatImages";
 import { quoted } from "./markdown";
 import { SelectionBar } from "./SelectionBar";
 import { StateBadge } from "../canvas/StateBadge";
 import { FolderChips } from "../panels/Folders";
 import "./chat.css";
-import { api, serverUrl, subscribe } from "../lib/api";
+import { api, subscribe } from "../lib/api";
 import { getDraft, setDraft, talk } from "../lib/drafts";
 import { isSameCode, refLabel, refPrompt } from "./codeRefs";
 import { goToPlace, placeOf, readPlace, revisit, savePlace } from "./scroll";
@@ -18,9 +18,9 @@ import { SidePanel } from "./ChangedFiles";
 import { ConvTitle } from "./ConvTitle";
 import { ConvControls, ConvSettings, useAddFolder } from "./ConvControls";
 import { PermissionCard } from "./PermissionCard";
-import { toTurns, type ChatItem } from "./render";
+import { sameItems, toTurns, type ChatItem } from "./render";
 import { ToolRun } from "./ToolRow";
-import { useChat, type Image } from "./useChat";
+import { useChat, type Image, type Live } from "./useChat";
 
 /** Opens the Diff section on the working tree: "head" = uncommitted, "main" = whole branch. */
 function openDiff(convId: string, scope: "head" | "main") {
@@ -43,18 +43,6 @@ export function TurnDiffRow({ diff }: { diff: TurnDiff }) {
       <span>{diff.files.length} file{diff.files.length === 1 ? "" : "s"} changed</span>
       <span className="add">+{added}</span><span className="del">−{removed}</span>
       <span className="turn-diff-files">{diff.files.slice(0, 3).map((f) => f.path.split("/").at(-1)).join(", ")}{diff.files.length > 3 ? "…" : ""}</span>
-    </button>
-  );
-}
-
-/** An image the user sent (click to enlarge); Claude Code may have cleaned up the transcript it lives in. */
-function TranscriptImage({ src, all }: { src: string; all: string[] }) {
-  const [gone, setGone] = useState(false);
-  const actions = useContext(ChatActionsContext);
-  if (gone) return <span className="msg-image-gone"><ImageOff size={16} aria-hidden /> Image no longer in Claude's history</span>;
-  return (
-    <button className="msg-image" title="Enlarge" onClick={() => openLightbox({ items: all.map((s) => ({ kind: "image", src: s, name: "Attached image" })), index: all.indexOf(src), attach: actions?.attach })}>
-      <img src={src} alt="Attached image" crossOrigin="anonymous" onError={() => setGone(true)} />
     </button>
   );
 }
@@ -87,14 +75,22 @@ export const Items = memo(function Items({ items, folders, live }: { items: Chat
       const run: string[] = [];
       while (items[i]?.kind === "image") run.push((items[i++] as Extract<ChatItem, { kind: "image" }>).src);
       i--;
-      const urls = run.map((src) => serverUrl(src));
-      out.push(<div key={item.id} className="msg-images">{urls.map((src) => <TranscriptImage key={src} src={src} all={urls} />)}</div>);
+      out.push(<ChatImages key={item.id} srcs={run} name="Attached image" />);
     } else if (item.kind === "user") out.push(<div key={item.id} className="msg-user">{item.text}</div>);
     else if (item.kind === "text") out.push(<Prose key={item.id} text={item.text} />);
     else out.push(<p key={item.id} className="notice">{item.text}</p>);
   }
   return <>{out}</>;
-});
+}, (a, b) => a.folders === b.folders && a.live === b.live && sameItems(a.items, b.items)); // a tool call must not redraw every turn above it
+
+/** The reply being written. It alone redraws as text arrives; `onGrow` keeps the view at the bottom. */
+function LiveText({ live, onGrow }: { live: Live; onGrow: () => void }) {
+  // plain state, not useSyncExternalStore: the text must leave in the same render that brings the stored message
+  const [text, setText] = useState(live.text);
+  useLayoutEffect(() => { setText(live.text()); return live.subscribe(setText); }, [live]);
+  useLayoutEffect(onGrow, [text]);
+  return text ? <Prose text={text} live /> : null;
+}
 
 const formatTokens = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k` : String(n));
 
@@ -177,8 +173,9 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
   useEffect(() => {
     if (query === undefined) return setFiles([]);
     let stale = false;
-    void api("GET /api/conversations/:id/files", { params: { id: convId }, query: { q: query } }).then((f) => !stale && (setFiles(f), setPick(0)), () => undefined);
-    return () => { stale = true; };
+    const timer = setTimeout(() => void api("GET /api/conversations/:id/files", { params: { id: convId }, query: { q: query } }).then((f) => !stale && (setFiles(f), setPick(0)), () => undefined),
+      query ? 120 : 0); // lists the repo's files each time, so wait for a pause in the typing
+    return () => { stale = true; clearTimeout(timer); };
   }, [query, convId]);
   const choose = (path: string) => {
     const at = caret - (query?.length ?? 0) - 1;
@@ -343,11 +340,13 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
   const actions = useMemo<ChatActions>(() => ({ quote: (t) => quoteRef.current(t), attach: (f) => attachRef.current(f), diffs: chat.diffs }), [chat.diffs]);
   const [find, setFind] = useState<string | null>(null); // the find bar's opening text; null = closed
   const [dragging, setDragging] = useState(false);
-  // latestOnly: mount with the last turn only; scrolling up draws the rest, keeping the view where it was
-  const [all, setAll] = useState(!props.latestOnly || !!left);
+  // a chat opens on its latest turns, as many as fill the view, and keeps what follows; scrolling up draws the rest, keeping
+  // the view where it was. latestOnly (Focus, many chats at once): the last turn, whatever its height
+  const [all, setAll] = useState(!!left); // back at a remembered place: any turn may be the one
+  const [first, setFirst] = useState<number | null>(null); // the oldest turn drawn
   const fromBottom = useRef<number | null>(null);
   const showAll = () => { const el = scroller.current; if (all || !el) return; fromBottom.current = el.scrollHeight - el.scrollTop; setAll(true); };
-  const shownTurns = all ? turns : turns.slice(-1);
+  const shownTurns = all ? turns : props.latestOnly || first === null ? turns.slice(-1) : turns.filter((t) => t.turn >= first);
   const jumpTo = useRef<number | null>(null); // a turn not drawn yet: scrolled to once showAll has drawn it
   const jump = (turn: number) => {
     const el = scroller.current?.querySelector(`[data-turn="${turn}"]`);
@@ -359,15 +358,25 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
     .then((copy) => { talk(copy.id); if (props.onCollapse) location.hash = `#/canvas/${copy.id}`; }, (err: Error) => chat.setError(err.message));
 
   useEffect(() => { if (props.reading) scroller.current?.focus({ preventScroll: true }); }, []);
+  const pin = () => { const el = scroller.current; if (el && pinned.current) el.scrollTop = el.scrollHeight; };
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (all || props.latestOnly || !turns.length || !el) return;
+    if (first === null) setFirst(turns.at(-1)!.turn);
+    else if (el.clientHeight && el.scrollHeight <= el.clientHeight) { // room left: a few turns more
+      const older = turns.filter((t) => t.turn < first).slice(-3)[0];
+      if (older) setFirst(older.turn);
+    }
+  }, [turns, first, all]);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && returnTo.current && turns.length) {
       if (!goToPlace(el, returnTo.current)) pinned.current = true;
       returnTo.current = null;
     }
-    if (el && pinned.current) el.scrollTop = el.scrollHeight;
+    pin();
     checkAway();
-  }, [turns, chat.streaming, chat.permissions]);
+  }, [turns, first, chat.streaming, chat.permissions]);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && fromBottom.current !== null) el.scrollTop = el.scrollHeight - fromBottom.current;
@@ -421,7 +430,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
             return (
               <section key={t.turn} className="turn" data-turn={t.turn} aria-label={`Turn ${t.turn}`} data-latest={t === turns.at(-1) || undefined}>
                 <Items items={t.items} folders={props.folders} live={running && t === turns.at(-1)} />
-                {t === turns.at(-1) && chat.streaming && <Prose text={chat.streaming} live />}
+                {t === turns.at(-1) && chat.streaming && <LiveText live={chat.live} onGrow={() => { pin(); checkAway(); }} />}
                 {diff && diff.files.length > 0 && <TurnDiffRow diff={diff} />}
                 {!(running && t === turns.at(-1)) && <TurnActions items={t.items} turn={t.turn} onFork={fork} />}
               </section>
@@ -443,7 +452,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
           />
       </footer>
       </div>
-      {(!props.compact || props.side) && <SidePanel convId={conv.id} steps={conv.steps} onJump={jump} folders={props.folders} diffs={chat.diffs} refresh={`${conv.state}${chat.diffs.length}`} onOpen={() => openDiff(conv.id, "head")} />}
+      {(!props.compact || props.side) && <SidePanel convId={conv.id} steps={conv.steps} onJump={jump} folders={props.folders} diffs={chat.diffs} refresh={chat.diffs.length} onOpen={() => openDiff(conv.id, "head")} />}
       </div>
     </div>
     </ChatActionsContext.Provider></ConvContext.Provider>

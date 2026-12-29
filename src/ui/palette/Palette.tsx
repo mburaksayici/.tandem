@@ -3,7 +3,7 @@ import { CornerDownLeft, MessagesSquare, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Age, Snippet, Status } from "../history/HitBits";
 import { go, readInHistory, useBringBack } from "../history/nav";
-import { useHistorySearch } from "../history/useHistorySearch";
+import { longEnough, useHistorySearch } from "../history/useHistorySearch";
 import { sections } from "../shell/sections";
 import "./palette.css";
 
@@ -14,13 +14,14 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const query = q.trim();
   const { hits } = useHistorySearch(query, {}, 150);
+  const searching = longEnough(query); // shorter: the recent ones stay
   const bringBack = useBringBack();
   const [sel, setSel] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
 
   const items: Item[] = [
-    ...(hits ?? []).slice(0, query ? TOP : 4).map((hit) => ({ kind: "hit" as const, hit })),
+    ...(hits ?? []).slice(0, searching ? TOP : 4).map((hit) => ({ kind: "hit" as const, hit })),
     ...sections.filter((s) => s.label.toLowerCase().includes(query.toLowerCase())).map((section) => ({ kind: "go" as const, section })),
   ];
   useEffect(() => setSel(0), [hits]);
@@ -61,7 +62,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
         {error && <p className="form-error pal-error" role="alert">{error}</p>}
         <ul className="pal-list" id="pal-list" role="listbox" aria-label="Results" ref={list}>
           {items.map((item, i) => {
-            const head = i === 0 && hitCount ? (query ? "Conversations" : "Recent conversations") : i === hitCount ? "Go to" : null;
+            const head = i === 0 && hitCount ? (searching ? "Conversations" : "Recent conversations") : i === hitCount ? "Go to" : null;
             return [
               head && <li key={`h-${head}`} className="pal-head" role="presentation">{head}</li>,
               <li key={item.kind === "hit" ? item.hit.conversation.id : item.section.id} id={`pal-${i}`} role="option"
