@@ -23,7 +23,7 @@ export async function api<K extends ApiKey>(
     method,
     headers: { Authorization: `Bearer ${boot.token}`, ...(opts.body !== undefined && { "Content-Type": "application/json" }) },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-  });
+  }).catch(() => { throw new Error("tandem's background process is not answering. Wait a moment and try again, or restart the app."); });
   if (!res.ok) {
     const err = (await res.json().catch(() => null)) as { error?: string } | null;
     throw new Error(err?.error ?? `${method} ${path}: ${res.status} ${res.statusText}`);
