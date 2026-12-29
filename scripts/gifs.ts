@@ -95,9 +95,9 @@ const scenes: Record<string, (p: Page) => Promise<void>> = {
     const boxes = p.locator(".gh-thread input[type=checkbox]");
     await click(p, boxes.nth(0), 500);
     await click(p, boxes.nth(1), 700);
-    await click(p, p.locator(".threads-actions .btn-primary"), 2200);
+    await click(p, p.locator(".threads-actions .with-icon"), 2200);
     await p.locator(".fix-live").scrollIntoViewIfNeeded(); await wait(p, 800);
-    await click(p, p.getByRole("button", { name: "Push & reply" }), 2200);
+    await click(p, p.getByRole("button", { name: "Push and reply" }), 2200);
     await caption(p, "One bell: Needs you, and Git news by repo");
     await click(p, p.locator(".topbar .needs-you"), 600);
     await click(p, p.getByRole("tab", { name: /^Git/ }), 2200);

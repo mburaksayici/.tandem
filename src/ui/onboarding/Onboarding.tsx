@@ -19,9 +19,9 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 type Step = "agents" | "panels" | "group" | "working" | "focus" | "repos" | "tasks";
 const TOUR: Partial<Record<Step, { hash: string; title: string; text: string; next?: Step }>> = {
-  focus: { hash: "#/focus", title: "Your latest conversations, every project", text: "Focus puts the newest conversations of all panels side by side. To see one project only, pick its panel in the tabs at the top.", next: "repos" },
-  repos: { hash: "#/repos", title: "Repos: PRs, CI and deploys", text: "Every git folder on your panels shows here with its pull requests, checks and review comments. Sign in to your forge on this page to fill it.", next: "tasks" },
-  tasks: { hash: "#/tasks", title: "Tasks from your tracker", text: "Connect your issue tracker here. Your assigned tasks list on this page, and any task starts a conversation." },
+  focus: { hash: "#/focus", title: "Your latest conversations in one place", text: "Focus shows your newest conversations side by side. Pick a panel at the top to see only that one.", next: "repos" },
+  repos: { hash: "#/repos", title: "Pull requests, checks and deployments", text: "Repos shows them for every repo you connected. To fill it, sign in to GitHub, GitLab or another code host in Settings.", next: "tasks" },
+  tasks: { hash: "#/tasks", title: "Tasks from your tracker", text: "Connect Jira, Trello or another tracker. Then start a conversation from any task." },
 };
 
 /** Panels with no folder yet (the starter "Panel 1"): the import fills them before it makes new ones. */
@@ -154,6 +154,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   if (stop) {
     return (
       <aside className="pop tour-card" data-at={step === "focus" ? "top" : undefined} aria-label="Guide" onKeyDown={(e) => e.key === "Escape" && finish()}>
+        <span className="onboard-step">{Object.keys(TOUR).indexOf(step) + 1} of {Object.keys(TOUR).length}</span>
         <strong>{stop.title}</strong>
         <p>{stop.text}</p>
         <footer className="modal-foot">
@@ -170,7 +171,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const stateOf = (a: AgentSetup) =>
     !a.installed ? <>Not installed: {a.install.startsWith("http") ? <a href={a.install} target="_blank" rel="noreferrer">install it</a> : <code>{a.install}</code>}</>
       : a.signedIn ? <b>Signed in</b>
-        : a.signedIn === null ? <>Installed; it asks you to sign in on first use</>
+        : a.signedIn === null ? <>Installed. You sign in the first time you use it</>
           : <>Sign in: run <code>{a.login}</code> in a terminal</>;
   const agentRow = (a: AgentSetup) => (
     <label key={a.agent} className="onboard-agent-row" data-off={(agents && !ready.includes(a.agent)) || undefined}>
@@ -185,46 +186,47 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   );
 
   return (
-    <dialog ref={dialog} className="pop modal onboard" aria-label="Welcome to tandem" onCancel={(e) => { e.preventDefault(); if (step !== "working") finish(); }}>
+    <dialog ref={dialog} className="onboard" aria-label="Welcome to tandem" onCancel={(e) => { e.preventDefault(); if (step !== "working") finish(); }}>
       <div className="modal-body">
+        <header className="onboard-top"><img src="/logo.svg" alt="tandem" width="36" height="36" draggable={false} />{!!sessions?.length && step !== "working" && <span className="onboard-step">Step {{ agents: 1, panels: 2, group: 3 }[step as "agents"]} of 3</span>}</header>
         {step === "agents" && <>
-          <h2 ref={title} tabIndex={-1}>Bring your work in</h2>
+          <h2 ref={title} tabIndex={-1}>Which agent do you use most?</h2>
           <p className="onboard-lead">
-            tandem runs the agents you already use. Pick your main one: new conversations start on it, and tandem uses it to title cards, group conversations and write your work log.
-            Then import what you have done with any of them; each conversation continues where it left off.
+            New conversations start with it, and it writes titles, groups and your timeline. You can change it at any time.
           </p>
           <div className="onboard-agents" role="radiogroup" aria-label="Main agent" aria-busy={!agents}>
             {(agents ? shownAgents : AGENTS.slice(0, 4).map((a) => ({ agent: a.id, installed: false, signedIn: false, install: "", login: "" }))).map(agentRow)}
           </div>
           {agents && missing.length > 0 && (
             <details className="onboard-more">
-              <summary>{plural(missing.length, "more agent")} tandem runs, not installed here</summary>
+              <summary>{plural(missing.length, "more agent")} you can install</summary>
               <div className="onboard-agents">{missing.map(agentRow)}</div>
             </details>
           )}
-          {agents && !ready.length && <p className="dim">Install or sign in to one agent in a terminal, then press Check again. You can import before that; continuing a conversation needs its agent signed in.</p>}
+          {agents && !ready.length && <p className="dim">Install or sign in to one agent in a terminal, then press Check again.</p>}
           {error && <p className="form-error" role="alert">{error}</p>}
           <footer className="modal-foot">
             <button className="btn-ghost" onClick={finish}>Skip</button>
             <button className="btn-ghost" onClick={check} disabled={!agents && !error}>Check again</button>
             {sessions?.length
-              ? <button ref={go} className="btn-primary" disabled={!agents} onClick={() => void next("panels")}>Import {plural(sessions.length, "conversation")}</button>
+              ? <button ref={go} className="btn-primary" disabled={!agents} onClick={() => void next("panels")}>Continue</button>
               : <button ref={go} className="btn-primary" disabled={!sessions || !agents} onClick={() => void next("focus")}>Continue</button>}
           </footer>
         </>}
 
         {step === "panels" && <>
-          <h2>A panel for each project?</h2>
-          <p className="onboard-lead">Your conversations ran in {plural(projects.length, "folder")}. Tick as many as you like: each becomes a panel with its folder and conversations, up to {MAX_PANELS} panels; past that, the last panel holds the rest.</p>
+          <h2>Choose your projects</h2>
+          <p className="onboard-lead">You have {plural(sessions?.length ?? 0, "past conversation")} in {plural(projects.length, "folder")}. Each folder you choose becomes a panel, up to {MAX_PANELS}, and its conversations continue where they left off.</p>
           <div className="import-list" role="group" aria-label="Folders">
             {projects.map((p) => {
               const on = picked.has(p.cwd);
+              const shares = on && slots > 0 && projects.filter((x) => picked.has(x.cwd)).indexOf(p) >= slots;
               return (
                 <button key={p.cwd} type="button" className="pick-folder import-row" aria-pressed={on}
                   onClick={() => setPicked((s) => { const n = new Set(s); if (!n.delete(p.cwd)) n.add(p.cwd); return n; })}>
                   <span className="pick-mark" aria-hidden>{on ? "✓" : ""}</span>
                   <span className="pick-name">{p.name}</span>
-                  <span className="import-cwd mono">{tildePath(p.cwd)}</span>
+                  <span className="import-cwd mono">{shares ? "goes into the last panel" : tildePath(p.cwd)}</span>
                   <span className="onboard-n">{p.sessions.length}</span>
                 </button>
               );
@@ -232,10 +234,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <footer className="modal-foot">
-            <span className="dim">{picked.size > Math.max(slots, 1) ? (slots ? `Room for ${plural(slots, "more panel")}: the last one holds the other ${picked.size - slots + 1} folders.` : `No room for another panel: all go into ${panels.active?.name}.`)
-              : picked.size < projects.length ? "The rest stay with their agents: Import on the canvas brings them in later." : ""}</span>
+            <span className="dim">{slots ? "" : `No room for another panel: all go into ${panels.active?.name}.`}</span>
             <button className="btn-ghost" onClick={() => setStep("agents")}>Back</button>
-            <button className="btn-ghost" onClick={() => void runImport(false)} title={`Every folder and conversation on ${panels.active?.name}`}>All in one panel</button>
+            <button className="btn-ghost" title="You can import later from the canvas" onClick={() => tour("focus")}>Not now</button>
+            <button className="btn-ghost" onClick={() => void runImport(false)} title={`Every folder and conversation on ${panels.active?.name}`}>Use one panel</button>
             <button className="btn-primary" autoFocus disabled={!picked.size} onClick={() => void runImport(true)}>{slots ? `Make ${plural(planPanels(projects.filter((p) => picked.has(p.cwd)), slots).length, "panel")}` : `Import into ${panels.active?.name}`}</button>
           </footer>
         </>}
@@ -243,12 +245,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         {step === "group" && <>
           <h2>Group them by topic?</h2>
           <p className="onboard-lead">
-            An agent reads the conversation titles of {made.length === 1 ? made[0]!.name : `each of your ${made.length} panels`} and sorts them into groups, one call per panel on its quota.
-            You can ungroup or regroup anything later with Arrange on the canvas.
+            {agentOf(grouper).label} reads your conversation titles and sorts them into groups. This uses one request per panel. You can change groups later.
           </p>
           <div className="onboard-row">
-            <span>Agent that groups</span>
-            <Select label="Agent that groups" value={grouper} options={AGENTS.map((a) => ({ value: a.id, label: a.label }))} onChange={(v) => setGrouper(v as AgentKind)} />
+            <span>Agent that suggests groups</span>
+            <Select label="Agent that suggests groups" value={grouper} options={AGENTS.map((a) => ({ value: a.id, label: a.label }))} onChange={(v) => setGrouper(v as AgentKind)} />
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <footer className="modal-foot">
@@ -258,7 +259,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         </>}
 
         {step === "working" && <>
-          <h2>One moment</h2>
+          <h2>Setting up your panels</h2>
           <p className="onboard-lead" role="status">{progress}</p>
         </>}
       </div>

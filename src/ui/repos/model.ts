@@ -1,5 +1,5 @@
 // Pure helpers for the Repos page: check counts and per-repo grouping, for every code host.
-import type { CheckRun, Deployment, Folder, ForgeKind, RepoStatus } from "@shared/types";
+import type { CheckRun, Deployment, Folder, ForgeKind, RepoStatus, PullRequest } from "@shared/types";
 import { ago } from "../canvas/time";
 import { commitUrl, forgeInfo } from "./forges";
 
@@ -13,6 +13,18 @@ export function checkSummary(checks: CheckRun[]) {
     else pass++;
   }
   return { pass, fail, pending };
+}
+
+/** The one thing to say about an open pull request in a list: the worst first. */
+export function pullState(pr: PullRequest): { label: string; kind?: "ok" | "warn" | "err" } | null {
+  const sum = checkSummary(pr.checks);
+  if (sum.fail) return { label: `${sum.fail} check${sum.fail === 1 ? "" : "s"} failing`, kind: "err" };
+  if (pr.reviewDecision === "changes_requested") return { label: "Changes requested", kind: "err" };
+  if (pr.unresolvedThreads) return { label: `${pr.unresolvedThreads} open review thread${pr.unresolvedThreads === 1 ? "" : "s"}`, kind: "warn" };
+  if (pr.draft) return { label: "Draft" };
+  if (sum.pending) return { label: "Checks running" };
+  if (pr.reviewDecision === "approved") return { label: "Approved", kind: "ok" };
+  return pr.reviewDecision === "review_required" ? { label: "Review required" } : null;
 }
 
 export interface RepoGroup { key: string; repo: string; status: RepoStatus; folders: Folder[]; inActivePanel: boolean }

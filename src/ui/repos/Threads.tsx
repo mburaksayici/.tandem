@@ -9,6 +9,7 @@ import { usePanelsContext } from "../panels/usePanels";
 import { getSettings } from "../settings/store";
 import { checkPrompt, fixKey, getFix, setFix, threadsPrompt, type Fix } from "./fix";
 import { forgeInfo } from "./forges";
+import { checkSummary } from "./model";
 import { Comment } from "./PullView";
 
 export type Pull = PullDetail & { forge: ForgeKind; host: string; convId: string | null };
@@ -94,8 +95,8 @@ export function FixBar({ pr, fixer }: { pr: Pull; fixer: Fixer }) {
           {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
         <select aria-label="Where the fix runs" value={fixer.target} onChange={(e) => fixer.setTarget(e.target.value as "new" | "linked")}>
-          <option value="new">in a new conversation on {pr.head}</option>
-          {pr.convId && <option value="linked">in the conversation that pushed it</option>}
+          <option value="new">In a new conversation on {pr.head}</option>
+          {pr.convId && <option value="linked">In the conversation that pushed it</option>}
         </select>
         <span className="fill" />
         {pr.convId && <button className="link-btn" onClick={() => void open(pr.convId!)}>Open that conversation</button>}
@@ -103,14 +104,14 @@ export function FixBar({ pr, fixer }: { pr: Pull; fixer: Fixer }) {
       {fixer.fix && (
         <div className="pr-row fix-live" role="status">
           <Wrench size={16} aria-hidden />
-          <span>{fixer.fix.threadIds.length ? `${fixer.fix.threadIds.length} thread${fixer.fix.threadIds.length === 1 ? "" : "s"} handed to the agent` : "A fix is with the agent"}. Check its changes, then push.</span>
+          <span>An agent is working on {fixer.fix.threadIds.length ? `${fixer.fix.threadIds.length} review thread${fixer.fix.threadIds.length === 1 ? "" : "s"}` : "a fix"}. Check its changes, then push.</span>
           <span className="fill" />
           <button className="link-btn" onClick={() => void open(fixer.fix!.convId)}>Open conversation</button>
-          {fixer.fix.threadIds.length > 0 && <label className="fix-resolve"><input type="checkbox" checked={resolve} onChange={(e) => setResolve(e.target.checked)} /> Resolve threads</label>}
+          {fixer.fix.threadIds.length > 0 && <label className="fix-resolve"><input type="checkbox" checked={resolve} onChange={(e) => setResolve(e.target.checked)} /> Also resolve the threads</label>}
           <button className="btn-primary with-icon" disabled={fixer.busy} onClick={() => void fixer.pushReply(resolve)}>
-            <UploadCloud size={16} aria-hidden /> {fixer.busy ? "Pushing…" : fixer.fix.threadIds.length ? "Push & reply" : "Push"}
+            <UploadCloud size={16} aria-hidden /> {fixer.busy ? "Pushing…" : fixer.fix.threadIds.length ? "Push and reply" : "Push"}
           </button>
-          <button className="link-btn" onClick={fixer.forget}>Forget</button>
+          <button className="link-btn" title="The conversation stays" onClick={fixer.forget}>Stop tracking</button>
         </div>
       )}
       {fixer.error && <p className="form-error" role="alert">{fixer.error}</p>}
@@ -144,12 +145,12 @@ export function Threads({ pr, params, fixer, onChanged }: { pr: Pull; params: Pa
         <div className="pr-row threads-actions">
           <button className="link-btn" onClick={() => setPicked(new Set(chosen.length === open.length ? [] : open.map((t) => t.id)))}>{chosen.length === open.length ? "Select none" : "Select all open"}</button>
           <span className="fill" />
-          <button className="btn-primary with-icon" disabled={!chosen.length || fixer.busy} onClick={() => void fixer.fixThreads(chosen).then(() => setPicked(new Set()))}>
-            <Sparkles size={16} aria-hidden /> {fixer.busy ? "Handing over…" : `Fix ${chosen.length || ""} with ${fixer.target === "linked" ? "that conversation" : agentOf(fixer.agent).label}`}
+          <button className={chosen.length && !fixer.fix && !checkSummary(pr.checks).fail ? "btn-primary" : "btn-ghost"} disabled={!chosen.length || fixer.busy} onClick={() => void fixer.fixThreads(chosen).then(() => setPicked(new Set()))}>
+            <Sparkles size={16} aria-hidden /> {fixer.busy ? "Starting…" : `Fix ${chosen.length || ""} with ${fixer.target === "linked" ? "that conversation" : agentOf(fixer.agent).label}`}
           </button>
         </div>
       )}
-      {shown.length === 0 && <p className="dim">No comments.</p>}
+      {shown.length === 0 && <p className="dim">No review threads.</p>}
       <ul className="gh-threads">
         {open.map((t) => <Thread key={t.id} t={t} pr={pr} params={params} picked={picked.has(t.id)} handed={!!fixer.fix?.threadIds.includes(t.id)} onPick={() => toggle(t.id)} onDismiss={() => dismiss(t.id)} onChanged={onChanged} />)}
       </ul>
@@ -162,7 +163,7 @@ export function Threads({ pr, params, fixer, onChanged }: { pr: Pull; params: Pa
         </>
       )}
       {hidden.size > 0 && pr.threads.some((t) => hidden.has(t.id)) && (
-        <button className="link-btn" onClick={() => { localStorage.removeItem(DISMISSED); setHidden(new Set()); }}>Show {pr.threads.filter((t) => hidden.has(t.id)).length} dismissed</button>
+        <button className="link-btn" onClick={() => { localStorage.removeItem(DISMISSED); setHidden(new Set()); }}>Show {pr.threads.filter((t) => hidden.has(t.id)).length} hidden</button>
       )}
     </>
   );
@@ -188,7 +189,7 @@ function Thread(props: { t: ReviewThread; pr: Pull; params: Params; picked: bool
   return (
     <li className="gh-thread" data-resolved={t.resolved || undefined} data-picked={props.picked || undefined}>
       <div className="gh-thread-head">
-        {props.onPick && <input type="checkbox" checked={props.picked} onChange={props.onPick} aria-label="Pick for the agent" />}
+        {props.onPick && <input type="checkbox" checked={props.picked} onChange={props.onPick} aria-label="Select this thread" />}
         <button className="link-btn gh-toggle" aria-expanded={!folded} onClick={() => setFolded(!folded)}>
           {folded ? <ChevronRight size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
           {t.path ? <code>{t.path}{t.line ? `:${t.line}` : ""}</code> : <span>Comment</span>}
@@ -205,12 +206,12 @@ function Thread(props: { t: ReviewThread; pr: Pull; params: Params; picked: bool
         <div className="pr-row gh-thread-actions">
           <button className="btn-ghost with-icon" onClick={() => setReplying(!replying)}><MessageSquare size={16} aria-hidden /> Reply</button>
           {t.resolvable && <button className="btn-ghost with-icon" disabled={busy} onClick={() => void run(() => api("POST /api/repos/:folderId/pulls/:number/resolve", { params: props.params, body: { threadId: t.id } }))}><CheckCheck size={16} aria-hidden /> Resolve</button>}
-          {props.onDismiss && <button className="btn-ghost with-icon" title={`Hide it in tandem; nothing changes on ${forgeInfo(props.pr.forge).label}`} onClick={props.onDismiss}><EyeOff size={16} aria-hidden /> Dismiss</button>}
+          {props.onDismiss && <button className="btn-ghost with-icon" title={`Hide it in tandem; nothing changes on ${forgeInfo(props.pr.forge).label}`} onClick={props.onDismiss}><EyeOff size={16} aria-hidden /> Hide</button>}
         </div>
       )}
       {replying && (
         <form className="pr-box" onSubmit={reply}>
-          <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Reply (markdown)" aria-label="Reply" rows={2} autoFocus />
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Reply…" aria-label="Reply" rows={2} autoFocus />
           <div className="pr-row"><span className="fill" /><button className="btn-ghost with-icon" disabled={busy || !body.trim()}><Send size={16} aria-hidden /> {busy ? "Sending…" : "Reply"}</button></div>
         </form>
       )}

@@ -1,6 +1,6 @@
 import type { Api } from "@shared/api";
 import type { Deployment, PullRequest, RepoStatus } from "@shared/types";
-import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, ExternalLink as LinkIcon, FolderGit2, GitCommit, GitMerge, GitPullRequest, KeyRound, MessagesSquare, MessageSquareText, Plus, RefreshCw, Rocket, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, ExternalLink as LinkIcon, FolderGit2, GitCommit, GitMerge, GitPullRequest, KeyRound, MessagesSquare, MessageSquareText, Plus, RefreshCw, Rocket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import "../chat/chat.css";
@@ -11,7 +11,7 @@ import { ExternalLink } from "./ExternalLink";
 import { ForgeIcon } from "./ForgeIcon";
 import { autoFixOn, setAutoFix } from "./autofix";
 import { commitUrl, forgeInfo, repoUrl } from "./forges";
-import { checkSummary, groupRepos, inbox, lanes, parsePrHash, signInNeeded, since, type InboxItem, type RepoGroup } from "./model";
+import { groupRepos, inbox, lanes, parsePrHash, pullState, signInNeeded, since, type InboxItem, type RepoGroup } from "./model";
 import { Comment, PullView } from "./PullView";
 import "./repos.css";
 import { useAllFolders } from "./useAllFolders";
@@ -54,9 +54,9 @@ function useNested(onAdded: () => void) {
     let paths: string[];
     try {
       const { open } = await import("@tauri-apps/plugin-dialog");
-      paths = (await open({ directory: true, multiple: true, title: `Add repos to ${active?.name ?? "this panel"}` })) ?? [];
+      paths = (await open({ directory: true, multiple: true, title: `Connect repos to ${active?.name ?? "this panel"}` })) ?? [];
     } catch { // not in Tauri
-      const typed = window.prompt("Repo folder path (absolute)")?.trim();
+      const typed = window.prompt("Full path of the repo folder")?.trim();
       paths = typed ? [typed] : [];
     }
     await add(paths);
@@ -75,9 +75,9 @@ function Repos() {
   const newest = Math.max(0, ...mine.map((s) => s.fetchedAt));
 
   if (statuses && groups.length === 0 && nested.found.length === 0) {
-    return <EmptyState icon={GitPullRequest} title="No repos in this panel yet"
-      text={nested.error ?? "Add a folder whose git remote is on GitHub, GitLab, Bitbucket, Azure DevOps, Gitea or AWS CodeCommit. Its pull requests, CI, reviews and deployments show up here."}
-      action="Add repo…" onAction={nested.pick} />;
+    return <EmptyState icon={GitPullRequest} title="No repos connected yet"
+      text={nested.error ?? "Connect a repo to see its pull requests, checks and deployments here. Works with GitHub, GitLab, Bitbucket, Azure DevOps, Gitea and AWS CodeCommit."}
+      action="Connect repo…" onAction={nested.pick} />;
   }
 
   // repos that can't be read yet are listed in the sign-in banner, not as empty cards
@@ -89,7 +89,7 @@ function Repos() {
           <div>
             <h1>Repos</h1>
             <p className="page-sub">
-              {groups.length} repo{groups.length === 1 ? "" : "s"}{newest > 0 && <> · checked {since(newest)}</>}
+              {groups.length} repo{groups.length === 1 ? "" : "s"}{newest > 0 && `, updated ${since(newest)}`}
             </p>
           </div>
           <span className="fill" />
@@ -97,7 +97,7 @@ function Repos() {
             <RefreshCw size={18} aria-hidden className={loading ? "spin" : undefined} /> Refresh
           </button>
           <button className="btn-ghost with-icon" onClick={nested.pick} title={`Connect another repo folder to ${active?.name ?? "this panel"}`}>
-            <Plus size={18} aria-hidden /> Add repo…
+            <Plus size={18} aria-hidden /> Connect repo…
           </button>
         </div>
       </header>
@@ -106,7 +106,7 @@ function Repos() {
         {nested.found.length > 0 && (
           <section className="gh-found" aria-label="Repos found in your folders">
             <h2>Found in this panel's folders</h2>
-            <p className="dim">Add one to follow its pull requests, CI and deployments. Signing in to its host is a separate step.</p>
+            <p className="dim">Connect one to follow its pull requests, checks and deployments. You may need to sign in after that.</p>
             <ul>
               {nested.found.map((r) => (
                 <li key={r.path}>
@@ -114,7 +114,7 @@ function Repos() {
                   <b>{r.remote.repo}</b>
                   <span className="dim" title={r.path}><FolderGit2 size={14} aria-hidden /> {r.name}</span>
                   <span className="fill" />
-                  <button className="btn-ghost with-icon" onClick={() => void nested.add([r.path])}><Plus size={16} aria-hidden /> Add</button>
+                  <button className="btn-ghost with-icon" onClick={() => void nested.add([r.path])}><Plus size={16} aria-hidden /> Connect</button>
                 </li>
               ))}
             </ul>
@@ -124,17 +124,17 @@ function Repos() {
           <div className="gh-token" role="status">
             <KeyRound size={18} aria-hidden className="gh-token-icon" />
             <div className="gh-token-body">
-              <h2>Sign in to read {signIn.length === 1 ? "this host" : "these hosts"}</h2>
+              <h2>Sign in to {signIn.length === 1 ? forgeInfo(signIn[0]!.forge).label : "your code hosts"} to see your pull requests</h2>
               <ul className="gh-signin">
                 {signIn.map((h) => (
                   <li key={`${h.forge}:${h.host}`}>
                     <ForgeIcon forge={h.forge} size={18} /> <b>{forgeInfo(h.forge).label}</b> <code>{h.host}</code>
-                    {h.rejected && <span className="badge" data-kind="err">token rejected</span>}
-                    <span className="dim">· {groups.filter((g) => g.status.forge === h.forge && g.status.host === h.host).map((g) => g.repo).join(", ")}</span>
+                    {h.rejected && <span className="badge" data-kind="err">Sign-in expired or refused</span>}
+                    <span className="dim">{groups.filter((g) => g.status.forge === h.forge && g.status.host === h.host).map((g) => g.repo).join(", ")}</span>
                   </li>
                 ))}
               </ul>
-              <a className="btn-primary" href="#/settings/hosts">Open Code hosts settings</a>
+              <a className="btn-primary" href="#/settings/hosts">Sign in</a>
             </div>
           </div>
         )}
@@ -152,16 +152,16 @@ function Repo({ group }: { group: RepoGroup }) {
   return (
     <section className="gh-repo" aria-label={group.repo}>
       <header className="gh-repo-head">
-        <span className="gh-forge" title={`${forgeInfo(s.forge).label} · ${s.host}`}><ForgeIcon forge={s.forge} size={22} /></span>
+        <span className="gh-forge" title={`${forgeInfo(s.forge).label}, ${s.host}`}><ForgeIcon forge={s.forge} size={22} /></span>
         <h2><ExternalLink href={repoUrl(s)}>{group.repo}</ExternalLink></h2>
-        <span className="gh-folders">{group.folders.map((f) => f.name).join(" · ")}</span>
+        {s.fetchedAt > 0 && !s.failingRunsOnDefault.length && <CircleCheck size={16} className="gh-green" role="img" aria-label="No failing checks on the default branch"><title>No failing checks on the default branch</title></CircleCheck>}
+        <span className="gh-folders">{group.folders.map((f) => f.name).join(", ")}</span>
         <span className="fill" />
         <AutoFix repo={s.repo} />
-        {s.fetchedAt > 0 && <span className="dim">checked {since(s.fetchedAt)}</span>}
       </header>
       {s.error && <RepoError error={s.error} fetchedAt={s.fetchedAt} label={forgeInfo(s.forge).label} />}
 
-      {s.failingRunsOnDefault.length > 0 ? (
+      {s.failingRunsOnDefault.length > 0 && (
         <div className="gh-failing" role="alert">
           <h3><CircleAlert size={18} aria-hidden /> {s.failingRunsOnDefault.length} failing check{s.failingRunsOnDefault.length === 1 ? "" : "s"} on the default branch</h3>
           <ul>
@@ -174,17 +174,16 @@ function Repo({ group }: { group: RepoGroup }) {
             ))}
           </ul>
         </div>
-      ) : s.fetchedAt > 0 && (
-        <p className="gh-green"><CircleCheck size={18} aria-hidden /> No failing checks on the default branch</p>
       )}
 
-      <h3 className="gh-sub">Open {forgeInfo(s.forge).change.toLowerCase()}s <span className="dim">{s.pulls.length}</span></h3>
-      {s.pulls.length === 0 ? <p className="dim gh-none">None open.</p> : (
+      {s.pulls.length > 0 && <>
+        <h3 className="gh-sub">Open {forgeInfo(s.forge).change.toLowerCase()}s <span className="dim">{s.pulls.length}</span></h3>
         <ul className="gh-prs">{s.pulls.map((pr) => <PullRow key={pr.number} folderId={s.folderId} prefix={forgeInfo(s.forge).prefix} label={forgeInfo(s.forge).label} pr={pr} />)}</ul>
+      </>}
+      {s.deployments.length > 0 && <><h3 className="gh-sub">Deployments <span className="dim">{s.deployments.length}</span></h3><Deployments status={s} /></>}
+      {s.fetchedAt > 0 && (!s.pulls.length || !s.deployments.length) && (
+        <p className="dim gh-none">No {[!s.pulls.length && `open ${forgeInfo(s.forge).change.toLowerCase()}s`, !s.deployments.length && "deployments"].filter(Boolean).join(" or ")}.</p>
       )}
-
-      <h3 className="gh-sub">Deployments <span className="dim">{s.deployments.length}</span></h3>
-      {s.deployments.length === 0 ? <p className="dim gh-none">No deployments.</p> : <Deployments status={s} />}
     </section>
   );
 }
@@ -192,51 +191,35 @@ function Repo({ group }: { group: RepoGroup }) {
 function RepoError({ error, fetchedAt, label }: { error: string; fetchedAt: number; label: string }) {
   if (error === "no token") return null; // the sign-in banner explains it
   const stale = fetchedAt > 0 ? ` Showing data from ${since(fetchedAt)}.` : "";
-  const text = error === "rate limited" ? `${label} rate limit reached. tandem retries on its own.${stale}`
-    : error === "token rejected" ? `${label} rejected the saved sign-in.${stale}` : `Couldn't refresh: ${error}.${stale}`;
+  const text = error === "rate limited" ? `${label} is limiting requests. tandem will try again soon.${stale}`
+    : error === "token rejected" ? `${label} refused your sign-in. Sign in again.${stale}` : `Couldn't refresh: ${error}.${stale}`;
   return <p className="gh-error" data-kind={error === "rate limited" ? "warn" : "err"} role="status">{text}</p>;
 }
 
-const DECISION = {
-  approved: { label: "Approved", kind: "ok" },
-  changes_requested: { label: "Changes requested", kind: "err" },
-  review_required: { label: "Review required", kind: "warn" },
-} as const;
-
 function PullRow({ folderId, prefix, label, pr }: { folderId: string; prefix: string; label: string; pr: PullRequest }) {
   const [open, setOpen] = useState(false);
-  const sum = checkSummary(pr.checks);
+  const state = pullState(pr);
   const bots = pr.comments.filter((c) => c.isBot).length;
-  const decision = pr.reviewDecision ? DECISION[pr.reviewDecision] : null;
   return (
     <li className="gh-pr">
       <div className="gh-pr-top">
-        <span className="gh-pr-num">{prefix}{pr.number}</span>
-        <a href={`#/repos/${folderId}/pull/${pr.number}`} className="gh-pr-title" title="Open it here">{pr.title}</a>
-        <ExternalLink href={pr.url} className="icon-btn" title={`Open on ${label}`}><LinkIcon size={16} aria-label={`Open on ${label}`} /></ExternalLink>
-        {pr.draft && <span className="badge">Draft</span>}
-        {decision && <span className="badge" data-kind={decision.kind}>{decision.label}</span>}
-        {pr.unresolvedThreads > 0 && <span className="badge" data-kind="warn"><MessagesSquare size={14} aria-hidden /> {pr.unresolvedThreads} open thread{pr.unresolvedThreads === 1 ? "" : "s"}</span>}
-        {pr.convId && <ConvLink id={pr.convId} />}
+        <a href={`#/repos/${folderId}/pull/${pr.number}`} className="gh-pr-title">{pr.title}</a>
         <span className="fill" />
-        {pr.checks.length > 0 && (
-          <span className="gh-sum" aria-label={`${sum.pass} passing, ${sum.fail} failing, ${sum.pending} pending checks`}>
-            {sum.fail > 0 && <span data-kind="err"><CircleAlert size={16} aria-hidden />{sum.fail}</span>}
-            {sum.pending > 0 && <span data-kind="warn"><CircleDot size={16} aria-hidden />{sum.pending}</span>}
-            {sum.pass > 0 && <span data-kind="ok"><CircleCheck size={16} aria-hidden />{sum.pass}</span>}
-          </span>
-        )}
+        {state && <span className="badge" data-kind={state.kind}>{state.label}</span>}
       </div>
       <div className="gh-pr-meta">
+        <span>{prefix}{pr.number}</span>
         <span>{pr.author}</span>
         <code>{pr.branch}</code>
         <span>updated {since(pr.updatedAt)}</span>
         {pr.comments.length > 0 && (
           <button className="link-btn gh-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
-            {pr.comments.length} comment{pr.comments.length === 1 ? "" : "s"}{bots > 0 && ` · ${bots} from bots`}
+            {pr.comments.length} comment{pr.comments.length === 1 ? "" : "s"}{bots > 0 && `, ${bots} from bots`}
           </button>
         )}
+        {pr.convId && <ConvLink id={pr.convId} />}
+        <ExternalLink href={pr.url} className="link-btn">Open on {label}</ExternalLink>
       </div>
       {open && <ul className="gh-comments">{pr.comments.map((c) => <Comment key={c.id} c={c} />)}</ul>}
     </li>
@@ -287,8 +270,8 @@ function DeployRow({ status, d, current }: { status: RepoStatus; d: Deployment; 
     <div className="gh-deploy" data-current={current || undefined}>
       <div className="gh-deploy-main">
         {d.sha ? <ExternalLink href={commitUrl(status, d.sha)} className="gh-sha" title="Open the commit"><GitCommit size={14} aria-hidden /> {short}</ExternalLink> : null}
-        <code className="gh-ref" title={d.branch ? "branch" : what ? "tag" : "no branch"}>{what ?? "commit, no branch"}</code>
-        <span className="gh-deploy-msg">{d.message ?? <span className="dim">No commit message from the host</span>}</span>
+        <code className="gh-ref" title={d.branch ? "branch" : what ? "tag" : "no branch"}>{what ?? "No branch"}</code>
+        <span className="gh-deploy-msg">{d.message ?? <span className="dim">No commit message</span>}</span>
       </div>
       <div className="gh-deploy-meta dim">
         {d.author && <span>{d.author}</span>}
@@ -310,37 +293,37 @@ function ConvLink({ id }: { id: string }) {
     panels.select(conv.panelId);
     location.hash = `#/canvas/${id}`;
   };
-  return <button className="link-btn with-icon gh-conv" onClick={() => void open()} title="Open the conversation that made it"><MessageSquareText size={14} aria-hidden /> Conversation</button>;
+  return <button className="link-btn with-icon gh-conv" onClick={() => void open()} title="Open its conversation"><MessageSquareText size={14} aria-hidden /> Conversation</button>;
 }
 
 function AutoFix({ repo }: { repo: string }) {
   const [on, setOn] = useState(() => autoFixOn(repo));
   return (
-    <label className="gh-autofix" title="New review-bot threads on a PR go to the conversation that pushed it. You still review and push.">
-      <input type="checkbox" checked={on} onChange={(e) => { setAutoFix(repo, e.target.checked); setOn(e.target.checked); }} /> Auto-fix bot reviews
+    <label className="gh-autofix" title="New bot comments go to the conversation that pushed the code. You still check and push.">
+      <input type="checkbox" checked={on} onChange={(e) => { setAutoFix(repo, e.target.checked); setOn(e.target.checked); }} /> Fix bot reviews automatically
     </label>
   );
 }
 
 const INBOX_ICON = { check: CircleAlert, threads: MessagesSquare, deploy: Rocket, merge: GitMerge } as const;
-const INBOX_ACTION = { check: "Fix with agent", threads: "Review threads", deploy: "Open commit", merge: "Merge" } as const;
+const INBOX_ACTION = { check: "Review failure", threads: "Review threads", deploy: "Open commit", merge: "Review and merge" } as const;
 
 /** What needs a decision across this panel's repos, each with the one action that settles it. */
 function Inbox({ items }: { items: InboxItem[] }) {
   if (!items.length) return null;
   return (
-    <section className="gh-inbox" aria-label="Needs a decision">
-      <h2>Needs a decision <span className="dim">{items.length}</span></h2>
+    <section className="gh-inbox" aria-label="Needs you">
+      <h2>Needs you <span className="dim">{items.length}</span></h2>
       <ul>
         {items.map((i) => {
           const Icon = INBOX_ICON[i.kind];
           return (
             <li key={i.key} data-kind={i.kind}>
               <Icon size={18} aria-hidden />
-              <span className="gh-inbox-text"><b>{i.repo}</b> {i.title} <span className="dim">· {i.detail}</span></span>
+              <span className="gh-inbox-text"><b>{i.repo}</b> {i.title} <span className="dim">{i.detail}</span></span>
               <span className="fill" />
               {i.convId && <ConvLink id={i.convId} />}
-              {i.link.startsWith("#") ? <a className="btn-ghost with-icon" href={i.link}>{i.kind === "check" && <Sparkles size={16} aria-hidden />} {INBOX_ACTION[i.kind]}</a>
+              {i.link.startsWith("#") ? <a className="btn-ghost with-icon" href={i.link}>{INBOX_ACTION[i.kind]}</a>
                 : <ExternalLink className="btn-ghost with-icon" href={i.link}>{INBOX_ACTION[i.kind]}</ExternalLink>}
             </li>
           );

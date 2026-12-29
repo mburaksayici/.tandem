@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { CheckRun, Deployment, Folder, ForgeKind, PullRequest, RepoStatus } from "@shared/types";
-import { checkSummary, ciOverview, groupRepos, inbox, lanes, parsePrHash, signInNeeded, since } from "./model";
+import { checkSummary, ciOverview, groupRepos, inbox, lanes, parsePrHash, pullState, signInNeeded, since } from "./model";
 
 const check = (status: CheckRun["status"], conclusion: CheckRun["conclusion"]): CheckRun => ({ id: 1, name: "c", status, conclusion, url: "", headSha: "" });
 const status = (folderId: string, repo: string, fetchedAt = 0, error: string | null = null, forge: ForgeKind = "github"): RepoStatus =>
@@ -77,4 +77,14 @@ test("inbox: red checks first, then open threads, failed latest deploys, then PR
 test("lanes: one per environment, newest deploy first", () => {
   expect(lanes([dep("staging", "success", 1), dep("prod", "success", 2), dep("staging", "failure", 3)]).map((l) => [l.environment, l.list.map((d) => d.createdAt)]))
     .toEqual([["staging", [3, 1]], ["prod", [2]]]);
+});
+
+test("a pull request in a list says only its worst news", () => {
+  const check = (conclusion: string) => ({ status: "completed", conclusion }) as CheckRun;
+  const pr = (over: Partial<PullRequest>) => pullState({ checks: [], unresolvedThreads: 0, draft: false, reviewDecision: null, ...over } as PullRequest)?.label;
+  expect(pr({ checks: [check("failure"), check("success")], unresolvedThreads: 2, draft: true })).toBe("1 check failing");
+  expect(pr({ reviewDecision: "changes_requested", unresolvedThreads: 2 })).toBe("Changes requested");
+  expect(pr({ reviewDecision: "approved", unresolvedThreads: 1 })).toBe("1 open review thread");
+  expect(pr({ reviewDecision: "approved", checks: [check("success")] })).toBe("Approved");
+  expect(pr({})).toBeUndefined();
 });

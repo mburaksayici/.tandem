@@ -1,4 +1,11 @@
-/* First-run guide: the import steps are a modal, the tour is a card that leaves the page usable. */
+/* First-run guide: the first steps are one full, quiet page; the tour is a card that leaves the page usable. */
+.onboard { box-sizing: border-box; width: 100vw; max-width: none; height: 100vh; max-height: none; margin: 0; padding: var(--s7) var(--s5); border: 0; background: var(--bg); color: var(--text); overflow-y: auto; }
+.onboard::backdrop { background: var(--bg); }
+.onboard[open] { display: grid; place-items: safe center; }
+.onboard .modal-body { width: min(680px, 100%); display: flex; flex-direction: column; overflow: visible; padding: 0; }
+.onboard-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s5); }
+.onboard-step { font-size: var(--t-meta); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.onboard .modal-body h2 { margin: 0; font-size: var(--t-display); font-weight: 600; letter-spacing: -0.02em; line-height: var(--lh-tight); }
 .onboard .modal-body { gap: var(--s4); }
 .onboard h2:focus { outline: 0; } /* holds the first focus, takes no action */
 .onboard-lead { margin: 0; max-width: 64ch; font-size: var(--t-body); line-height: var(--lh-read); color: var(--text-dim); }
@@ -14,6 +21,7 @@
 .onboard-more summary { cursor: default; font-size: var(--t-ui); color: var(--text-dim); padding: var(--s1) 0; }
 .onboard-more[open] summary { margin-bottom: var(--s2); }
 .onboard-more .onboard-agents { max-height: 30vh; overflow-y: auto; }
+.onboard .modal-foot { margin-top: var(--s4); }
 .onboard-state a { color: var(--accent); }
 .onboard-n { width: 4.5em; flex: none; text-align: right; font-size: var(--t-meta); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .onboard-row { display: flex; align-items: center; gap: var(--s3); font-size: var(--t-ui); color: var(--text-dim); }
