@@ -31,7 +31,7 @@ export function dueLabel(due: number, now = Date.now()): { text: string; overdue
   if (days < 0) return { text: `Overdue ${-days}d`, overdue: true };
   if (days === 0) return { text: "Today", overdue: false };
   if (days === 1) return { text: "Tomorrow", overdue: false };
-  return { text: new Date(due).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" }), overdue: false };
+  return { text: new Date(due).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" }), overdue: false };
 }
 
 /** The prompt that hands a task to the agent. */

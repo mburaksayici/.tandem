@@ -1,7 +1,7 @@
 import type { Task, TrackerAccount, TrackerKind } from "@shared/types";
 import { CircleAlert, ExternalLink as LinkIcon, ListTodo, Plus, RefreshCw, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { ago } from "../canvas/time";
+import { since } from "../canvas/time";
 import { api } from "../lib/api";
 import { NEW, setDraft } from "../lib/drafts";
 import { ExternalLink } from "../repos/ExternalLink";
@@ -40,7 +40,7 @@ export default function TasksPage() {
         <div className="page-head-in">
           <div>
             <h1>Tasks</h1>
-            <p className="page-sub">{!accounts ? "Loading…" : accounts.length === 0 ? "Tasks assigned to you in Jira, Trello, Asana and others" : `${shown.length} of ${tasks.length} assigned to you`}{newest > 0 && ` · checked ${ago(newest)} ago`}</p>
+            <p className="page-sub">{!accounts ? "Loading…" : accounts.length === 0 ? "Tasks assigned to you in Jira, Trello, Asana and others" : `${shown.length} of ${tasks.length} assigned to you`}{newest > 0 && ` · checked ${since(newest)}`}</p>
           </div>
           <span className="fill" />
           <label className="search tk-search"><Search size={16} aria-hidden /><input value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} placeholder="Search tasks" aria-label="Search tasks" /></label>
@@ -106,7 +106,7 @@ function Row({ task: t, selected, onSelect }: { task: Task; selected: boolean; o
 function Detail({ task: t, onClose }: { task: Task; onClose: () => void }) {
   // the canvas's new-conversation page opens with the task as its first prompt; folders, panel and group are picked there
   const ask = () => { setDraft(NEW, taskPrompt(t)); location.hash = `#/canvas/${NEW}`; };
-  const fields: [string, string | null][] = [["Status", t.status], ["Project", t.project], ["Assignee", t.assignee], ["Priority", t.priority], ["Due", t.due ? dueLabel(t.due).text : null], ["Updated", t.updatedAt ? `${ago(t.updatedAt)} ago` : null]];
+  const fields: [string, string | null][] = [["Status", t.status], ["Project", t.project], ["Assignee", t.assignee], ["Priority", t.priority], ["Due", t.due ? dueLabel(t.due).text : null], ["Updated", t.updatedAt ? since(t.updatedAt) : null]];
   return (
     <aside className="tk-detail" aria-label="Task">
       <button className="tk-close" onClick={onClose} aria-label="Close"><X size={18} /></button>

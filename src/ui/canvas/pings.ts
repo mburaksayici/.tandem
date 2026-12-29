@@ -37,5 +37,5 @@ export function dayLabel(ts: number, now = Date.now()): string {
   yesterday.setDate(today.getDate() - 1);
   if (day.toDateString() === today.toDateString()) return "Today";
   if (day.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", ...(day.getFullYear() !== today.getFullYear() && { year: "numeric" }) });
+  return day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", ...(day.getFullYear() !== today.getFullYear() && { year: "numeric" }) });
 }

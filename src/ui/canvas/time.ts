@@ -5,7 +5,13 @@ export function ago(ts: number, now = Date.now()): string {
   if (min < 60) return `${min}m`;
   if (min < 24 * 60) return `${Math.floor(min / 60)}h`;
   if (min < 7 * 24 * 60) return `${Math.floor(min / 1440)}d`;
-  return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(ts).toLocaleDateString("en", { month: "short", day: "numeric" });
+}
+
+/** The same age inside a sentence: "just now", "5m ago", "Dec 3". */
+export function since(ts: number, now = Date.now()): string {
+  const age = ago(ts, now);
+  return age === "now" ? "just now" : /^\d/.test(age) ? `${age} ago` : age;
 }
 
 /** The cards to light up: everything active in the last 10 minutes, else the 5 most recent. */

@@ -12,7 +12,7 @@ export const Status = ({ conv }: { conv: Conversation }) =>
 
 /** "5 months ago", exact date and time on hover. */
 export const Age = ({ ts }: { ts: number }) => (
-  <time className="hage" dateTime={new Date(ts).toISOString()} title={new Date(ts).toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" })}>
+  <time className="hage" dateTime={new Date(ts).toISOString()} title={new Date(ts).toLocaleString("en", { dateStyle: "full", timeStyle: "short" })}>
     {ageLabel(ts)}
   </time>
 );
