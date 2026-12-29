@@ -1,3 +1,4 @@
+import { keys, mod } from "../lib/keys";
 import type { Folder, HistoryHit } from "@shared/types";
 import { ArrowLeft, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -21,7 +22,7 @@ export function ReadView(props: {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); props.onBack(); }
-      if (e.key === "Enter" && e.metaKey) { e.preventDefault(); props.onBringBack(); }
+      if (e.key === "Enter" && mod(e)) { e.preventDefault(); props.onBringBack(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -38,7 +39,7 @@ export function ReadView(props: {
           <Trash2 size={18} aria-hidden /> {confirming ? "Delete for good?" : "Delete"}
         </button>
         <button className="btn-primary read-bring" onClick={props.onBringBack} disabled={props.busy} aria-keyshortcuts="Meta+Enter">
-          <Undo2 size={18} aria-hidden /> {conv.status === "closed" ? "Bring back" : "Open on canvas"} <kbd>⌘↵</kbd>
+          <Undo2 size={18} aria-hidden /> {conv.status === "closed" ? "Bring back" : "Open on canvas"} <kbd>{keys("⌘↵")}</kbd>
         </button>
       </header>
       <div className="chat-scroll">

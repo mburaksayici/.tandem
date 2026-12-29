@@ -1,4 +1,5 @@
 // Timeline: the panel's work drawn like a git graph. Time runs left to right, one lane per folder.
+import { keys } from "../lib/keys";
 import type { Id } from "@shared/types";
 import { FolderGit2, Folder as FolderIcon, GitGraph, Maximize2, Minus, Plus } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -176,7 +177,7 @@ export default function TimelinePage() {
             </span>
           )}
         </div>
-        <span className="tl-hint">Drag to pan · pinch or ⌘-scroll to zoom</span>
+        <span className="tl-hint">Drag to pan · pinch or {keys("⌘")}-scroll to zoom</span>
         <div className="seg" role="group" aria-label="Zoom level">
           {(Object.keys(PRESETS) as Scale[]).map((s) => (
             <button key={s} aria-pressed={scale === s} onClick={() => zoomTo(PRESETS[s])}>{s[0]!.toUpperCase() + s.slice(1)}</button>

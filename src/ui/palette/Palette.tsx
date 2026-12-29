@@ -1,3 +1,4 @@
+import { keys, mod } from "../lib/keys";
 import type { HistoryHit } from "@shared/types";
 import { CornerDownLeft, MessagesSquare, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -42,10 +43,10 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
 
   const onKey = (e: React.KeyboardEvent) => {
     e.stopPropagation(); // pages listen on window (Esc, ⌘↵); the palette owns the keys while open
-    if (e.key === "Escape" || (e.metaKey && e.key.toLowerCase() === "k")) { e.preventDefault(); onClose(); }
+    if (e.key === "Escape" || (mod(e) && e.key.toLowerCase() === "k")) { e.preventDefault(); onClose(); }
     if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(s + 1, items.length - 1)); }
     if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
-    if (e.key === "Enter" && items[sel]) { e.preventDefault(); void run(items[sel], e.metaKey); }
+    if (e.key === "Enter" && items[sel]) { e.preventDefault(); void run(items[sel], mod(e)); }
   };
 
   const hitCount = items.filter((i) => i.kind === "hit").length;
@@ -67,7 +68,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
               head && <li key={`h-${head}`} className="pal-head" role="presentation">{head}</li>,
               <li key={item.kind === "hit" ? item.hit.conversation.id : item.section.id} id={`pal-${i}`} role="option"
                 aria-selected={i === sel} className="pal-item" onMouseMove={() => i !== sel && setSel(i)}
-                onClick={(e) => void run(item, e.metaKey)}>
+                onClick={(e) => void run(item, mod(e))}>
                 {item.kind === "hit" ? (
                   <>
                     <MessagesSquare size={18} className="pal-icon" aria-hidden />
@@ -96,7 +97,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
         <div className="pal-foot" aria-hidden>
           <span><kbd>↑↓</kbd> move</span>
           <span><kbd><CornerDownLeft size={12} /></kbd> read in History</span>
-          <span><kbd>⌘↵</kbd> bring back to canvas</span>
+          <span><kbd>{keys("⌘↵")}</kbd> bring back to canvas</span>
         </div>
       </div>
     </div>
@@ -111,7 +112,7 @@ export function Palette() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o); }
+      if (mod(e) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o); }
     };
     const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);

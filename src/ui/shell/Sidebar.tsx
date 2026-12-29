@@ -1,3 +1,4 @@
+import { keys, mod } from "../lib/keys";
 import { Hash, Moon, PanelLeft, Settings as SettingsIcon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Conversation } from "@shared/types";
@@ -49,7 +50,7 @@ export function useSidebar(section: SectionId, channels: boolean) {
     return !o;
   });
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.metaKey && e.key === "\\") { e.preventDefault(); toggle(); } };
+    const onKey = (e: KeyboardEvent) => { if (mod(e) && e.key === "\\") { e.preventDefault(); toggle(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
@@ -58,7 +59,7 @@ export function useSidebar(section: SectionId, channels: boolean) {
 
 export const SidebarToggle = (props: { open: boolean; onToggle: () => void }) => (
   <button className="icon-btn" aria-label={props.open ? "Collapse sidebar" : "Expand sidebar"} aria-keyshortcuts="Meta+Backslash"
-    title={`${props.open ? "Collapse" : "Expand"} sidebar  ⌘\\`} onClick={props.onToggle}>
+    title={`${props.open ? "Collapse" : "Expand"} sidebar  ${keys("⌘\\")}`} onClick={props.onToggle}>
     <PanelLeft size={18} strokeWidth={1.75} aria-hidden />
   </button>
 );
@@ -98,8 +99,8 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
         <s.icon size={18} strokeWidth={1.75} aria-hidden />
         <span className="side-label">{s.label}</span>
         {badge > 0 && <span className="side-badge" aria-label={`${badge} need you`}>{badge}</span>}
-        {n < 10 && <kbd className="side-kbd">⌃{n}</kbd>}
-        {!props.open && <span className="pop tip" aria-hidden>{s.label}{n < 10 && <kbd>⌃{n}</kbd>}</span>}
+        {n < 10 && <kbd className="side-kbd">{keys(`⌃${n}`)}</kbd>}
+        {!props.open && <span className="pop tip" aria-hidden>{s.label}{n < 10 && <kbd>{keys(`⌃${n}`)}</kbd>}</span>}
       </button>
     );
   };
@@ -138,8 +139,8 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
           onClick={(e) => { if (e.detail) e.currentTarget.blur(); location.hash = "#/settings"; props.onSelect("settings"); }}>
           <SettingsIcon size={18} strokeWidth={1.75} aria-hidden />
           <span className="side-label">Settings</span>
-          <kbd className="side-kbd">⌘,</kbd>
-          {!props.open && <span className="pop tip" aria-hidden>Settings<kbd>⌘,</kbd></span>}
+          <kbd className="side-kbd">{keys("⌘,")}</kbd>
+          {!props.open && <span className="pop tip" aria-hidden>Settings<kbd>{keys("⌘,")}</kbd></span>}
         </button>
         <div className="side-foot-row">
           <button className="icon-btn" aria-label={`Switch to ${nextTheme} theme`} title={nextTheme === "light" ? "Light theme" : "Dark theme"}

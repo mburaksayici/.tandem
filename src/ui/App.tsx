@@ -1,3 +1,4 @@
+import { mod } from "./lib/keys";
 import { LightboxHost } from "./chat/Lightbox";
 import { useEffect, useRef, useState } from "react";
 import { AppSuggestions } from "./apps/Suggestion";
@@ -61,7 +62,7 @@ export function App() {
   // ⌘, opens Settings, as in every Mac app
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.metaKey || e.key !== ",") return;
+      if (!mod(e) || e.key !== ",") return;
       e.preventDefault();
       location.hash = "#/settings";
     };

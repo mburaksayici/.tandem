@@ -1,3 +1,4 @@
+import { keys, mod } from "../lib/keys";
 import type { Folder, HistoryHit, Panel } from "@shared/types";
 import { History, RotateCcw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -125,7 +126,7 @@ export default function HistoryPage() {
     // with no results, or above the first, the app's arrows take it: the filters, the top bar
     if (e.key === "ArrowDown" && n) { e.preventDefault(); setSel((s) => Math.min(s + 1, n - 1)); }
     if (e.key === "ArrowUp" && sel > 0) { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
-    if (e.key === "Enter" && hits?.[sel]) { e.preventDefault(); e.metaKey ? void restore(hits[sel]) : setReading(hits[sel]); }
+    if (e.key === "Enter" && hits?.[sel]) { e.preventDefault(); mod(e) ? void restore(hits[sel]) : setReading(hits[sel]); }
     if (e.key === "Escape" && q) { e.preventDefault(); setQ(""); }
   };
 
@@ -141,7 +142,7 @@ export default function HistoryPage() {
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoFocus spellCheck={false}
             placeholder="Search every conversation, open or closed…" aria-label="Search history"
             role="combobox" aria-expanded aria-controls="history-results" aria-activedescendant={hits?.length ? `hit-${sel}` : undefined} />
-          <span className="hsearch-keys" aria-hidden><span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> read</span><span><kbd>⌘↵</kbd> bring back</span></span>
+          <span className="hsearch-keys" aria-hidden><span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> read</span><span><kbd>{keys("⌘↵")}</kbd> bring back</span></span>
         </div>
         <div className="hfilters">
           <div className="seg" role="group" aria-label="Date range">

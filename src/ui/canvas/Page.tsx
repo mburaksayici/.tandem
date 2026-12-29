@@ -1,3 +1,4 @@
+import { keys, mod } from "../lib/keys";
 import type { GroupProposal } from "@shared/api";
 import type { AgentKind, Conversation, Feature, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
@@ -412,10 +413,10 @@ function Canvas() {
       if (menu && e.key === "Escape") { setMenu(null); return; } // a list closes before anything else
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f" && !open?.full && !composerAt) { e.preventDefault(); setFind((f) => f ?? ""); findInput.current?.focus(); }
       if (find !== null && e.key === "Escape" && !open) setFind(null);
-      if (e.metaKey && e.key.toLowerCase() === "n") { e.preventDefault(); newAt(); }
+      if (mod(e) && e.key.toLowerCase() === "n") { e.preventDefault(); newAt(); }
       if (recent && !open && !composerAt && e.key === "Escape") toggleRecent();
       if (lassoing && e.key === "Escape") { setLassoing(false); setPicked(null); }
-      if (open && e.metaKey && e.key.toLowerCase() === "w") { e.preventDefault(); close(open.id); }
+      if (open && mod(e) && e.key.toLowerCase() === "w") { e.preventDefault(); close(open.id); }
       const el = e.target as Element, plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.repeat;
       const typing = el.matches("input, textarea, select, [contenteditable]");
       const node = (id: string) => wrap.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`);
@@ -581,7 +582,7 @@ function Canvas() {
           <SquarePlus size={16} aria-hidden />
         </button>
         <button className="btn-primary" onClick={() => newAt()} aria-keyshortcuts="Meta+N">
-          <Plus size={16} aria-hidden /> New conversation <kbd>⌘N</kbd>
+          <Plus size={16} aria-hidden /> New conversation <kbd>{keys("⌘N")}</kbd>
         </button>
       </header>
       {!composerAt && !open && (
@@ -595,7 +596,7 @@ function Canvas() {
         <div className="canvas-empty">
           {folders.length ? (
             <EmptyState icon={LayoutGrid} title="Start a conversation"
-              text="Each conversation lands here as a card. Double-click anywhere on the canvas, or press ⌘N."
+              text={`Each conversation lands here as a card. Double-click anywhere on the canvas, or press ${keys("⌘N")}.`}
               action="New conversation" onAction={() => newAt()} />
           ) : (
             <EmptyState icon={FolderGit2} title={`Connect folders to ${active?.name ?? "this panel"}`}

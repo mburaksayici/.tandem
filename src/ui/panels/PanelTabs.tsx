@@ -1,3 +1,4 @@
+import { PANEL_KEY, panelMod } from "../lib/keys";
 import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import "./panels.css";
@@ -22,7 +23,7 @@ export function PanelTabs({ state, focus, news }: { state: PanelsState; focus?: 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !/^Digit[1-4]$/.test(e.code)) return;
+      if (!panelMod(e) || e.shiftKey || !/^Digit[1-4]$/.test(e.code)) return;
       const target = panels[Number(e.code.slice(5)) - 1];
       if (!target) return;
       e.preventDefault();
@@ -68,7 +69,7 @@ export function PanelTabs({ state, focus, news }: { state: PanelsState; focus?: 
       )}
       {panels.map((p, i) => (
         <div key={p.id} className="tab" role="tab" aria-selected={!focus?.all && p.id === active?.id} tabIndex={0}
-          aria-keyshortcuts={`Meta+${i + 1}`} title={`${p.name}  ⌘${i + 1}`}
+          title={`${p.name}  ${PANEL_KEY}${i + 1}`}
           onClick={() => select(p.id)}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget === e.target && select(p.id)}
           onDoubleClick={() => setRenaming(p.id)}

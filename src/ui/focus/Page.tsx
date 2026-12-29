@@ -1,3 +1,4 @@
+import { keys as shortcut } from "../lib/keys";
 import type { Conversation, Feature, Folder, SessionState } from "@shared/types";
 import { Focus, Keyboard, LayoutGrid, Maximize2, Minimize2, Plus, X } from "lucide-react";
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -306,7 +307,7 @@ export default function FocusPage() {
                 <p>Move between panes without the mouse:</p>
                 <ul>
                   <li><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span><span>move to the next pane. Past the left or right edge, turn the page; left of the first page, back to the sidebar; above the top row, <b>+ New</b>.</span></li>
-                  <li><span><kbd>N</kbd> <kbd>C</kbd></span><span>a new conversation, from anywhere outside a reply box (<kbd>C</kbd> as in tmux). <kbd>⌘N</kbd> works too, even while typing.</span></li>
+                  <li><span><kbd>N</kbd> <kbd>C</kbd></span><span>a new conversation, from anywhere outside a reply box (<kbd>C</kbd> as in tmux). <kbd>{shortcut("⌘N")}</kbd> works too, even while typing.</span></li>
                   <li><span><kbd>Esc</kbd></span><span>step out of the reply box. Then the arrows move, even with a draft. On an enlarged pane, back to the grid.</span></li>
                   <li><span><kbd>Enter</kbd></span><span>step back into the reply box.</span></li>
                   <li><span><kbd>F</kbd></span><span>on a pane, enlarge it to read the whole reply; <kbd>F</kbd> again or <kbd>Esc</kbd> puts it back in the grid. The button at the pane's top right does the same. Inside an enlarged pane, <kbd>↑</kbd> <kbd>↓</kbd> scroll the reply and reach its buttons (tool calls, Allow, Deny).</span></li>
