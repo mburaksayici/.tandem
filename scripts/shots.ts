@@ -32,11 +32,11 @@ const cache = join(homedir(), "Library/Caches/ms-playwright");
 const cached = (name: RegExp, bin: string) => {
   const dir = existsSync(cache) ? readdirSync(cache).filter((d) => name.test(d)).sort().at(-1) : undefined;
   const path = dir && join(cache, dir, bin);
-  return path && existsSync(path) ? { executablePath: path } : {};
+  return path && existsSync(path) ? { executablePath: path } : null;
 };
 const browser = process.env.SHOTS_BROWSER === "webkit"
-  ? await webkit.launch(cached(/^webkit-\d+$/, "pw_run.sh"))
-  : await chromium.launch(cached(/^chromium-\d+$/, "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"));
+  ? await webkit.launch(cached(/^webkit-\d+$/, "pw_run.sh") ?? {})
+  : await chromium.launch(cached(/^chromium-\d+$/, "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing") ?? { channel: "chrome" }); // else the installed Chrome, headless with its own profile
 const jobs = widths.flatMap((width) => (["dark", "light"] as const).flatMap((theme) => Object.keys(scenes).filter((id) => !only || only.includes(id)).map((id) => ({ width, theme, id }))));
 async function shoot({ width, theme, id }: (typeof jobs)[number]) {
   const page = await browser.newPage({ viewport: { width, height: Math.round(width / 1.6) }, deviceScaleFactor: 2 }); // a fresh page per scene: no menu or open card leaks into the next
