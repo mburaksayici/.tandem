@@ -21,6 +21,12 @@ test("an alert brings an older conversation back in, even after it was hidden an
   expect(ids(pickPanes(convs, { scope: "all", rank: { a: 99 }, hidden: new Set(["d"]), max: 2 }).panes)).toEqual(["a", "c"]);
 });
 
+test("the conversation being talked in stays first when another comes back or starts", () => {
+  const o = { scope: "all" as const, rank: { a: 99, d: 98, b: 50 }, hidden: new Set<string>(), talking: "b" };
+  expect(ids(pickPanes(convs, { ...o, max: 2 }).panes)).toEqual(["b", "a"]);
+  expect(ids(pickPanes(convs, { ...o, max: 1 }).panes)).toEqual(["b"]);
+});
+
 test("filters by panel or group", () => {
   expect(ids(pickPanes(convs, { scope: "panel:p1", rank: {}, hidden: new Set(), max: 5 }).panes)).toEqual(["d", "c", "a"]);
   expect(ids(pickPanes(convs, { scope: "feature:f1", rank: {}, hidden: new Set(), max: 5 }).panes)).toEqual(["c"]);

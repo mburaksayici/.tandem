@@ -2,7 +2,7 @@ import type { AgentKind } from "@shared/types";
 import { Mic } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { serverUrl } from "../lib/api";
-import { getDraft, setDraft } from "../lib/drafts";
+import { getDraft, setDraft, talk } from "../lib/drafts";
 
 type Recognizer = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void;
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
@@ -148,6 +148,7 @@ export function MicButton({ to, agent, onText, onError }: { to: string; agent: A
       title={elsewhere ? "Dictating in another conversation: stop it from the top bar" : listening ? "Stop dictation" : "Dictate: click, or hold to talk"}
       onPointerDown={() => { pressedAt.current = Date.now(); dictate(); }}
       onPointerUp={() => { if (Date.now() - pressedAt.current > 400 && now?.key === to && now.state === "listening") stopMic?.(); }} // held = push-to-talk, a quick click stays on
-      onClick={(e) => { if (e.detail === 0) dictate(); }}><Mic size={18} aria-hidden /></button>
+      // talk() on the click, not the press: it can move the pane, and the release must still land on this button
+      onClick={(e) => { if (e.detail === 0) dictate(); if (isDictating(to)) talk(to); }}><Mic size={18} aria-hidden /></button>
   );
 }

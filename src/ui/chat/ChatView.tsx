@@ -11,7 +11,7 @@ import { StateBadge } from "../canvas/StateBadge";
 import { FolderChips } from "../panels/Folders";
 import "./chat.css";
 import { api, serverUrl, subscribe } from "../lib/api";
-import { getDraft, setDraft } from "../lib/drafts";
+import { getDraft, setDraft, talk } from "../lib/drafts";
 import { isSameCode, refLabel, refPrompt } from "./codeRefs";
 import { goToPlace, placeOf, readPlace, revisit, savePlace } from "./scroll";
 import { SidePanel } from "./ChangedFiles";
@@ -153,6 +153,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
   const withRefs = (draft: string) => [...refs.map(refPrompt), draft].filter(Boolean).join("\n\n");
   const send = async () => {
     if (!canSend) return;
+    talk(convId);
     const said = await takeDictation(convId); // sending while dictating sends what was said so far
     const [draft, pics, sent] = [(said ? append(said)(text) : text).trim(), images, refs];
     if (!draft && !pics.length && !sent.length) return;
@@ -263,7 +264,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
         </ul>
       )}
       <textarea ref={ref} rows={1} value={shown} readOnly={!!live} placeholder={running ? (props.compact ? "Add while Claude works…" : "Add to the conversation while Claude works…") : props.compact ? "Reply…" : "Reply to Claude…  @ files · / commands · paste or drop images"}
-        aria-label="Message" onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart); setDismissed(false); setSlashPick(0); }}
+        aria-label="Message" onChange={(e) => { talk(convId); setText(e.target.value); setCaret(e.target.selectionStart); setDismissed(false); setSlashPick(0); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onPaste={(e) => {
           const plain = plainPaste.current;
@@ -355,7 +356,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
   };
   // on the canvas the fork opens; in Focus it arrives as its own pane
   const fork = (turn: number) => api("POST /api/conversations/:id/fork", { params: { id: conv.id }, body: { turn } })
-    .then((copy) => { if (props.onCollapse) location.hash = `#/canvas/${copy.id}`; }, (err: Error) => chat.setError(err.message));
+    .then((copy) => { talk(copy.id); if (props.onCollapse) location.hash = `#/canvas/${copy.id}`; }, (err: Error) => chat.setError(err.message));
 
   useEffect(() => { if (props.reading) scroller.current?.focus({ preventScroll: true }); }, []);
   useLayoutEffect(() => {

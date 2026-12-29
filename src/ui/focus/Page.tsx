@@ -1,6 +1,6 @@
 import type { AgentKind, Conversation, Feature, PermissionMode, Folder, SessionState } from "@shared/types";
 import { Focus, Keyboard, LayoutGrid, Maximize2, Minimize2, Plus, X } from "lucide-react";
-import { createContext, memo, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Choice, NewConversation } from "../canvas/NewConversation";
 import { StateBadge } from "../canvas/StateBadge";
 import { ConvTitle } from "../chat/ConvTitle";
@@ -8,7 +8,7 @@ import { ChatView } from "../chat/ChatView";
 import { isDictating } from "../chat/Dictation";
 import type { Image } from "../chat/useChat";
 import { api, subscribe } from "../lib/api";
-import { draftAt, getDraft, NEW } from "../lib/drafts";
+import { draftAt, getDraft, NEW, onTalk, talk } from "../lib/drafts";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import "../canvas/canvas.css"; // the .expanded overlay
@@ -34,6 +34,14 @@ export function useFocusData(panelIds: string[]) {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const hiddenRef = useRef(hidden);
   hiddenRef.current = hidden;
+  const [talking, setTalking] = useState<string | null>(null); // last typed, dictated or sent in: holds the first pane until the user talks in another
+  const talkingRef = useRef(talking);
+  talkingRef.current = talking;
+  useEffect(() => onTalk((id) => {
+    if (talkingRef.current === id) return; // every keystroke comes here
+    setTalking(id);
+    setRank((r) => ({ ...r, [id]: Date.now() })); // second, not back to its old place, once the user talks in another
+  }), []);
   const [error, setError] = useState<string | null>(null);
   const key = panelIds.join();
   const fail = (err: Error) => setError(err.message);
@@ -58,7 +66,7 @@ export function useFocusData(panelIds: string[]) {
         setConvs((prev) => prev.map((c) => (c.id === e.convId ? { ...c, state: e.to } : c)));
         if (ALERTS.includes(e.to)) {
           setAlerts((a) => ({ ...a, [e.convId]: e.to }));
-          if (hiddenRef.current.has(e.convId)) { // a hidden pane comes back at the front; a shown one glows where it is
+          if (hiddenRef.current.has(e.convId)) { // a hidden pane comes back at the front, behind the one being talked in; a shown one glows where it is
             setRank((r) => ({ ...r, [e.convId]: Date.now() }));
             setHidden((h) => { const next = new Set(h); next.delete(e.convId); return next; });
           }
@@ -79,9 +87,9 @@ export function useFocusData(panelIds: string[]) {
 
   // stable, so memoized panes skip re-rendering when another conversation changes
   const clear = useCallback((id: string) => setAlerts((a) => { if (!a[id]) return a; const { [id]: _, ...rest } = a; return rest; }), []);
-  const hide = useCallback((id: string) => { clear(id); setHidden((h) => new Set(h).add(id)); }, [clear]);
+  const hide = useCallback((id: string) => { clear(id); setTalking((t) => (t === id ? null : t)); setHidden((h) => new Set(h).add(id)); }, [clear]);
   const reorder = () => setRank(Object.fromEntries(convs.map((c) => [c.id, latest(c)])));
-  return { scope, setScope, convs, folders, features, rank, alerts, hidden, setHidden, clear, hide, reorder, error };
+  return { scope, setScope, convs, folders, features, rank, talking, alerts, hidden, setHidden, clear, hide, reorder, error };
 }
 
 /** Lives in App so alerts are caught while another section is on screen. */
@@ -132,6 +140,8 @@ export default function FocusPage() {
   const [hover, setHover] = useState(grid);
   const [keys, setKeys] = useState(() => localStorage.getItem(KEYS_SEEN_KEY) !== "1"); // the key guide opens by itself on the first visit
   const [page, setPage] = useState(0);
+  const [first, setFirst] = useState(data.talking);
+  if (first !== data.talking) { setFirst(data.talking); setPage(0); } // while rendering, so a pane typed in on a later page is never unmounted
   const [zoom, setZoom] = useState<string | null>(null); // the enlarged pane; the others stay drawn under it, so they keep their place
   const [composing, setComposing] = useState(() => !!getDraft(NEW)); // a half-written new conversation reopens
   const [group, setGroup] = useState(""); // the new conversation's group, "" = none
@@ -143,15 +153,20 @@ export default function FocusPage() {
 
   // a deleted panel or a dissolved group falls back to everything
   const known = scope === "all" || panels.some((p) => scope === `panel:${p.id}`) || data.features.some((f) => scope === `feature:${f.id}`);
-  const { panes: shown, page: pg, pages } = pickPanes(data.convs, { scope: known ? scope : "all", rank: data.rank, hidden: data.hidden, max: grid.cols * grid.rows, page });
+  const { panes: shown, page: pg, pages } = pickPanes(data.convs, { scope: known ? scope : "all", rank: data.rank, hidden: data.hidden, max: grid.cols * grid.rows, page, talking: data.talking });
   const cols = Math.min(grid.cols, shown.length || 1);
   const rows = Math.ceil(shown.length / cols) || 1;
   const zoomed = shown.some((c) => c.id === zoom) ? zoom : null; // a pane closed, hidden or paged away is not enlarged
   const nav = useRef({ cols, count: shown.length, pg, pages, zoomed });
   nav.current = { cols, count: shown.length, pg, pages, zoomed };
   useEffect(() => setPage(0), [scope, grid.cols, grid.rows]);
+  useEffect(() => { if (data.talking) at.current = 0; }, [data.talking]);
 
   const panes = () => Array.from(panesRef.current?.children ?? []) as HTMLElement[];
+  // a pane the browser moves loses its scroll: read it before the new order is drawn, put it back after
+  const order = shown.map((c) => c.id).join(), drawn = useRef(order);
+  const scrolls = drawn.current === order ? [] : panes().map((el) => el.querySelector(".chat-scroll")).map((el) => ({ el, top: el?.scrollTop ?? 0 }));
+  useLayoutEffect(() => { drawn.current = order; scrolls.forEach(({ el, top }) => { if (el?.isConnected) el.scrollTop = top; }); }, [order]);
   const focusPane = (i: number) => {
     const el = panes()[Math.min(i, panes().length - 1)];
     const t = el?.querySelector("textarea");
@@ -212,6 +227,7 @@ export default function FocusPage() {
   // the new conversation is the freshest, so it takes the first pane (the only one in 1x1)
   const create = async (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => {
     const conv = await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, agent, model, permissionMode, ...(images.length && { images }), x: 0, y: 0 } });
+    talk(conv.id);
     if (group) await api("PATCH /api/conversations/:id", { params: { id: conv.id }, body: { featureId: group } });
     setPage(0);
     setComposing(false);

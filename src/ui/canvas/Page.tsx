@@ -8,7 +8,7 @@ import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
 import { useHistorySearch } from "../history/useHistorySearch";
 import { api } from "../lib/api";
-import { getDraft, NEW } from "../lib/drafts";
+import { getDraft, NEW, talk } from "../lib/drafts";
 import { FolderDrawer } from "../panels/Folders";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
@@ -396,6 +396,7 @@ function Canvas() {
 
   const create = async (folderIds: string[], prompt: string, agent: AgentKind, model: string | null, permissionMode: PermissionMode, images: Image[]) => {
     const conv: Conversation = await api("POST /api/conversations", { body: { panelId: active!.id, folderIds, prompt, agent, model, permissionMode, ...(images.length && { images }), ...composerAt! } });
+    talk(conv.id);
     const featureId = composerAt!.featureId;
     setComposerAt(null);
     if (featureId) tidy([...convs.filter((c) => c.id !== conv.id), { ...conv, featureId }]); // lands first in its group, and the group moves to the front

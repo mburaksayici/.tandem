@@ -13,3 +13,8 @@ export function setDraft(key: string, text: string) {
   if (text) drafts.set(key, { text, at: Date.now() });
   else drafts.delete(key);
 }
+
+const listeners = new Set<(convId: string) => void>();
+/** Hear which conversation the user talks in: typing, dictating, sending or starting it. */
+export const onTalk = (f: (convId: string) => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+export const talk = (convId: string) => { if (convId !== NEW) listeners.forEach((f) => f(convId)); };

@@ -31,10 +31,11 @@ const inScope = (c: Conversation, scope: Scope) =>
 
 /**
  * The panes to show: page `page` (0 is the newest) of `max` at a time, in scope and not hidden, latest first.
+ * `talking`, the conversation the user last talked in, is always first: nothing that happens elsewhere moves it.
  * `rank` is the activity time each pane is ordered by, frozen so panes stay put while you work; unranked ones use `updatedAt`.
  */
-export function pickPanes(convs: Conversation[], o: { scope: Scope; rank: Record<string, number>; hidden: Set<string>; max: number; page?: number }) {
-  const at = (c: Conversation) => o.rank[c.id] ?? c.updatedAt;
+export function pickPanes(convs: Conversation[], o: { scope: Scope; rank: Record<string, number>; hidden: Set<string>; max: number; page?: number; talking?: string | null }) {
+  const at = (c: Conversation) => c.id === o.talking ? Infinity : o.rank[c.id] ?? c.updatedAt;
   const all = convs.filter((c) => inScope(c, o.scope) && !o.hidden.has(c.id)).sort((a, b) => at(b) - at(a));
   const pages = Math.max(1, Math.ceil(all.length / o.max));
   const page = Math.min(o.page ?? 0, pages - 1);
