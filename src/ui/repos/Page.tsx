@@ -122,7 +122,7 @@ function Repos() {
         )}
         {signIn.length > 0 && (
           <div className="gh-token" role="status">
-            <KeyRound size={22} aria-hidden className="gh-token-icon" />
+            <KeyRound size={18} aria-hidden className="gh-token-icon" />
             <div className="gh-token-body">
               <h2>Sign in to read {signIn.length === 1 ? "this host" : "these hosts"}</h2>
               <ul className="gh-signin">
@@ -163,7 +163,7 @@ function Repo({ group }: { group: RepoGroup }) {
 
       {s.failingRunsOnDefault.length > 0 ? (
         <div className="gh-failing" role="alert">
-          <h3><CircleAlert size={20} aria-hidden /> {s.failingRunsOnDefault.length} failing check{s.failingRunsOnDefault.length === 1 ? "" : "s"} on the default branch</h3>
+          <h3><CircleAlert size={18} aria-hidden /> {s.failingRunsOnDefault.length} failing check{s.failingRunsOnDefault.length === 1 ? "" : "s"} on the default branch</h3>
           <ul>
             {s.failingRunsOnDefault.map((c) => (
               <li key={c.id}>

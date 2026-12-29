@@ -55,9 +55,9 @@ function TurnActions({ items, turn, onFork }: { items: ChatItem[]; turn: number;
   const reply = items.filter((i): i is Extract<ChatItem, { kind: "text" }> => i.kind === "text").map((i) => i.text).join("\n\n");
   return (
     <div className="turn-actions">
-      {reply && <button className="fork-btn" aria-label={`Copy the reply of turn ${turn}`} title="Copy this reply as Markdown" onClick={() => copy(reply)}>{done ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />} {done ? "Copied" : "Copy"}</button>}
-      {reply && actions && <button className="fork-btn" aria-label={`Reply to turn ${turn}`} title="Quote this reply in your next message" onClick={() => actions.quote(quoted(reply))}><Reply size={15} aria-hidden /> Reply</button>}
-      <button className="fork-btn" aria-label={`Fork from turn ${turn}`} title="Fork: a new chat with the history up to here; this one stays as it is" onClick={() => onFork(turn)}><GitFork size={15} aria-hidden /> Fork</button>
+      {reply && <button className="fork-btn" aria-label={`Copy the reply of turn ${turn}`} title="Copy this reply as Markdown" onClick={() => copy(reply)}>{done ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {done ? "Copied" : "Copy"}</button>}
+      {reply && actions && <button className="fork-btn" aria-label={`Reply to turn ${turn}`} title="Quote this reply in your next message" onClick={() => actions.quote(quoted(reply))}><Reply size={16} aria-hidden /> Reply</button>}
+      <button className="fork-btn" aria-label={`Fork from turn ${turn}`} title="Fork: a new chat with the history up to here; this one stays as it is" onClick={() => onFork(turn)}><GitFork size={16} aria-hidden /> Fork</button>
     </div>
   );
 }
@@ -245,7 +245,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
           {images.map((img, i) => (
             <li key={img.url.slice(-32) + i}>
               <img src={img.url} alt={`Attachment ${i + 1}`} />
-              <button aria-label={`Remove attachment ${i + 1}`} onClick={() => setImages((p) => p.filter((_, k) => k !== i))}><X size={12} aria-hidden /></button>
+              <button aria-label={`Remove attachment ${i + 1}`} onClick={() => setImages((p) => p.filter((_, k) => k !== i))}><X size={14} aria-hidden /></button>
             </li>
           ))}
         </ul>
@@ -256,7 +256,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
             <li key={`${r.absPath}:${r.start}:${i}`} title={`${r.path}:${r.start}-${r.end}${r.where ? ` · ${r.where}` : ""}`}>
               <Code size={14} aria-hidden /><span>{refLabel(r)}</span>
               {r.where && <span className="dim">{r.where.replace(/^branch /, "")}</span>}
-              <button aria-label={`Remove ${refLabel(r)}`} onClick={() => setRefs((p) => p.filter((_, k) => k !== i))}><X size={12} aria-hidden /></button>
+              <button aria-label={`Remove ${refLabel(r)}`} onClick={() => setRefs((p) => p.filter((_, k) => k !== i))}><X size={14} aria-hidden /></button>
             </li>
           ))}
         </ul>
@@ -302,7 +302,7 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
         <MicButton to={convId} agent={props.conv.agent} onText={(said) => setText(append(said))} onError={onError} />
         {running && (
           <button className="composer-stop" onClick={onStop} aria-label="Stop" title="Stop (interrupt the turn)">
-            <Square size={12} fill="currentColor" aria-hidden />
+            <Square size={14} fill="currentColor" aria-hidden />
           </button>
         )}
         <button className="composer-send" aria-label="Send" title="Send (Enter)" disabled={!canSend} onClick={() => void send()}><ArrowUp size={18} aria-hidden /></button>

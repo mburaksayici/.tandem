@@ -54,7 +54,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
     <div className="pal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="pop pal" role="dialog" aria-modal aria-label="Search history and go to">
         <div className="pal-search">
-          <Search size={20} aria-hidden />
+          <Search size={18} aria-hidden />
           <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setError(null); }} onKeyDown={onKey} spellCheck={false}
             placeholder="Search history or jump to a section…" aria-label="Search history or jump to a section"
             role="combobox" aria-expanded aria-controls="pal-list" aria-activedescendant={items.length ? `pal-${sel}` : undefined} />
@@ -96,7 +96,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
         </ul>
         <div className="pal-foot" aria-hidden>
           <span><kbd>↑↓</kbd> move</span>
-          <span><kbd><CornerDownLeft size={12} /></kbd> read in History</span>
+          <span><kbd><CornerDownLeft size={14} /></kbd> read in History</span>
           <span><kbd>{keys("⌘↵")}</kbd> bring back to canvas</span>
         </div>
       </div>

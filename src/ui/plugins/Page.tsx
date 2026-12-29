@@ -33,7 +33,7 @@ export default function PluginsPage() {
           </div>
           <span className="fill" />
           <label className="search plg-search">
-            <Search size={20} aria-hidden />
+            <Search size={18} aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name or description" aria-label="Filter plugins"
               onKeyDown={(e) => e.key === "Escape" && setQ("")} spellCheck={false} />
           </label>

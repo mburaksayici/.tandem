@@ -53,7 +53,7 @@ export default function TasksPage() {
       </header>
       <div className="tk-main">
         <nav className="tk-rail" aria-label="Trackers">
-          <button className="tk-acct" aria-current={filter.account === "all"} onClick={() => setFilter({ ...filter, account: "all" })}><ListTodo size={20} aria-hidden /><span>All tasks</span><b>{tasks.length}</b></button>
+          <button className="tk-acct" aria-current={filter.account === "all"} onClick={() => setFilter({ ...filter, account: "all" })}><ListTodo size={18} aria-hidden /><span>All tasks</span><b>{tasks.length}</b></button>
           {(accounts ?? []).map((a) => (
             <div key={accountKey(a)} className="tk-acct-wrap">
               <button className="tk-acct" aria-current={filter.account === accountKey(a)} onClick={() => setFilter({ ...filter, account: accountKey(a) })} title={a.error ?? undefined}>
@@ -65,7 +65,7 @@ export default function TasksPage() {
             </div>
           ))}
           <p className="tk-rail-head">Connect</p>
-          {TRACKERS.map((t) => <button key={t.kind} className="tk-acct tk-add" onClick={() => setConnect(t)}><Mark kind={t.kind} size={20} /><span>{t.label}</span><Plus size={15} aria-hidden /></button>)}
+          {TRACKERS.map((t) => <button key={t.kind} className="tk-acct tk-add" onClick={() => setConnect(t)}><Mark kind={t.kind} size={20} /><span>{t.label}</span><Plus size={16} aria-hidden /></button>)}
         </nav>
         <div className="tk-list" role="list">
           {error && <p className="form-error" role="alert">{error}</p>}

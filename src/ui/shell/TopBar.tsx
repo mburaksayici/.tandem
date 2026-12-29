@@ -25,12 +25,12 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
       {!props.channels && <PanelTabs state={props.panels} focus={props.focus} />}
       <div className="topbar-fill" data-tauri-drag-region>
         <button className="search topbar-search" onClick={openPalette} aria-keyshortcuts="Meta+K">
-          <Search size={15} strokeWidth={1.75} aria-hidden /><span>Search conversations or go to…</span><kbd>{keys("⌘K")}</kbd>
+          <Search size={16} aria-hidden /><span>Search conversations or go to…</span><kbd>{keys("⌘K")}</kbd>
         </button>
       </div>
       <DictationChip />
       <button className="head-btn channels-switch" role="switch" aria-checked={props.channels} title={props.channels ? "Back to the canvas and panel tabs" : "See everything as channels: panels in a rail, groups as channels, conversations as messages"} onClick={props.onChannels}>
-        <Hash size={16} strokeWidth={1.75} aria-hidden /><span>Channels</span><i aria-hidden />
+        <Hash size={16} aria-hidden /><span>Channels</span><i aria-hidden />
       </button>
       <Bellbox waiting={props.waiting} panels={props.panels} />
     </header>
@@ -78,7 +78,7 @@ function Bellbox({ waiting, panels }: { waiting: Waiting[]; panels: PanelsState 
     <div className="needs-you-wrap" ref={box}>
       <button className="needs-you" data-waiting={waiting.length > 0 || undefined} data-kind={!waiting.length && (ci.failing.length || failingUnread) ? "err" : undefined}
         aria-expanded={open} aria-haspopup="dialog" onClick={toggle}>
-        <Bell size={16} strokeWidth={1.75} aria-hidden />
+        <Bell size={16} aria-hidden />
         <span>{label}</span>
         {count > 0 && <span className="count">{count}</span>}
       </button>

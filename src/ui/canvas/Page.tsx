@@ -511,7 +511,7 @@ function Canvas() {
         <div className="page-head-fill" />
         {find !== null && (
           <label className="search canvas-find">
-            <Search size={15} aria-hidden />
+            <Search size={16} aria-hidden />
             <input ref={findInput} autoFocus value={find} onChange={(e) => setFind(e.target.value)} spellCheck={false}
               placeholder="Find in conversations…" aria-label="Find on canvas"
               onKeyDown={(e) => { if (e.key === "Enter" && matches?.size) void flow.fitView({ nodes: [...matches].map((id) => ({ id })), padding: "15%", maxZoom: 1, duration: 300 }); }} />

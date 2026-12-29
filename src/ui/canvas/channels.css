@@ -4,8 +4,8 @@
 /* ---- the channels: bold = something new, a number = someone waits for you ---- */
 .channel-list { flex: none; box-sizing: border-box; width: 232px; padding: var(--s3) var(--s2); overflow-y: auto; border-right: var(--hairline) solid var(--line); }
 .channel-list header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s2); padding-left: var(--s2); }
-.channel-list h2 { min-width: 0; margin: 0; font-size: var(--t-lg); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.channel-list .side-item[data-unread] { color: var(--text); font-weight: 700; }
+.channel-list h2 { min-width: 0; margin: 0; font-size: var(--t-lg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-list .side-item[data-unread] { color: var(--text); font-weight: 600; }
 .side-badge[data-quiet] { background: var(--surface-3); color: var(--text); }
 .channel-group { display: flex; align-items: center; justify-content: space-between; margin-top: var(--s3); padding-left: var(--s2); font-size: var(--t-meta); font-weight: 600; color: var(--text-dim); }
 .channel-group .icon-btn { width: var(--h-sm); height: var(--h-sm); }
@@ -17,7 +17,7 @@
 .messages-head { flex: none; display: flex; align-items: center; gap: var(--s2); min-height: var(--h-bar); padding: 0 var(--s3) 0 var(--s5); border-bottom: var(--hairline) solid var(--line); }
 .messages-head > svg { flex: none; color: var(--text-dim); }
 .messages-head .btn-ghost { flex: none; }
-.messages-head :is(h1, h2) { min-width: 0; margin: 0; font-size: var(--t-ui); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.messages-head :is(h1, h2) { min-width: 0; margin: 0; font-size: var(--t-ui); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .channels[data-thread] .messages .messages-hint { display: none; }
 .messages-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--t-meta); color: var(--text-dim); white-space: nowrap; }
 .messages-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: var(--s4); }
@@ -30,7 +30,7 @@
 .msg {
   position: relative; box-sizing: border-box; width: 100%; padding: var(--s2) var(--s5);
   display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--s3); row-gap: 2px; justify-items: start;
-  border: 0; background: none; color: var(--text); font: inherit; font-size: var(--t-ui); line-height: 1.5; text-align: left;
+  border: 0; background: none; color: var(--text); font: inherit; font-size: var(--t-ui); line-height: var(--lh-ui); text-align: left;
 }
 .msg > * { grid-column: 2; max-width: min(100%, 84ch); }
 .msg:hover { background: var(--fill-1); }
@@ -39,11 +39,11 @@
 .msg[data-unread]::before { content: ""; position: absolute; left: 9px; top: 24px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .msg .msg-face { grid-column: 1; grid-row: 1 / span 3; margin-top: 3px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r1); background: var(--accent-soft); color: var(--accent-ink); }
 .msg-by { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
-.msg-by b { font-weight: 650; white-space: nowrap; }
+.msg-by b { font-weight: 600; white-space: nowrap; }
 .msg-by time { font-size: var(--t-meta); color: var(--text-dim); white-space: nowrap; }
 .msg-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--text-dim); }
 .msg-text { white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
-.msg-thread { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; font-size: var(--t-sm); font-weight: 500; color: var(--accent-ink); white-space: nowrap; }
+.msg-thread { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; font-size: var(--t-ui); font-weight: 500; color: var(--accent-ink); white-space: nowrap; }
 .msg-thread svg { flex: none; }
 .msg-thread[data-waiting] { color: var(--warn-ink); }
 .msg-step { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--text-dim); }

@@ -171,7 +171,7 @@ function AccountForm({ info, host: initialHost, onDone }: { info: ForgeInfo; hos
           <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={info.secretPlaceholder}
             autoComplete="off" spellCheck={false} autoFocus={!!host && !info.extra} />
           <small>
-            Needs {info.scopes}. <ExternalLink href={info.tokenUrl(host.trim(), extra.trim())}>Create one <LinkIcon size={12} aria-hidden /></ExternalLink>
+            Needs {info.scopes}. <ExternalLink href={info.tokenUrl(host.trim(), extra.trim())}>Create one <LinkIcon size={14} aria-hidden /></ExternalLink>
           </small>
         </label>
       </div>

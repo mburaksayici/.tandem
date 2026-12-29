@@ -15,7 +15,7 @@ export function AppSuggestions() {
     <div className="app-toasts" role="status" aria-live="polite">
       {items.map((i) => (
         <div key={i.convId} className="pop app-toast">
-          <AppWindow size={20} aria-hidden className="app-toast-icon" />
+          <AppWindow size={18} aria-hidden className="app-toast-icon" />
           <div className="app-toast-text">
             <strong>This conversation started a dev server.</strong>
             <span>It {i.reason.split("`").map((part, n) => (n % 2 ? <code key={n}>{part}</code> : part))}. Save it as an internal app?</span>

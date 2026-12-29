@@ -55,9 +55,9 @@ export function ConvSettings({ conv, onError }: { conv: Conversation; onError: (
         <button type="button" className="sel conv-remote" aria-label="Remote Control" aria-pressed={conv.remote} data-live={conv.remoteUrl ? "" : undefined}
           title={conv.remote ? (conv.remoteUrl ? "Remote Control on: continue this chat from claude.ai/code or the Claude app" : "Remote Control is connecting…") : "Remote Control off: turn on to reach this chat from your phone"}
           onClick={() => void patch({ remote: !conv.remote })}>
-          <Smartphone size={15} aria-hidden /><span className="sel-label">Remote</span>
+          <Smartphone size={16} aria-hidden /><span className="sel-label">Remote</span>
         </button>
-        {conv.remoteUrl && <ExternalLink href={conv.remoteUrl} className="sel conv-remote-link" title="Open this chat on claude.ai"><ArrowUpRight size={15} aria-label="Open on claude.ai" /></ExternalLink>}
+        {conv.remoteUrl && <ExternalLink href={conv.remoteUrl} className="sel conv-remote-link" title="Open this chat on claude.ai"><ArrowUpRight size={16} aria-label="Open on claude.ai" /></ExternalLink>}
       </>}
     </div>
   );
@@ -94,7 +94,7 @@ export function ConvControls({ conv, folders, onError }: { conv: Conversation; f
     <div className="conv-controls">
       <div className="conv-folders" ref={box}>
         <button type="button" className="conv-chip" aria-expanded={open} title="Folders in this conversation" onClick={() => setOpen((o) => !o)}>
-          <FolderIcon size={15} aria-hidden /><span className="conv-chip-label">{folders.find((f) => f.id === primary)?.name ?? "No folder"}</span>
+          <FolderIcon size={16} aria-hidden /><span className="conv-chip-label">{folders.find((f) => f.id === primary)?.name ?? "No folder"}</span>
           {conv.folderIds.length > 1 && <span className="conv-chip-more">+{conv.folderIds.length - 1}</span>}
           <ChevronDown size={14} aria-hidden />
         </button>
@@ -114,7 +114,7 @@ export function ConvControls({ conv, folders, onError }: { conv: Conversation; f
           </div>
         )}
       </div>
-      {branch && <span className="conv-chip conv-branch" title="Current branch of the primary folder"><GitBranch size={15} aria-hidden /><span className="conv-chip-label">{branch}</span></span>}
+      {branch && <span className="conv-chip conv-branch" title="Current branch of the primary folder"><GitBranch size={16} aria-hidden /><span className="conv-chip-label">{branch}</span></span>}
     </div>
   );
 }

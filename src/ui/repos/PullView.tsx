@@ -213,7 +213,7 @@ function MergeBox({ pr, params, onDone }: { pr: Pull; params: Record<string, str
   const failing = checkSummary(pr.checks).fail;
   return (
     <section className="pr-box pr-merge" data-kind={blocked ? "err" : failing ? "warn" : "ok"}>
-      <GitMerge size={22} aria-hidden />
+      <GitMerge size={18} aria-hidden />
       <div className="pr-merge-text">
         <b>{blocked ?? (failing ? `${failing} check${failing === 1 ? "" : "s"} failing` : "Ready to merge")}</b>
         <span className="dim">into <code>{pr.base}</code>{pr.mergeable === "unknown" && ` · ${forgeInfo(pr.forge).label} has not reported conflicts yet`}</span>

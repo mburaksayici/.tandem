@@ -6,7 +6,7 @@ import { FORGE_ICONS } from "./forgeIcons";
 /** A code host's brand mark at `size` px. GitHub follows the text colour; AWS is drawn as a cloud in AWS orange. */
 export function ForgeIcon({ forge, size = 20 }: { forge: ForgeKind; size?: number }) {
   const uid = useId().replace(/:/g, "");
-  if (forge === "aws") return <Cloud size={size} color="#FF9900" strokeWidth={2} aria-hidden />;
+  if (forge === "aws") return <Cloud size={size} color="#FF9900" aria-hidden />;
   const icon = FORGE_ICONS[forge];
   const gid = (id: string) => `${uid}-${id}`;
   return (

@@ -1,6 +1,6 @@
 /* ---- grid of app tiles ---- */
 .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: var(--s4); }
-.app-tile { display: flex; flex-direction: column; min-width: 0; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-card); overflow: hidden; }
+.app-tile { display: flex; flex-direction: column; min-width: 0; border-radius: var(--r2); background: var(--surface); box-shadow: var(--shadow-card); overflow: hidden; }
 .app-shot {
   display: block;
   aspect-ratio: 16 / 10;
@@ -12,7 +12,7 @@
 }
 .app-shot:not(:disabled) { cursor: default; }
 .app-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-.app-shot-none { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); font-size: var(--t-sm); color: var(--text-dim); }
+.app-shot-none { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); font-size: var(--t-ui); color: var(--text-dim); }
 .app-info { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4) var(--s4); }
 .app-top { display: flex; align-items: center; gap: var(--s3); min-width: 0; font-size: var(--t-ui); }
 .app-top h2 { margin: 0; min-width: 0; font-size: var(--t-body); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -22,13 +22,13 @@
   border-radius: var(--r1);
   background: var(--fill-1);
   font-family: var(--mono);
-  font-size: var(--t-sm);
+  font-size: var(--t-code);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.app-meta { display: flex; align-items: baseline; gap: var(--s4); min-width: 0; font-size: var(--t-sm); color: var(--text-faint); }
-.app-meta code { min-width: 0; font-family: var(--mono); font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-meta { display: flex; align-items: baseline; gap: var(--s4); min-width: 0; font-size: var(--t-meta); color: var(--text-faint); }
+.app-meta code { min-width: 0; font-family: var(--mono); font-size: var(--t-code); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-url { flex: none; color: var(--accent); }
 .app-actions { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s2); }
 .app-flagging { display: flex; align-items: center; gap: var(--s3); margin: 0 auto var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--accent-soft); color: var(--accent); font-size: var(--t-ui); }
@@ -49,7 +49,7 @@
 }
 .app-logs header { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s3) var(--s3) var(--s5); border-bottom: var(--hairline) solid var(--line); }
 .app-logs h2 { margin: 0; font-size: var(--t-lg); font-weight: 600; }
-.app-logs pre { flex: 1; min-height: 0; margin: 0; padding: var(--s4) var(--s5); overflow: auto; background: var(--fill-1); font-family: var(--mono); font-size: var(--t-sm); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-logs pre { flex: 1; min-height: 0; margin: 0; padding: var(--s4) var(--s5); overflow: auto; background: var(--fill-1); font-family: var(--mono); font-size: var(--t-code); line-height: var(--lh-read); white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-logs .form-error { margin: var(--s3) var(--s5); }
 
 /* ---- form ---- */
@@ -57,12 +57,12 @@
 .app-form-note { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r2); background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--warn); font-size: var(--t-ui); }
 .field { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .field-row > .field { flex: 1; }
-.field > span { font-size: var(--t-ui); font-weight: 550; }
+.field > span { font-size: var(--t-ui); font-weight: 500; }
 .field input { height: 40px; }
 .field input.mono { font-family: var(--mono); }
 .field-row { display: flex; gap: var(--s3); }
 .field-row > .field-port { flex: 0 0 140px; }
-.app-form .modal-foot .dim { font-size: var(--t-sm); }
+.app-form .modal-foot .dim { font-size: var(--t-meta); }
 
 /* ---- suggestion toast ---- */
 .app-toasts { position: absolute; right: var(--s5); bottom: var(--s5); z-index: 20; display: flex; flex-direction: column; gap: var(--s2); }
@@ -77,5 +77,5 @@
 .app-toast-icon { flex: none; color: var(--accent); }
 .app-toast-text { display: flex; flex-direction: column; font-size: var(--t-ui); }
 .app-toast-text span { color: var(--text-dim); }
-.app-toast-text code { font-size: var(--t-sm); color: var(--text); }
+.app-toast-text code { font-size: var(--t-code); color: var(--text); }
 .app-toast .btn-primary { flex: none; }

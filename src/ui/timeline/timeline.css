@@ -41,7 +41,7 @@
 .tl-heading { display: flex; align-items: baseline; gap: var(--s3); min-width: 0; flex: 1; }
 .tl-heading h1 { margin: 0; font-size: var(--t-title); font-weight: 600; white-space: nowrap; }
 .tl-stats { font-size: var(--t-ui); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.tl-hint { font-size: var(--t-sm); color: var(--text-dim); white-space: nowrap; }
+.tl-hint { font-size: var(--t-meta); color: var(--text-dim); white-space: nowrap; }
 .tl-zoom { display: flex; align-items: center; gap: var(--s1); }
 .tl-zoom .bar-btn { margin-left: var(--s2); }
 .tl-error { margin: var(--s2) var(--s5); }
@@ -67,7 +67,7 @@
   bottom: 0;
   padding: 8px 0 0 8px;
   border-left: var(--hairline) solid var(--line);
-  font-size: var(--t-sm);
+  font-size: var(--t-meta);
   color: var(--text-dim);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -79,11 +79,11 @@
   bottom: 5px;
   transform: translateX(-50%);
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   line-height: 20px;
   background: var(--accent);
   color: var(--accent-fg);
-  font-size: var(--t-sm);
+  font-size: var(--t-meta);
   font-weight: 600;
 }
 
@@ -113,8 +113,8 @@
 }
 .tl-head-name { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-body); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-head-name svg { flex: none; color: var(--lane); }
-.tl-head-kind { font-size: var(--t-sm); color: var(--text-dim); font-family: "JetBrains Mono Variable", ui-monospace, monospace; padding-left: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tl-head-stats { font-size: var(--t-sm); color: var(--text-dim); padding-left: 26px; font-variant-numeric: tabular-nums; }
+.tl-head-kind { font-size: var(--t-meta); color: var(--text-dim); font-family: "JetBrains Mono Variable", ui-monospace, monospace; padding-left: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-head-stats { font-size: var(--t-meta); color: var(--text-dim); padding-left: 26px; font-variant-numeric: tabular-nums; }
 
 .tl-view {
   position: relative;
@@ -167,22 +167,22 @@
   z-index: 4;
   box-shadow: 0 0 0 1.5px var(--lane), var(--shadow-pop);
 }
-.tl-card-meta { display: flex; align-items: center; gap: var(--s3); font-size: var(--t-sm); color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-card-meta { display: flex; align-items: center; gap: var(--s3); font-size: var(--t-meta); color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tl-count { display: inline-flex; align-items: center; gap: 3px; }
 .tl-card-meta .tl-count:first-of-type { margin-left: auto; }
-.tl-card-title { font-size: var(--t-ui); font-weight: 600; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
-.tl-card-text { font-size: var(--t-sm); line-height: 1.4; color: var(--text-dim); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tl-card-title { font-size: var(--t-ui); font-weight: 600; line-height: var(--lh-tight); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+.tl-card-text { font-size: var(--t-ui); line-height: var(--lh-ui); color: var(--text-dim); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tl-card[data-selected] .tl-card-text, .tl-card[data-selected] .tl-card-title { -webkit-line-clamp: unset; }
-.tl-card-lanes { display: flex; flex-wrap: wrap; gap: 2px var(--s3); margin-top: 2px; font-size: var(--t-sm); color: var(--text-dim); }
+.tl-card-lanes { display: flex; flex-wrap: wrap; gap: 2px var(--s3); margin-top: 2px; font-size: var(--t-meta); color: var(--text-dim); }
 .tl-card-lanes span { display: inline-flex; align-items: center; gap: 5px; }
 .tl-card-lanes i { width: 8px; height: 8px; border-radius: 50%; }
 
 .tl-commits { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .tl-commits li { display: flex; align-items: baseline; gap: var(--s2); font-size: var(--t-ui); min-width: 0; }
-.tl-commits code { flex: none; color: var(--accent); font-size: var(--t-sm); }
+.tl-commits code { flex: none; color: var(--accent); font-size: var(--t-code); }
 .tl-commit-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tl-commit-where { flex: none; font-size: var(--t-sm); color: var(--text-dim); }
-.tl-commits-more { color: var(--text-dim); font-size: var(--t-sm); }
+.tl-commit-where { flex: none; font-size: var(--t-meta); color: var(--text-dim); }
+.tl-commits-more { color: var(--text-dim); font-size: var(--t-meta); }
 .tl-card .tl-commits { padding-top: 6px; border-top: var(--hairline) solid var(--line); }
 
 /* ---- detail side panel ---- */
@@ -213,7 +213,7 @@
 .tl-detail-age { opacity: 0.8; }
 .tl-detail-age::before { content: " · "; white-space: pre; }
 .tl-detail-body { flex: 1; overflow: auto; padding: var(--s5); }
-.tl-detail-body h2 { margin: 0 0 var(--s3); font-size: var(--t-hero); font-weight: 600; line-height: 1.3; }
+.tl-detail-body h2 { margin: 0 0 var(--s3); font-size: var(--t-title); font-weight: 600; line-height: var(--lh-tight); }
 .tl-detail-body h3 { margin: var(--s6) 0 var(--s3); font-size: var(--t-ui); font-weight: 600; color: var(--text-dim); }
 .tl-detail-folders { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .tl-folder {
@@ -227,11 +227,11 @@
   font-size: var(--t-ui);
 }
 .tl-folder svg { color: var(--lane); }
-.tl-folder em { font-style: normal; color: var(--text-dim); font-size: var(--t-sm); }
-.tl-detail-text { margin: var(--s5) 0 0; font-size: var(--t-body); line-height: 1.6; }
+.tl-folder em { font-style: normal; color: var(--text-dim); font-size: var(--t-meta); }
+.tl-detail-text { margin: var(--s5) 0 0; font-size: var(--t-body); line-height: var(--lh-read); }
 .tl-detail .tl-commits { gap: var(--s2); }
 .tl-detail .tl-commits li { padding: var(--s2) var(--s3); border-radius: var(--r1); background: var(--fill-1); }
 .tl-dim { margin: 0; color: var(--text-dim); font-size: var(--t-ui); }
 .tl-conv { display: flex; flex-direction: column; gap: var(--s1); }
-.tl-conv-title { margin: 0; font-size: var(--t-body); font-weight: 550; }
+.tl-conv-title { margin: 0; font-size: var(--t-body); font-weight: 500; }
 .tl-actions { display: flex; gap: var(--s2); margin-top: var(--s3); }

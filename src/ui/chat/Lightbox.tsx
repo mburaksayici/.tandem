@@ -95,14 +95,14 @@ export function LightboxHost() {
       </header>
       {error && <p className="form-error lightbox-error" role="alert">{error}</p>}
       <div className="lightbox-stage" onMouseDown={(e) => e.target === e.currentTarget && set(null)}>
-        {items.length > 1 && <button className="icon-btn lightbox-nav" data-side="prev" aria-label="Previous" onClick={() => go(-1)}><ChevronLeft size={22} aria-hidden /></button>}
+        {items.length > 1 && <button className="icon-btn lightbox-nav" data-side="prev" aria-label="Previous" onClick={() => go(-1)}><ChevronLeft size={18} aria-hidden /></button>}
         {item.kind === "video"
           ? <video key={item.src} src={item.src} controls autoPlay className="lightbox-media" />
           : <span className="lightbox-frame">
               <img key={item.src} ref={img} src={item.src} alt={item.name} crossOrigin={/^https?:/.test(item.src) && !item.src.includes("//127.0.0.1:") ? undefined : "anonymous"} className="lightbox-media" />
               {drawing && <canvas ref={canvas} className="lightbox-ink" onPointerDown={draw} aria-label="Drawing layer" />}
             </span>}
-        {items.length > 1 && <button className="icon-btn lightbox-nav" data-side="next" aria-label="Next" onClick={() => go(1)}><ChevronRight size={22} aria-hidden /></button>}
+        {items.length > 1 && <button className="icon-btn lightbox-nav" data-side="next" aria-label="Next" onClick={() => go(1)}><ChevronRight size={18} aria-hidden /></button>}
       </div>
     </div>,
     document.body,

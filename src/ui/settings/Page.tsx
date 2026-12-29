@@ -41,7 +41,7 @@ export default function SettingsPage() {
         <h1 className="set-nav-title">Settings</h1>
         {TABS.map((t) => (
           <button key={t.id} className="set-nav-item" aria-current={t.id === tab ? "page" : undefined} onClick={() => go(t.id)}>
-            <t.icon size={18} strokeWidth={1.75} aria-hidden /> {t.label}
+            <t.icon size={18} aria-hidden /> {t.label}
           </button>
         ))}
       </nav>

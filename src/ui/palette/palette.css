@@ -27,20 +27,20 @@
   border-bottom: var(--hairline) solid var(--line);
   color: var(--text-dim);
 }
-.pal-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; font-size: var(--t-title); }
+.pal-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; font-size: var(--t-lg); }
 .pal-error { margin: var(--s3) var(--s4) 0; }
 
 .pal-list { flex: 1; min-height: 0; margin: 0; padding: var(--s2); list-style: none; overflow-y: auto; }
 .pal-head { padding: var(--s3) var(--s3) var(--s1); font-size: var(--t-meta); font-weight: 600; color: var(--text-dim); }
-.pal-item { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: 9px; cursor: default; }
+.pal-item { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r1); cursor: default; }
 .pal-item[aria-selected="true"] { background: var(--fill-2); }
 .pal-item[aria-selected="true"] .pal-icon { color: var(--accent); }
 .pal-icon { flex: none; margin-top: 3px; color: var(--text-dim); }
 .pal-main { flex: 1; min-width: 0; }
 .pal-row { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
-.pal-title { min-width: 0; font-size: var(--t-body); font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-title { min-width: 0; font-size: var(--t-body); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pal-fill { flex: 1; }
-.pal-panel { flex: none; font-size: var(--t-sm); color: var(--text-dim); }
+.pal-panel { flex: none; font-size: var(--t-meta); color: var(--text-dim); }
 .pal-sub { margin-top: 2px; font-size: var(--t-ui); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pal-sub mark { color: var(--text); }
 .pal-none { padding: var(--s5) var(--s3); text-align: center; font-size: var(--t-body); color: var(--text-dim); }
@@ -50,7 +50,7 @@
   gap: var(--s5);
   padding: var(--s2) var(--s5);
   border-top: var(--hairline) solid var(--line);
-  font-size: var(--t-sm);
+  font-size: var(--t-meta);
   color: var(--text-dim);
 }
 .pal-foot kbd { margin-right: var(--s1); vertical-align: middle; }

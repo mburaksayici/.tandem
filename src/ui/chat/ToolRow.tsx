@@ -77,7 +77,7 @@ export function ToolRow({ item, folders }: { item: Extract<ChatItem, { kind: "to
   return (
     <li className="tool" data-open={open || undefined} data-error={item.result?.isError || undefined}>
       <button className="tool-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon size={16} strokeWidth={1.75} aria-hidden className="tool-icon" />
+        <Icon size={16} aria-hidden className="tool-icon" />
         <span className="tool-name">{thinking ? "Thought" : item.name}</span>
         {thinking ? <span className="tool-arg thought-peek">{!open && item.result?.text.split("\n")[0]}</span> : <code className="tool-arg">{arg}</code>}
         <span className="tool-meta">

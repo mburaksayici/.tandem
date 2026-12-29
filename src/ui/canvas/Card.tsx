@@ -51,7 +51,7 @@ export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
       </div>
       <p className="card-summary">{conv.summary || "Claude is reading the task…"}</p>
       <div className="card-meta">
-        {conv.forkedFrom && <span className="card-fork" title="Forked from another conversation"><GitFork size={13} aria-hidden /> Fork</span>}
+        {conv.forkedFrom && <span className="card-fork" title="Forked from another conversation"><GitFork size={14} aria-hidden /> Fork</span>}
         <AgentIcon agent={conv.agent} size={14} />
         {conv.model && <span className="card-model">{conv.model}</span>}
         <FolderChips folders={folders} max={2} />

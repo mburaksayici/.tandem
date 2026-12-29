@@ -91,8 +91,8 @@ export function Graph(props: {
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), props.onSelect(entry.id))} aria-label={`${entry.title}, ${shortDate(entry.ts, true)}`}>
             <span className="tl-card-meta">
               <time dateTime={new Date(entry.ts).toISOString()}>{shortDate(entry.ts)} · {time(entry.ts)}</time>
-              {entry.commits.length > 0 && <span className="tl-count"><GitCommitHorizontal size={15} aria-hidden />{entry.commits.length}</span>}
-              {p.lanes.length > 1 && <span className="tl-count"><GitMerge size={15} aria-hidden />{p.lanes.length}</span>}
+              {entry.commits.length > 0 && <span className="tl-count"><GitCommitHorizontal size={16} aria-hidden />{entry.commits.length}</span>}
+              {p.lanes.length > 1 && <span className="tl-count"><GitMerge size={16} aria-hidden />{p.lanes.length}</span>}
             </span>
             <span className="tl-card-title">{entry.title}</span>
             {size.h > 100 && <span className="tl-card-text">{entry.paragraph}</span>}

@@ -59,7 +59,7 @@
 .canvas-voice .composer-mic[aria-pressed="true"]::after { inset: -8px; } /* the listening arc runs outside the fill */
 @keyframes mic-halo { from { box-shadow: var(--shadow-pop), 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } to { box-shadow: var(--shadow-pop), 0 0 0 22px transparent; } }
 @media (prefers-reduced-motion: reduce) { .canvas-voice .composer-mic[aria-pressed="true"] { animation: none; } }
-.canvas-voice-hint { max-width: min(560px, 80vw); text-align: center; padding: 6px 14px; border-radius: var(--r-pill);  font-size: var(--t-sm); font-weight: 500; }
+.canvas-voice-hint { max-width: min(560px, 80vw); text-align: center; padding: 6px 14px; border-radius: var(--r-pill);  font-size: var(--t-meta); font-weight: 500; }
 .canvas-empty {
   position: absolute;
   inset: 0;
@@ -91,7 +91,7 @@
   row-gap: 6px;
   padding: var(--s4) var(--s4) var(--s4) 18px;
   border: 1px solid transparent; /* drawn only when the state needs it; the shadow holds the edge */
-  border-radius: 18px;
+  border-radius: var(--r2);
   background: var(--card-fill);
   box-shadow: var(--shadow-card);
   transform-origin: 50% 40%;
@@ -242,13 +242,13 @@
   max-height: calc(100vh - 96px);
   margin-top: 12vh;
   padding: 0;
-  border-radius: 20px;
+  border-radius: var(--r3);
 }
 .modal::backdrop { background: rgb(0 0 0 / 0.36); }
 .modal-body { display: flex; flex-direction: column; gap: var(--s5); padding: var(--s6); }
-.modal-body h2 { margin: 0; font-size: var(--t-hero); font-weight: 600; letter-spacing: -0.01em; }
+.modal-body h2 { margin: 0; font-size: var(--t-title); font-weight: 600; letter-spacing: -0.01em; }
 .pick { margin: 0; padding: 0; border: 0; min-width: 0; }
-.pick legend { display: flex; width: 100%; gap: var(--s2); margin-bottom: var(--s3); padding: 0; font-size: var(--t-ui); font-weight: 550; }
+.pick legend { display: flex; width: 100%; gap: var(--s2); margin-bottom: var(--s3); padding: 0; font-size: var(--t-ui); font-weight: 500; }
 .pick legend .link-btn { margin-left: auto; font-weight: 500; }
 .pick legend .dim { font-weight: 400; }
 .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s2); }
@@ -280,14 +280,14 @@
   border: 1.5px solid var(--line-strong);
   border-radius: 50%;
   font-size: var(--t-meta);
-  font-weight: 700;
+  font-weight: 600;
 }
 .pick-folder[aria-pressed="true"] .pick-mark { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 .pick-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-primary { font-size: var(--t-meta); color: var(--accent); }
 .pick-empty { margin: 0; font-size: var(--t-body); color: var(--text-dim); }
 .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); }
-.modal-foot .dim { margin-right: auto; font-size: var(--t-sm); display: flex; gap: 3px; align-items: center; }
+.modal-foot .dim { margin-right: auto; font-size: var(--t-meta); display: flex; gap: 3px; align-items: center; }
 
 /* ---- open card: the chat grows out of the card in place, the canvas stays usable around it ---- */
 .card.card-open {
@@ -320,10 +320,10 @@
   cursor: pointer;
   touch-action: none;
   border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  border-radius: calc(var(--r3) * 1.5);
+  border-radius: var(--r3);
   background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
-.feature-label { cursor: grab; user-select: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s4) var(--s5); font-size: var(--t-title); font-weight: 600; letter-spacing: -0.01em; }
+.feature-label { cursor: grab; user-select: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s4) var(--s5); font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.01em; }
 .feature-ungroup { display: none; pointer-events: auto; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); }
 /* the frames sit under the cards, so a click on a card still reaches the card */
 .react-flow__viewport-portal { position: absolute; top: 0; left: 0; z-index: -1; }
@@ -342,8 +342,8 @@
   padding: var(--s4);
   border-radius: var(--r3);
 }
-.feature-prompt label { display: flex; flex-direction: column; gap: var(--s2); font-size: var(--t-ui); font-weight: 550; }
-.feature-join { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: var(--t-sm); }
+.feature-prompt label { display: flex; flex-direction: column; gap: var(--s2); font-size: var(--t-ui); font-weight: 500; }
+.feature-join { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: var(--t-ui); }
 .feature-actions { display: flex; justify-content: flex-end; gap: var(--s2); }
 
 /* ---- top-right tools, and the newest-first shuffle ---- */
@@ -355,7 +355,7 @@
 }
 .react-flow__node { transition: opacity 300ms ease-out; }
 .card-dim { opacity: 0.2; pointer-events: none; }
-.canvas-find { width: 280px; font-size: var(--t-sm); }
+.canvas-find { width: 280px; font-size: var(--t-ui); }
 .canvas-find-n { font-variant-numeric: tabular-nums; opacity: 0.7; }
 
 /* New conversation: folders and the prompt sit together a little above the middle, not at opposite ends of the screen */
@@ -370,25 +370,25 @@
   font-size: var(--t-ui);
 }
 .suggest-panel header { display: flex; justify-content: space-between; align-items: center; }
-.suggest-panel p { margin: 0; font-size: var(--t-sm); }
+.suggest-panel p { margin: 0; font-size: var(--t-ui); }
 .suggest-run select, .suggest-name { flex: 1; }
 .suggest-run { display: flex; gap: var(--s2); }
 .suggest-keep { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; margin: 0; padding: 0; border: 0; }
-.suggest-keep legend { padding: 0 0 var(--s1); font-weight: 550; }
+.suggest-keep legend { padding: 0 0 var(--s1); font-weight: 500; }
 .suggest-keep label { display: flex; align-items: center; gap: var(--s2); min-height: var(--h-sm); padding: 0 var(--s2); border-radius: var(--r1); }
 .suggest-keep label:hover { background: var(--fill-1); }
 .suggest-keep label > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest-item { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s3); border-top: var(--hairline) solid var(--line); }
 .suggest-item[data-off] { opacity: 0.45; }
-.suggest-head { display: flex; align-items: center; gap: var(--s2); font-weight: 550; }
-.suggest-item ul { margin: 0; padding-left: var(--s5); font-size: var(--t-sm); }
+.suggest-head { display: flex; align-items: center; gap: var(--s2); font-weight: 500; }
+.suggest-item ul { margin: 0; padding-left: var(--s5); font-size: var(--t-ui); }
 
 /* ---- import from Claude Code ---- */
 .import-find { width: 100%; }
 .import-list { display: flex; flex-direction: column; gap: var(--s1); max-height: 50vh; overflow-y: auto; }
 .import-row { height: 44px; flex: none; }
-.import-cwd { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sm); color: var(--text-dim); }
-.import-age { width: 4.5em; flex: none; text-align: right; font-size: var(--t-sm); color: var(--text-dim); }
+.import-cwd { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--text-dim); }
+.import-age { width: 4.5em; flex: none; text-align: right; font-size: var(--t-meta); color: var(--text-dim); }
 
 /* the head's drop-down lists: Show (which cards) and Groups (open one on its own) */
 .canvas-head > button, .head-menu-wrap { flex: none; } /* the actions never squash; the folder button gives way first */
@@ -397,15 +397,15 @@
 .head-menu { top: calc(100% + var(--s2)); bottom: auto; left: 0; right: auto; /* opens over the canvas, never back under the sidebar */ max-height: 60vh; overflow-y: auto; }
 .pop:is(.head-menu, .suggest-panel) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } /* solid, not glass: cards behind must not show through the words */
 .head-menu [aria-checked="true"] { background: var(--fill-1); font-weight: 600; }
-.groups-btn { height: 36px; padding: 0 var(--s3); font-size: var(--t-ui); font-weight: 550; max-width: 240px; }
+.groups-btn { height: 36px; padding: 0 var(--s3); font-size: var(--t-ui); font-weight: 500; max-width: 240px; }
 .groups-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .show-hidden { margin-left: 2px; font-size: var(--t-meta); color: var(--text-dim); }
 .show-menu { min-width: 340px; }
 .show-row { display: flex; align-items: center; gap: var(--s2); }
 .show-row > button { flex: 1; }
-.show-n { width: 11em; flex: none; display: inline-flex; align-items: center; gap: var(--s1); padding-right: var(--s2); font-size: var(--t-sm); color: var(--text-dim); white-space: nowrap; }
+.show-n { width: 11em; flex: none; display: inline-flex; align-items: center; gap: var(--s1); padding-right: var(--s2); font-size: var(--t-ui); color: var(--text-dim); white-space: nowrap; }
 .show-n input { width: 4.5em; }
-.suggest-max { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-sm); white-space: nowrap; }
+.suggest-max { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-ui); white-space: nowrap; }
 .suggest-max input { width: 3.5em; }
 
 /* arrow keys travel the groups and cards: a thin bright line with two lights chasing round it, and a glow that moves with them, says where you are.
@@ -438,14 +438,14 @@
 @media (prefers-reduced-motion: reduce) { [data-keys] .canvas .focus-ring, .focus-ring i::before { animation: none !important; } }
 
 /* forks: a mark on the card and a line back to its original */
-.card-fork { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-ink); font-size: var(--t-meta); font-weight: 550; }
+.card-fork { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-ink); font-size: var(--t-meta); font-weight: 500; }
 .fork-lines { position: absolute; left: 0; top: 0; z-index: -1; width: 1px; height: 1px; overflow: visible; pointer-events: none; transition: opacity var(--d-medium) ease-out; }
 .fork-lines path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; opacity: 0.7; }
 [data-tween] .fork-lines { opacity: 0; } /* the cards slide, the line would jump ahead of them */
 
 /* a card's title renames on a click; the rest of the card opens the chat */
 .card-title.conv-title { margin-left: 0 !important; padding: 0; }
-.card-title > span { cursor: text; border-radius: 4px; }
+.card-title > span { cursor: text; border-radius: var(--r1); }
 .card-title > span:hover { background: var(--fill-1); box-shadow: 0 0 0 4px var(--fill-1); }
 .card-title > input { min-width: 0; padding: 0 4px; margin-left: -4px; width: calc(100% + 8px); }
 .card:has(.card-title > input) .card-aside { display: none; } /* room to type: the time and close step aside */

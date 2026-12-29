@@ -138,7 +138,7 @@ export default function HistoryPage() {
     <div className="history">
       <div className="history-top">
         <div className="search hsearch">
-          <Search size={22} aria-hidden />
+          <Search size={18} aria-hidden />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoFocus spellCheck={false}
             placeholder="Search every conversation, open or closed…" aria-label="Search history"
             role="combobox" aria-expanded aria-controls="history-results" aria-activedescendant={hits?.length ? `hit-${sel}` : undefined} />

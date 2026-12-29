@@ -26,7 +26,7 @@
 .tab:hover .tab-close, .tab:focus-within .tab-close { opacity: 1; }
 .tab-close:hover { background: var(--fill-2); color: var(--text); }
 .tab-rename { width: 140px; height: var(--h-sm); padding: 0 var(--s2); }
-.tab-error { font-size: var(--t-sm); color: var(--err); }
+.tab-error { font-size: var(--t-ui); color: var(--err); }
 
 .tab-menu {
   position: fixed;
@@ -43,7 +43,7 @@
 .tab-menu > button { height: 34px; padding: 0 var(--s3); border: 0; border-radius: var(--r1); background: none; text-align: left; }
 .tab-menu > button:hover:not(:disabled) { background: var(--fill-1); }
 .tab-menu > button:disabled { color: var(--text-dim); opacity: 0.6; }
-.tab-menu p { margin: var(--s1) var(--s2); line-height: 1.45; }
+.tab-menu p { margin: var(--s1) var(--s2); line-height: var(--lh-ui); }
 .tab-menu-error { color: var(--err); }
 .tab-menu-row { display: flex; justify-content: flex-end; gap: var(--s2); padding: var(--s2); }
 
@@ -83,19 +83,19 @@
 .folder-row:hover { background: var(--fill-1); }
 .folder-row > svg { margin-top: 3px; flex: none; }
 .folder-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.folder-name { color: var(--text); font-size: var(--t-body); font-weight: 550; }
+.folder-name { color: var(--text); font-size: var(--t-body); font-weight: 500; }
 .folder-path { font-family: "JetBrains Mono Variable", ui-monospace, monospace; font-size: var(--t-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-badges { display: flex; gap: var(--s1); margin-top: var(--s1); }
 .folder-empty { padding: var(--s4) var(--s3); color: var(--text-dim); font-size: var(--t-body); }
 
 .connect-form { display: flex; flex-direction: column; gap: var(--s2); }
-.connect-form textarea { font-family: var(--mono); font-size: var(--t-sm); }
+.connect-form textarea { font-family: var(--mono); font-size: var(--t-code); }
 .connect-form label { font-size: var(--t-ui); color: var(--text-dim); }
 .drawer-cta { width: 100%; height: 40px; }
 
 /* ---- the panels as a rail (Channels) ---- */
 .panel-rail { grid-row: 1 / -1; flex-direction: column; gap: var(--s3); padding: var(--s3) 0; }
-.panel-rail .tab { justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: var(--r2); background: var(--fill-1); font-size: var(--t-sm); font-weight: 650; }
+.panel-rail .tab { justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: var(--r2); background: var(--fill-1); font-size: var(--t-ui); font-weight: 600; }
 .panel-rail .tab:hover { background: var(--fill-2); }
 .panel-rail .tab[aria-selected="true"] { box-shadow: 0 0 0 2px var(--accent); }
 .panel-rail .tab-add { width: 40px; height: 40px; }

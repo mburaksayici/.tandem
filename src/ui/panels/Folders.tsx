@@ -61,13 +61,13 @@ export function FolderDrawer({ onClose }: { onClose: () => void }) {
       <ul className="folder-list">
         {folders.map((f) => (
           <li key={f.id} className="folder-row">
-            {f.isGit ? <FolderGit2 size={20} aria-hidden /> : <FolderIcon size={20} aria-hidden />}
+            {f.isGit ? <FolderGit2 size={18} aria-hidden /> : <FolderIcon size={18} aria-hidden />}
             <div className="folder-text">
               <span className="folder-name">{f.name}</span>
               <span className="folder-path" title={f.path}>{f.path}</span>
               <span className="folder-badges">
                 <span className="badge">{f.isGit ? "git" : "folder"}</span>
-                {f.remote && <span className="badge" title={f.remote.host}><ForgeIcon forge={f.remote.forge} size={12} />{f.remote.repo}</span>}
+                {f.remote && <span className="badge" title={f.remote.host}><ForgeIcon forge={f.remote.forge} size={14} />{f.remote.repo}</span>}
               </span>
             </div>
             <button className="icon-btn" aria-label={`Disconnect ${f.name}`} title="Disconnect (files stay on disk)"

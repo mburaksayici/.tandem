@@ -9,7 +9,7 @@
   --surface-3: #333333; /* selected, pressed */
   --border: #2b2b2b;
   --border-strong: #3c3c3c;
-  --border-field: #6b6b6b; /* an edge that identifies an input: 3:1 */
+  --border-field: #747474; /* an edge that identifies an input: 3:1 */
   --text: #cccccc;
   --text-dim: #9d9d9d;
   --text-faint: #959595;
@@ -31,21 +31,23 @@
   --s8: 64px;
 
   /* concentric: an inner corner is the outer one minus the padding between them */
-  --r1: 7px;   /* controls, menu rows */
-  --r2: 11px;  /* cards, menus, code */
+  --r1: 6px;   /* controls, menu rows */
+  --r2: 10px;  /* cards, menus, code */
   --r3: 16px;  /* dialogs, composer, the content sheet */
   --r-pill: 999px; /* search, chips, badges */
   --hairline: 1px; /* half a point on Retina, below */
 
-  /* type: eight sizes, nothing else (AIDEMarketing/design/DESIGN.md §3.2) */
-  --t-meta: 13px;  /* timestamps, counts, kbd, badges */
-  --t-sm: 14px;    /* secondary controls, chips, code */
-  --t-ui: 15px;    /* rows, buttons, inputs, sidebar */
+  /* type: seven sizes, three weights (400 text, 500 controls and labels, 600 titles), three line heights. Nothing between */
+  --t-meta: 13px;  /* times, counts, keys, badges */
+  --t-code: 14px;  /* anything in the mono face, which looks larger than it is */
+  --t-ui: 15px;    /* rows, buttons, inputs, sidebar, descriptions */
   --t-body: 16px;  /* chat prose, summaries */
-  --t-lg: 18px;    /* section titles */
-  --t-title: 20px; /* page and chat titles */
-  --t-hero: 24px;  /* dialog and settings titles */
+  --t-lg: 18px;    /* card, section and conversation titles */
+  --t-title: 24px; /* the name of the page or dialog */
   --t-display: 28px; /* empty states only */
+  --lh-tight: 1.25; /* titles */
+  --lh-ui: 1.45;    /* the interface */
+  --lh-read: 1.65;  /* text to read */
 
   --h-sm: 28px;    /* icon buttons */
   --h-md: 32px;    /* buttons, inputs, selects */
@@ -74,7 +76,7 @@
   --fill-1: color-mix(in srgb, var(--text) 6%, transparent);  /* hover, fields, tracks */
   --fill-2: color-mix(in srgb, var(--text) 10%, transparent); /* selected, pressed */
   --line: color-mix(in srgb, var(--text) 11%, transparent);   /* dividers */
-  --line-strong: color-mix(in srgb, var(--text) 24%, transparent); /* the edge of a field */
+  --line-strong: color-mix(in srgb, var(--text) 24%, transparent); /* a quote bar, the edge of code. A field uses --border-field */
 
   --chrome: var(--bg-app); /* title bar and sidebar. --bg-app itself stays hex: Monaco and VS Code read it */
   --btn: color-mix(in srgb, var(--text) 10%, transparent); /* a raised secondary button, the thumb of a segmented control */
@@ -93,8 +95,9 @@
   --glass: color-mix(in srgb, var(--surface) 90%, transparent); /* only on things that float; readable even where the blur does not draw */
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); /* a focused field */
 
-  /* depth in dark: a lit top edge, a hairline, then the drop */
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 var(--hairline) rgb(255 255 255 / 0.09), 0 1px 2px rgb(0 0 0 / 0.24), 0 6px 18px rgb(0 0 0 / 0.16);
+  /* a card is separated by tone alone (themes.test.ts holds the step). The older palettes have no step, so they keep a hairline, below */
+  --card-ring: transparent;
+  --shadow-card: 0 0 0 var(--hairline) var(--card-ring);
   --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 var(--hairline) rgb(255 255 255 / 0.14), 0 2px 8px rgb(0 0 0 / 0.3), 0 20px 52px rgb(0 0 0 / 0.5);
   --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 var(--hairline) rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.28);
   --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 18px color-mix(in srgb, var(--accent) 20%, transparent);
@@ -116,7 +119,6 @@
   --mic-hi: color-mix(in srgb, var(--accent) 82%, white); --mic-lo: color-mix(in srgb, var(--accent) 78%, black);
   --btn: var(--surface); /* light raises with white and a shadow, as paper does */
   --btn-hover: color-mix(in srgb, var(--text) 4%, var(--surface));
-  --shadow-card: 0 0 0 var(--hairline) rgb(16 18 27 / 0.12), 0 1px 2px rgb(16 18 27 / 0.05), 0 6px 18px rgb(16 18 27 / 0.05);
   --shadow-pop: 0 0 0 var(--hairline) rgb(16 18 27 / 0.16), 0 2px 8px rgb(16 18 27 / 0.06), 0 20px 52px rgb(16 18 27 / 0.18);
   --shadow-btn: 0 0 0 var(--hairline) rgb(16 18 27 / 0.18), 0 1px 2px rgb(16 18 27 / 0.1);
   --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(16 18 27 / 0.22);
@@ -130,7 +132,7 @@
   --surface-3: #e8e8e8;
   --border: #e5e5e5;
   --border-strong: #cecece;
-  --border-field: #8f8f8f;
+  --border-field: #8a8a8a;
   --text: #3b3b3b;
   --text-dim: #616161;
   --text-faint: #6e6e6e;
@@ -148,7 +150,7 @@
 /* tandem (house style, id kept as "graphite" for saved settings): cool neutral, Iris accent, accent primary */
 [data-style="graphite"] {
   --bg-app: #0c0d10; --bg: #121317; --surface: #18191e; --surface-2: #1f2026; --surface-3: #282a31;
-  --border: #25272e; --border-strong: #3a3d46; --border-field: #63666f;
+  --border: #25272e; --border-strong: #3a3d46; --border-field: #696b73;
   --text: #e7e8ec; --text-dim: #a1a4ae; --text-faint: #8a8d98;
   --accent: #7b83ff; --accent-fg: #0e0f12;
   --primary: #7b83ff; --primary-fg: #0b0c10;
@@ -165,7 +167,7 @@
 
 [data-style="solarized"] {
   --bg-app: #00212b; --bg: #002b36; --surface: #04313c; --surface-2: #073642; --surface-3: #0d4352;
-  --border: #073642; --border-strong: #0f4a58;
+  --border: #073642; --border-strong: #0f4a58; --border-field: #5d8188;
   --text: #aab7b7; --text-dim: #9eabad; --text-faint: #899da1;
   --accent: #4da0da; --accent-fg: #002b36;
   --primary: #4da0da; --primary-fg: #002b36;
@@ -173,7 +175,7 @@
 }
 [data-style="solarized"][data-theme="light"] {
   --bg-app: #eee8d5; --bg: #fdf6e3; --surface: #fdf6e3; --surface-2: #f5eedb; --surface-3: #eee8d5;
-  --border: #e4ddc8; --border-strong: #d3cbb3;
+  --border: #e4ddc8; --border-strong: #d3cbb3; --border-field: #818983;
   --text: #465a61; --text-dim: #54676e; --text-faint: #596a6f;
   --accent: #1e6ca6; --accent-fg: #fdf6e3;
   --primary: #1e6ca6; --primary-fg: #fdf6e3;
@@ -183,7 +185,7 @@
 /* high contrast: borders carry the structure, not surfaces */
 [data-style="contrast"] {
   --bg-app: #000000; --bg: #000000; --surface: #000000; --surface-2: #111111; --surface-3: #1e1e1e;
-  --border: #6fc3df; --border-strong: #6fc3df;
+  --border: #6fc3df; --border-strong: #6fc3df; --border-field: #6fc3df;
   --text: #ffffff; --text-dim: #e6e6e6; --text-faint: #cccccc;
   --accent: #f38518; --accent-fg: #000000;
   --primary: #f38518; --primary-fg: #000000;
@@ -191,7 +193,7 @@
 }
 [data-style="contrast"][data-theme="light"] {
   --bg-app: #ffffff; --bg: #ffffff; --surface: #ffffff; --surface-2: #f2f2f2; --surface-3: #e6e6e6;
-  --border: #0f4a85; --border-strong: #0f4a85;
+  --border: #0f4a85; --border-strong: #0f4a85; --border-field: #0f4a85;
   --text: #000000; --text-dim: #1f1f1f; --text-faint: #333333;
   --accent: #0f4a85; --accent-fg: #ffffff;
   --primary: #0f4a85; --primary-fg: #ffffff;
@@ -201,7 +203,7 @@
 /* one half only: these win over [data-theme] by coming last */
 [data-style="monokai"] {
   --bg-app: #1e1f1c; --bg: #272822; --surface: #2d2e27; --surface-2: #3e3d32; --surface-3: #49483e;
-  --border: #3b3c35; --border-strong: #49483e;
+  --border: #3b3c35; --border-strong: #49483e; --border-field: #8a8981;
   --text: #f8f8f2; --text-dim: #bbb7a3; --text-faint: #aca897;
   --accent: #66d9ef; --accent-fg: #272822;
   --primary: #a6e22e; --primary-fg: #272822;
@@ -210,7 +212,7 @@
 }
 [data-style="abyss"] {
   --bg-app: #060621; --bg: #000c18; --surface: #051336; --surface-2: #082050; --surface-3: #0c2a63;
-  --border: #10234a; --border-strong: #2b3c5d;
+  --border: #10234a; --border-strong: #2b3c5d; --border-field: #5d6e90;
   --text: #bbccee; --text-dim: #7b93cc; --text-faint: #718ac2;
   --accent: #ddbb88; --accent-fg: #000c18;
   --primary: #ddbb88; --primary-fg: #000c18;
@@ -219,13 +221,16 @@
 }
 [data-style="quiet"] {
   --bg-app: #f2f2f2; --bg: #f5f5f5; --surface: #fbfbfb; --surface-2: #ececec; --surface-3: #e0e0e6;
-  --border: #e0e0e0; --border-strong: #c9c9c9;
+  --border: #e0e0e0; --border-strong: #c9c9c9; --border-field: #858585;
   --text: #333333; --text-dim: #5e5e5e; --text-faint: #6b6b6b;
   --accent: #7a4fc2; --accent-fg: #ffffff;
   --primary: #705697; --primary-fg: #ffffff;
   --ok: #3c781d; --warn: #8a6300; --err: #c4311b;
   color-scheme: light;
 }
+
+/* known colours, kept as people know them: card and page are nearly one tone, so a line does the work */
+:is([data-style="classic"], [data-style="graphite"], [data-style="solarized"], [data-style="monokai"], [data-style="abyss"], [data-style="quiet"]) { --card-ring: var(--line); }
 
 /* Contrast: lines, not light, carry the structure, and nothing is see-through */
 [data-style="contrast"][data-theme] {
@@ -252,7 +257,7 @@ body {
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
   font-size: var(--t-body);
-  line-height: 1.5;
+  line-height: var(--lh-ui);
   font-kerning: normal;
   caret-color: var(--accent);
   text-rendering: optimizeLegibility;
@@ -271,8 +276,11 @@ p { text-wrap: pretty; }
 
 code, pre, kbd, samp {
   font-family: var(--mono);
-  font-size: var(--t-sm);
+  font-size: var(--t-code);
 }
+
+/* one line weight for every icon; brand marks are not .lucide */
+.lucide { stroke-width: 1.75; }
 
 button {
   font: inherit;
@@ -328,5 +336,5 @@ a[href] { cursor: pointer; }
 
 /* System Settings → Accessibility → Increase contrast */
 @media (prefers-contrast: more) {
-  html[data-style][data-theme] { --border: var(--border-strong); --line: var(--border-strong); --line-strong: var(--border-field); --text-faint: var(--text-dim); --glass: var(--surface); --glow-a: 0%; } /* beats every style block */
+  html[data-style][data-theme] { --border: var(--border-strong); --line: var(--border-strong); --line-strong: var(--border-field); --card-ring: var(--border-field); --text-faint: var(--text-dim); --glass: var(--surface); --glow-a: 0%; } /* beats every style block */
 }

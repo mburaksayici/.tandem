@@ -95,7 +95,7 @@ export function NewConversation(props: {
       <header className="chat-head">
         <h1 className="chat-title">New conversation</h1>
         <span className="chat-head-fill" />
-        <button className="icon-btn" aria-label="Cancel" title="Cancel (Esc)" onClick={cancel}><X size={20} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Cancel" title="Cancel (Esc)" onClick={cancel}><X size={18} aria-hidden /></button>
       </header>
 
       <div className="chat-scroll">
@@ -139,7 +139,7 @@ export function NewConversation(props: {
               {images.map((img, i) => (
                 <li key={img.url.slice(-32) + i}>
                   <img src={img.url} alt={`Attachment ${i + 1}`} />
-                  <button aria-label={`Remove attachment ${i + 1}`} onClick={() => setImages((p) => p.filter((_, k) => k !== i))}><X size={12} aria-hidden /></button>
+                  <button aria-label={`Remove attachment ${i + 1}`} onClick={() => setImages((p) => p.filter((_, k) => k !== i))}><X size={14} aria-hidden /></button>
                 </li>
               ))}
             </ul>

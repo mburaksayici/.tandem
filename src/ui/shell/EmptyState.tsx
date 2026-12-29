@@ -5,7 +5,7 @@ export function EmptyState(props: { icon: LucideIcon; title: string; text: strin
   const Icon = props.icon;
   return (
     <div className="empty">
-      <Icon size={28} strokeWidth={1.5} className="empty-icon" aria-hidden />
+      <Icon size={28} className="empty-icon" aria-hidden />
       <h1>{props.title}</h1>
       <p>{props.text}</p>
       <button className="btn-primary" onClick={props.onAction}>{props.action}</button>

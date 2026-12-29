@@ -99,7 +99,7 @@ export default function AppsPage() {
                 title={a.running && appLink(a) ? `Open ${appLink(a)}` : undefined}>
                 {a.screenshotPath
                   ? <img src={serverUrl(`/api/apps/${a.id}/screenshot.png?v=${shotVersion[a.id] ?? 0}`)} alt={`Screenshot of ${a.name}`} />
-                  : <span className="app-shot-none"><Camera size={28} strokeWidth={1.5} aria-hidden />{a.running ? "Capturing once it answers…" : "Run it to capture a screenshot"}</span>}
+                  : <span className="app-shot-none"><Camera size={28} aria-hidden />{a.running ? "Capturing once it answers…" : "Run it to capture a screenshot"}</span>}
               </button>
               <div className="app-info">
                 <div className="app-top">
@@ -157,7 +157,7 @@ function Logs({ app, onClose }: { app: InternalApp; onClose: () => void }) {
         <h2>{app.name}</h2>
         <span className="badge" data-kind={app.running ? "ok" : undefined}>{app.running ? "Running" : "Stopped"}</span>
         <span className="fill" />
-        <button className="icon-btn" aria-label="Close logs" title="Close (Esc)" onClick={onClose}><X size={20} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Close logs" title="Close (Esc)" onClick={onClose}><X size={18} aria-hidden /></button>
       </header>
       {error && <p className="form-error" role="alert">{error}</p>}
       <pre ref={pre}>{lines.length ? lines.join("\n") : "No output yet. Press Run to start the app."}</pre>

@@ -47,7 +47,7 @@ export function ImportSessions({ panelId, folders, onClose }: { panelId: string;
       <form className="modal-body" onSubmit={submit}>
         <h2>Import conversations</h2>
         <label className="search import-find">
-          <Search size={15} aria-hidden />
+          <Search size={16} aria-hidden />
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by title, folder or agent…" aria-label="Filter sessions" spellCheck={false} />
           {sessions && <span className="canvas-find-n">{shown.length}</span>}
         </label>

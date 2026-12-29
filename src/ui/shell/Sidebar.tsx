@@ -60,7 +60,7 @@ export function useSidebar(section: SectionId, channels: boolean) {
 export const SidebarToggle = (props: { open: boolean; onToggle: () => void }) => (
   <button className="icon-btn" aria-label={props.open ? "Collapse sidebar" : "Expand sidebar"} aria-keyshortcuts="Meta+Backslash"
     title={`${props.open ? "Collapse" : "Expand"} sidebar  ${keys("⌘\\")}`} onClick={props.onToggle}>
-    <PanelLeft size={18} strokeWidth={1.75} aria-hidden />
+    <PanelLeft size={18} aria-hidden />
   </button>
 );
 
@@ -96,7 +96,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
       <button key={id} className="side-item" aria-current={props.active === id ? "page" : undefined}
         aria-label={props.open ? undefined : s.label} aria-keyshortcuts={n < 10 ? `Control+${n}` : undefined}
         onClick={(e) => { if (e.detail) e.currentTarget.blur(); props.onSelect(id); }}>
-        <s.icon size={18} strokeWidth={1.75} aria-hidden />
+        <s.icon size={18} aria-hidden />
         <span className="side-label">{s.label}</span>
         {badge > 0 && <span className="side-badge" aria-label={`${badge} need you`}>{badge}</span>}
         {n < 10 && <kbd className="side-kbd">{keys(`⌃${n}`)}</kbd>}
@@ -137,7 +137,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
         <button className="side-item" aria-current={props.active === "settings" ? "page" : undefined} aria-keyshortcuts="Meta+Comma"
           aria-label={props.open ? undefined : "Settings"}
           onClick={(e) => { if (e.detail) e.currentTarget.blur(); location.hash = "#/settings"; props.onSelect("settings"); }}>
-          <SettingsIcon size={18} strokeWidth={1.75} aria-hidden />
+          <SettingsIcon size={18} aria-hidden />
           <span className="side-label">Settings</span>
           <kbd className="side-kbd">{keys("⌘,")}</kbd>
           {!props.open && <span className="pop tip" aria-hidden>Settings<kbd>{keys("⌘,")}</kbd></span>}
@@ -145,7 +145,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
         <div className="side-foot-row">
           <button className="icon-btn" aria-label={`Switch to ${nextTheme} theme`} title={nextTheme === "light" ? "Light theme" : "Dark theme"}
             onClick={(e) => { e.currentTarget.blur(); setTheme(nextTheme); }}>
-            {theme === "dark" ? <Sun size={16} strokeWidth={1.75} aria-hidden /> : <Moon size={16} strokeWidth={1.75} aria-hidden />}
+            {theme === "dark" ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
           </button>
           <div className="side-health" tabIndex={0} role="status" aria-live="polite" aria-label={healthText(health)} title={healthText(health)}>
             <span className="health-dot" data-state={health.state} />

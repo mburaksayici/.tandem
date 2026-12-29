@@ -45,7 +45,7 @@ export function Detail(props: { entry: TimelineEntry; folders: Folder[]; laneIds
           {" · "}{when.toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: false })}
           <span className="tl-detail-age">{ageLabel(entry.ts)}</span>
         </time>
-        <button className="icon-btn" aria-label="Close (Esc)" title="Close (Esc)" onClick={props.onClose}><X size={20} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Close (Esc)" title="Close (Esc)" onClick={props.onClose}><X size={18} aria-hidden /></button>
       </header>
       <div className="tl-detail-body">
         <h2>{entry.title}</h2>

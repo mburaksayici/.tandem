@@ -31,7 +31,7 @@ export function ReadView(props: {
   return (
     <div className="chat read">
       <header className="chat-head">
-        <button className="icon-btn" aria-label="Back to results" title="Back to results (Esc)" onClick={props.onBack}><ArrowLeft size={20} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Back to results" title="Back to results (Esc)" onClick={props.onBack}><ArrowLeft size={18} aria-hidden /></button>
         <ConvTitle conv={conv} className="chat-title" fallback="Untitled conversation" />
         <Status conv={conv} />
         <span className="chat-head-fill" />

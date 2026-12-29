@@ -119,7 +119,7 @@ export function Channels() {
     const step = c.steps.at(-1), asks = waits(c), agent = agentOf(c.agent).label;
     return (
       <button key={c.id} className="msg" data-id={c.id} data-unread={isPing(c, alerts) || undefined} aria-current={c.id === conv?.id || undefined} onClick={() => go(c)}>
-        <span className="msg-face"><User size={20} aria-hidden /></span>
+        <span className="msg-face"><User size={18} aria-hidden /></span>
         <span className="msg-by">
           <b>You</b>
           <time dateTime={new Date(c.createdAt).toISOString()} title={new Date(c.createdAt).toLocaleString()}>
@@ -151,7 +151,7 @@ export function Channels() {
         <nav className="channel-list" aria-label="Channels">
           <header>
             <h2>{active?.name}</h2>
-            <button className="icon-btn" disabled={!active} aria-label="New conversation" title={`New conversation  ${keys("⌘N")}`} aria-keyshortcuts="Meta+N" onClick={() => compose(channel?.id ?? GENERAL)}><SquarePen size={17} aria-hidden /></button>
+            <button className="icon-btn" disabled={!active} aria-label="New conversation" title={`New conversation  ${keys("⌘N")}`} aria-keyshortcuts="Meta+N" onClick={() => compose(channel?.id ?? GENERAL)}><SquarePen size={16} aria-hidden /></button>
           </header>
           <button className="side-item" aria-current={catchUp ? "page" : undefined} data-unread={pings.length > 0 || undefined} onClick={() => { setCatchUp(true); setThread(null); setWide(false); }}>
             <Inbox size={16} aria-hidden /><span className="side-label">Catch up</span>{pings.length > 0 && <span className="side-badge" data-quiet={!pings.some(waits) || undefined}>{pings.length}</span>}

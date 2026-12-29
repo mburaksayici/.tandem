@@ -122,7 +122,7 @@ function ProviderForm({ provider, onDone }: { provider: ModelProvider | null; on
         <label className="host-field">
           <span>API key</span>
           <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={provider ? `Saved (${provider.keyHint}); paste to replace` : "sk-…"} required={!provider} autoComplete="off" spellCheck={false} />
-          {preset && <small><ExternalLink href={preset.keysUrl}>Get a key <LinkIcon size={12} aria-hidden /></ExternalLink></small>}
+          {preset && <small><ExternalLink href={preset.keysUrl}>Get a key <LinkIcon size={14} aria-hidden /></ExternalLink></small>}
         </label>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
