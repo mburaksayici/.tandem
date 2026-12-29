@@ -50,8 +50,8 @@ export default function TasksPage() {
           <div className="seg" role="group" aria-label="Status">
             {FILTERS.map((f) => <button key={f.id} aria-pressed={filter.category === f.id} onClick={() => setFilter({ ...filter, category: f.id })}>{f.label}</button>)}
           </div>
+          <button className="icon-btn" title="Refresh" aria-label="Refresh" onClick={refresh} disabled={loading}><RefreshCw size={18} aria-hidden className={loading ? "spin" : undefined} /></button>
           <button className="btn-primary with-icon" onClick={() => setCreating(true)} disabled={!accounts?.length}><Plus size={18} aria-hidden /> New task</button>
-          <button className="btn-ghost with-icon" onClick={refresh} disabled={loading}><RefreshCw size={18} aria-hidden className={loading ? "spin" : undefined} /> Refresh</button>
         </div>
       </header>
       <div className="tk-main">

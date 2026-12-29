@@ -12,13 +12,13 @@ import { FAMILIES } from "../theme/themes";
 import { CLASSICS, ONE_HALF, resolvedTheme, useSettings, type Settings, type Style } from "./store";
 
 const TABS = [
-  { id: "general", label: "General", icon: Bell, title: "General", sub: "Sounds and alerts for conversations, pull requests and deployments." },
-  { id: "appearance", label: "Appearance", icon: Palette, title: "Appearance", sub: "Theme, size and motion." },
+  { id: "general", label: "General", icon: Bell, title: "General", sub: "" },
+  { id: "appearance", label: "Appearance", icon: Palette, title: "Appearance", sub: "" },
   { id: "agents", label: "Agents", icon: Bot, title: "Agents", sub: "What a new conversation starts with. Each conversation can still change it." },
   { id: "providers", label: "Model providers", icon: Cpu, title: "Model providers", sub: "Let an agent use another company's models, or your own server." },
   { id: "hosts", label: "Code hosts", icon: GitPullRequest, title: "Code hosts", sub: "Sign in to where your repos live. Pull requests, checks and deployments then appear in Repos." },
   { id: "shortcuts", label: "Shortcuts", icon: Keyboard, title: "Keyboard shortcuts", sub: "Everything you can do without the mouse." },
-  { id: "about", label: "About", icon: Info, title: "About tandem", sub: "Version, data and where secrets are kept." },
+  { id: "about", label: "About", icon: Info, title: "About tandem", sub: "" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -49,7 +49,7 @@ export default function SettingsPage() {
         <div className="set-col">
           <header className="set-head">
             <h2>{current.title}</h2>
-            <p>{current.sub}</p>
+            {current.sub && <p>{current.sub}</p>}
           </header>
           {tab === "general" && <General />}
           {tab === "appearance" && <Appearance />}

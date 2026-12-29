@@ -104,7 +104,7 @@ export default function AppsPage() {
               <div className="app-info">
                 <div className="app-top">
                   <h2>{a.name}</h2>
-                  <span className="badge" data-kind={a.running ? "ok" : undefined}>{a.running ? "Running" : "Stopped"}</span>
+                  {a.running && <span className="badge" data-kind="ok">Running</span>}
                   <span className="fill" />
                   <span className="dim">{panelName(a.panelId)}</span>
                 </div>
@@ -153,7 +153,7 @@ function Logs({ app, onClose }: { app: InternalApp; onClose: () => void }) {
     <aside className="app-logs" aria-label={`Logs of ${app.name}`}>
       <header>
         <h2>{app.name}</h2>
-        <span className="badge" data-kind={app.running ? "ok" : undefined}>{app.running ? "Running" : "Stopped"}</span>
+        {app.running && <span className="badge" data-kind="ok">Running</span>}
         <span className="fill" />
         <button className="icon-btn" aria-label="Close logs" title="Close (Esc)" onClick={onClose}><X size={18} aria-hidden /></button>
       </header>

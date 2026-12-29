@@ -93,8 +93,8 @@ function Repos() {
             </p>
           </div>
           <span className="fill" />
-          <button className="btn-ghost with-icon" onClick={load} disabled={loading}>
-            <RefreshCw size={18} aria-hidden className={loading ? "spin" : undefined} /> Refresh
+          <button className="icon-btn" title="Refresh" aria-label="Refresh" onClick={load} disabled={loading}>
+            <RefreshCw size={18} aria-hidden className={loading ? "spin" : undefined} />
           </button>
           <button className="btn-ghost with-icon" onClick={nested.pick} title={`Connect another repo folder to ${active?.name ?? "this panel"}`}>
             <Plus size={18} aria-hidden /> Connect repo…
@@ -181,9 +181,7 @@ function Repo({ group }: { group: RepoGroup }) {
         <ul className="gh-prs">{s.pulls.map((pr) => <PullRow key={pr.number} folderId={s.folderId} prefix={forgeInfo(s.forge).prefix} label={forgeInfo(s.forge).label} pr={pr} />)}</ul>
       </>}
       {s.deployments.length > 0 && <><h3 className="gh-sub">Deployments <span className="dim">{s.deployments.length}</span></h3><Deployments status={s} /></>}
-      {s.fetchedAt > 0 && (!s.pulls.length || !s.deployments.length) && (
-        <p className="dim gh-none">No {[!s.pulls.length && `open ${forgeInfo(s.forge).change.toLowerCase()}s`, !s.deployments.length && "deployments"].filter(Boolean).join(" or ")}.</p>
-      )}
+      {s.fetchedAt > 0 && !s.pulls.length && <p className="dim gh-none">No open {forgeInfo(s.forge).change.toLowerCase()}s.</p>}
     </section>
   );
 }

@@ -93,7 +93,6 @@
   --edge: color-mix(in srgb, var(--accent) 45%, var(--text)); /* the thin light on a selected or working thing */
   --card-fill: linear-gradient(165deg, var(--surface-2), var(--surface) 58%);
   --primary-hover: color-mix(in srgb, var(--primary) 88%, var(--text));
-  --mic-hi: color-mix(in srgb, var(--accent) 50%, white); --mic-lo: color-mix(in srgb, var(--accent) 65%, var(--glow-1));
   --glass: color-mix(in srgb, var(--surface) 90%, transparent); /* only on things that float; readable even where the blur does not draw */
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); /* a focused field */
 
@@ -115,7 +114,6 @@
   --glow-a: 60%;
   --edge: var(--accent);
   --card-fill: var(--surface);
-  --mic-hi: color-mix(in srgb, var(--accent) 82%, white); --mic-lo: color-mix(in srgb, var(--accent) 78%, black);
   --btn: var(--surface); /* light raises with white and a shadow, as paper does */
   --btn-hover: color-mix(in srgb, var(--text) 4%, var(--surface));
   --shadow-pop: 0 0 0 var(--hairline) rgb(16 18 27 / 0.16), 0 2px 8px rgb(16 18 27 / 0.06), 0 20px 52px rgb(16 18 27 / 0.18);

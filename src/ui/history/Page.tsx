@@ -177,9 +177,9 @@ export default function HistoryPage() {
       <div className="history-body">
         {error && <p className="form-error" role="alert">{error}</p>}
         {actionError && <p className="form-error" role="alert">{actionError}</p>}
-        {hits && hits.length > 0 && (
+        {hits && hits.length > 0 && q.trim() && (
           <p className="hcount" aria-live="polite">
-            {query ? `${hits.length}${hits.length === 50 ? "+" : ""} conversation${hits.length === 1 ? " matches" : "s match"} “${query}”` : q.trim() ? "Recent conversations. Type 3 letters to search." : "Recent conversations"}
+            {query ? `${hits.length}${hits.length === 50 ? "+" : ""} conversation${hits.length === 1 ? " matches" : "s match"} “${query}”` : "Type 3 letters to search."}
           </p>
         )}
         {hits?.length === 0 && (query || filtered ? (

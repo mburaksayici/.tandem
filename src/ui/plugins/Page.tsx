@@ -31,7 +31,7 @@ export default function PluginsPage() {
         <div className="page-head-in">
           <div>
             <h1>Plugins</h1>
-            <p className="page-sub">{count("plugin")} plugins, {count("skill")} skills and {count("mcp")} MCP servers in Claude Code</p>
+            <p className="page-sub">Installed in Claude Code</p>
           </div>
           <span className="fill" />
           <label className="search plg-search">
@@ -39,8 +39,8 @@ export default function PluginsPage() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name or description" aria-label="Filter plugins"
               onKeyDown={(e) => e.key === "Escape" && setQ("")} spellCheck={false} />
           </label>
-          <button className="btn-ghost with-icon" onClick={load} disabled={loading}>
-            <RefreshCw size={18} aria-hidden className={loading ? "spin" : undefined} /> Refresh
+          <button className="icon-btn" title="Refresh" aria-label="Refresh" onClick={load} disabled={loading}>
+            <RefreshCw size={18} aria-hidden className={loading ? "spin" : undefined} />
           </button>
           <button className={adding || !data?.plugins.length ? "btn-ghost" : "btn-primary"} aria-expanded={adding || !data?.plugins.length} onClick={() => setAdding(!adding)}><Plus size={16} aria-hidden /> Add plugin</button>
         </div>
