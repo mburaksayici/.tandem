@@ -44,12 +44,16 @@
 .diff-turn select { flex: 1; }
 
 /* ---- VS Code ---- */
-.diff-code { min-width: 0; min-height: 0; display: flex; }
+.diff-code { position: relative; min-width: 0; min-height: 0; display: flex; }
 .diff-code[hidden] { display: none; }
 .code-frames { position: relative; flex: 1; min-width: 0; }
 .code-chat { flex: none; border-left: 0; border-right: var(--hairline) solid var(--line); }
 .code-chat[hidden] { display: none; }
 .code-chat[data-side="right"] { order: 1; border-right: 0; border-left: var(--hairline) solid var(--line); } /* opened from a path in this chat */
+/* the way back to a hidden chat: a tab on the edge, at the height where VS Code's own bar is empty */
+.code-chat-show { position: absolute; left: 0; top: 50%; z-index: 2; width: 24px; height: 48px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 0 var(--r1) var(--r1) 0; background: var(--surface-2); color: var(--text-dim); box-shadow: var(--shadow-btn); }
+.code-chat-show[data-side="right"] { left: auto; right: 0; border-radius: var(--r1) 0 0 var(--r1); }
+.code-chat-show:hover { color: var(--text); }
 .vscode-frame { position: absolute; inset: 0; }
 .vscode-frame[hidden] { display: none; }
 .vscode-frame iframe { display: block; width: 100%; height: 100%; border: 0; }

@@ -1,6 +1,7 @@
+import { keys, mod } from "../lib/keys";
 import { mediaKind } from "@shared/media";
 import type { ChangedFile, Conversation, TurnDiff } from "@shared/types";
-import { ArrowLeft, FileDiff, FileText, MessageSquare, PanelLeftClose, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { ArrowLeft, FileDiff, FileText, MessageSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useConversations } from "../canvas/useConversations";
 import { ConvTitle } from "../chat/ConvTitle";
@@ -18,18 +19,20 @@ const BOOT_TIMEOUT_MS = 45_000; // VS Code start + workbench + extension host + 
 /** A conversation's turn diffs, kept live. */
 function useTurnDiffs(convId: string | undefined) {
   const [diffs, setDiffs] = useState<TurnDiff[]>([]);
+  const [loadedFor, setLoadedFor] = useState<string>(); // an empty list is an answer too
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     setDiffs([]);
+    setError(null);
     if (!convId) return;
     let stale = false;
-    api("GET /api/conversations/:id/diffs", { params: { id: convId } }).then((d) => stale || setDiffs(d), (err: Error) => stale || setError(err.message));
+    api("GET /api/conversations/:id/diffs", { params: { id: convId } }).then((d) => { if (!stale) { setDiffs(d); setLoadedFor(convId); } }, (err: Error) => stale || setError(err.message));
     const unsubscribe = subscribe((e) => {
       if (e.type === "turn.diff" && e.diff.convId === convId) setDiffs((prev) => [...prev.filter((d) => d.turn !== e.diff.turn), e.diff].sort((a, b) => a.turn - b.turn));
     });
     return () => { stale = true; unsubscribe(); };
   }, [convId]);
-  return { diffs, error };
+  return { diffs, error, loaded: loadedFor === convId };
 }
 
 /** Working tree vs the last commit (turn 0) or vs main/master (turn -1), fetched fresh each time it is opened. */
@@ -138,12 +141,14 @@ function CodeChat() {
     const off = subscribe((e) => { if (e.type === "code.back" && e.panelId === active?.id) back(); });
     return () => { window.removeEventListener("keydown", onKey); off(); };
   }, [from, active?.id]);
-  const HideIcon = from ? PanelRightClose : PanelLeftClose;
+  const HideIcon = from ? PanelRightClose : PanelLeftClose, ShowIcon = from ? PanelRightOpen : PanelLeftOpen;
   const newest = convs.toSorted((a, b) => b.updatedAt - a.updatedAt)[0];
   useEffect(() => { if (!open) setPinned(newest?.id); }, [open, newest?.id]);
   useEffect(() => subscribe((e) => { if (e.type === "code.added" && e.panelId === active?.id) setOpen(true); }), [active?.id]);
   const conv = convs.find((c) => c.id === pinned) ?? newest;
   return (
+    <>
+    {!open && <button className="code-chat-show" data-side={from ? "right" : undefined} aria-label="Show chat" title="Show chat" onClick={() => setOpen(true)}><ShowIcon size={16} aria-hidden /></button>}
     <aside className="diff-chat code-chat" data-side={from ? "right" : undefined} aria-label="Conversation" hidden={!open}>
       <header className="diff-chat-head">
         {from && <button className="icon-btn" aria-label="Back" title="Back to the chat (Esc)" onClick={() => { location.hash = from.hash; }}><ArrowLeft size={18} aria-hidden /></button>}
@@ -152,6 +157,7 @@ function CodeChat() {
       </header>
       {conv ? <ChatView key={conv.id} conv={conv} folders={folders} compact /> : <p className="diff-chat-none">No open conversation in this panel. Start one on the canvas to chat about this code.</p>}
     </aside>
+    </>
   );
 }
 
@@ -227,7 +233,7 @@ function DiffPage({ visible }: { visible: boolean }) {
   // no route: the most recently active conversation of this panel
   const convId = route?.convId ?? convs.toSorted((a, b) => b.updatedAt - a.updatedAt)[0]?.id;
   const conv = convs.find((c) => c.id === convId);
-  const { diffs, error: diffsError } = useTurnDiffs(convId);
+  const { diffs, error: diffsError, loaded: diffsLoaded } = useTurnDiffs(convId);
   const turns = diffs.filter((d) => d.files.length > 0);
   const compared = useChanges(convId, route?.turn ?? undefined, route);
   const scoped = route?.turn === 0 || route?.turn === -1;
@@ -263,7 +269,7 @@ function DiffPage({ visible }: { visible: boolean }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey && e.shiftKey && e.key.toLowerCase() === "l") { e.preventDefault(); setChatOpen((o) => !o); }
+      if (mod(e) && e.shiftKey && e.key.toLowerCase() === "l") { e.preventDefault(); setChatOpen((o) => !o); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -271,13 +277,13 @@ function DiffPage({ visible }: { visible: boolean }) {
 
   if (!visible) return null;
   if (!diff || !file) {
-    const waiting = !loaded || (scoped ? compared.loading : convId && !diffs.length && !diffsError);
+    const waiting = !loaded || (scoped ? compared.loading : convId && !diffsLoaded && !diffsError);
     if (waiting) return <div className="diff-main diff-empty" />;
     const what = route?.turn === 0 ? "Nothing uncommitted" : route?.turn === -1 ? "This branch matches the base branch" : null;
     return (
       <div className="diff-main diff-empty">
         <EmptyState icon={FileDiff} title={what ?? (route?.turn ? `Turn ${route.turn} changed no files` : "No changes to review yet")}
-          text={(scoped ? compared.error : diffsError) ?? "When Claude edits files in a conversation, each turn's changes show here, next to the chat."}
+          text={(scoped ? compared.error : diffsError) ?? "When an agent edits files in a conversation, each turn's changes show here, next to the chat."}
           action="Go to the canvas" onAction={() => { location.hash = "#/canvas"; }} />
       </div>
     );
@@ -325,7 +331,7 @@ function DiffPage({ visible }: { visible: boolean }) {
           <header className="diff-chat-head">
             {conv ? <ConvTitle conv={conv} /> : <h1>Conversation</h1>}
             {conv && <button className="expand-btn" title="Back to this conversation, full screen" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /> Back to chat</button>}
-            <button className="icon-btn" aria-label="Hide chat" title="Hide chat (⇧⌘L)" onClick={() => setChatOpen(false)}><PanelRightClose size={18} aria-hidden /></button>
+            <button className="icon-btn" aria-label="Hide chat" title={`Hide chat (${keys("⇧⌘L")})`} onClick={() => setChatOpen(false)}><PanelRightClose size={18} aria-hidden /></button>
           </header>
           <Pickers convs={convs} diff={diff} turns={turns} onTurn={(t) => { location.hash = diffHash(diff.convId, t); }} />
           {conv ? <ChatView key={conv.id} conv={conv} folders={folders} compact /> : <p className="diff-chat-none">This conversation is closed or on another panel. Reopen it from History to keep chatting.</p>}
@@ -333,7 +339,7 @@ function DiffPage({ visible }: { visible: boolean }) {
       ) : (
         <div className="diff-chat-show">
           {conv && <button className="expand-btn" title="Back to this conversation, full screen" onClick={() => { location.hash = `#/canvas/${conv.id}`; }}><MessageSquare size={18} aria-hidden /> Back to chat</button>}
-          <button className="icon-btn" aria-label="Show chat" title="Show chat (⇧⌘L)" onClick={() => setChatOpen(true)}><PanelRightOpen size={18} aria-hidden /></button>
+          <button className="icon-btn" aria-label="Show chat" title={`Show chat (${keys("⇧⌘L")})`} onClick={() => setChatOpen(true)}><PanelRightOpen size={18} aria-hidden /></button>
         </div>
       )}
     </>
