@@ -11,6 +11,7 @@ import { openExternal } from "../repos/ExternalLink";
 import { openLightbox, type LightboxItem } from "./Lightbox";
 import { pullRef, remarkAlerts } from "./markdown";
 import { asPath, decode, hrefPath } from "./paths";
+import { count } from "../lib/count";
 
 const CONTROLS = { code: { copy: true, download: false }, table: false, mermaid: false };
 const BOOT_TIMEOUT_MS = 45_000; // VS Code start + workbench + bridge, like Diff mode's "Open in VS Code"
@@ -170,9 +171,9 @@ function PullCard({ folderId, number, at, onLeave }: { folderId: string; number:
   }, [folderId, number]);
   return createPortal( // on <body>, below the link: inside the chat a later card would cover it
     <span className="pop pull-card" role="tooltip" onMouseLeave={onLeave} style={{ left: Math.min(at.left, innerWidth - 440), top: at.bottom + 6 }}>
-      {error ? <span className="pull-card-note">{error}</span> : !pr ? <span className="pull-card-note">Loading #{number}…</span> : <>
+      {error ? <span className="pull-card-note">{error}</span> : !pr ? <span className="pull-card-note">Loading pull request {number}…</span> : <>
         <span className="pull-card-head"><span className="badge" data-kind={pr.state === "merged" || pr.state === "open" ? "ok" : undefined}>{pr.state}</span><b>#{pr.number}</b> {pr.title}</span>
-        <span className="pull-card-meta">{pr.author} · {pr.head} → {pr.base} · <span className="add">+{pr.additions}</span> <span className="del">−{pr.deletions}</span> · {pr.changedFiles} files</span>
+        <span className="pull-card-meta">{pr.author} · {pr.head} → {pr.base} · <span className="add">+{pr.additions}</span> <span className="del">−{pr.deletions}</span> · {count(pr.changedFiles, "file")}</span>
         <button className="btn-ghost" onClick={() => { location.hash = `#/repos/${folderId}/pull/${number}`; }}>Open in Repos</button>
       </>}
     </span>,
@@ -230,7 +231,7 @@ function Mermaid({ code }: { code: string }) {
     })().catch((err: Error) => stale || setError(err.message));
     return () => { stale = true; };
   }, [code]);
-  if (error) return <div className="code-fence"><CodeBlock code={code} language="mermaid"><CodeBlockCopyButton /></CodeBlock><p className="form-error">Diagram: {error}</p></div>;
+  if (error) return <div className="code-fence"><CodeBlock code={code} language="mermaid"><CodeBlockCopyButton /></CodeBlock><p className="form-error">This diagram can't be drawn: {error}</p></div>;
   if (!svg) return <div className="mermaid-box mermaid-loading">Drawing diagram…</div>;
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   return (

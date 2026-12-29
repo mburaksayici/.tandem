@@ -190,10 +190,10 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
       }
       const { state } = mustGet(convId);
       // we close sessions by dropping them from the map first; still registered here means the CLI quit on its own
-      if (sessions.get(convId) === s && (state === "running" || state === "needs-you")) throw new Error("Claude Code exited mid-turn");
+      if (sessions.get(convId) === s && (state === "running" || state === "needs-you")) throw new Error("The agent stopped before it finished. Send a message to continue.");
     } catch (err) {
       console.error(`[agent] session for ${convId} failed:`, err);
-      append(convId, s.turn, "system", `Agent stopped: ${err instanceof Error ? err.message : String(err)}`, null);
+      append(convId, s.turn, "system", err instanceof Error ? err.message : String(err), null);
       move(convId, "failed");
     } finally {
       clearTimeout(s.idleTimer);
@@ -254,7 +254,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
       live.inbox.push(content(prompt), uuid);
       return;
     }
-    if (!conv.folderIds.length) throw new HttpError(409, "This conversation has no connected folders left; connect one first.");
+    if (!conv.folderIds.length) throw new HttpError(409, "This conversation has no folders. Add one to continue.");
     const turn = lastTurn(db, convId) + 1;
     append(convId, turn, "user", prompt, raw); // the SDK never echoes the prompt
     if (!conv.title) patch(convId, { title: clip(prompt || "Image", 60) });
@@ -377,7 +377,7 @@ export function createAgentRuntime(ctx: ServerCtx, opts: { hooks?: TurnHooks; sd
       return;
     }
     if (live) return connectRemote(convId, live);
-    if (!conv.folderIds.length) throw new HttpError(409, "This conversation has no connected folders left; connect one first.");
+    if (!conv.folderIds.length) throw new HttpError(409, "This conversation has no folders. Add one to continue.");
     startSession(mustGet(convId), lastTurn(db, convId), await agentProvider(db, conv.agent)); // connects on its own (conv.remote)
   }
 

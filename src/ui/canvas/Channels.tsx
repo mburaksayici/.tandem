@@ -123,7 +123,7 @@ export function Channels() {
         <span className="msg-face"><User size={18} aria-hidden /></span>
         <span className="msg-by">
           <b>You</b>
-          <time dateTime={new Date(c.createdAt).toISOString()} title={new Date(c.createdAt).toLocaleString()}>
+          <time dateTime={new Date(c.createdAt).toISOString()} title={new Date(c.createdAt).toLocaleString("en", { dateStyle: "full", timeStyle: "short" })}>
             {where && `${dayLabel(c.createdAt)}, `}{new Date(c.createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
           </time>
           {where && <span className="msg-where">{where}</span>}

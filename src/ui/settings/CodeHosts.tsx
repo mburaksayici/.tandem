@@ -9,7 +9,7 @@ import { ForgeIcon } from "../repos/ForgeIcon";
 import { FORGES, type ForgeInfo } from "../repos/forges";
 
 const SOURCE: Record<NonNullable<ForgeAccount["source"]>, string> = { saved: "Keychain", env: "Environment variable", cli: "CLI login" };
-const sourceLabel = (a: ForgeAccount) => (a.source === "cli" ? (a.forge === "aws" ? "~/.aws/credentials" : "gh CLI") : a.source ? SOURCE[a.source] : "");
+const sourceLabel = (a: ForgeAccount) => (a.source === "cli" ? (a.forge === "aws" ? "~/.aws/credentials" : "GitHub CLI") : a.source ? SOURCE[a.source] : "");
 
 function useAccounts() {
   const [accounts, setAccounts] = useState<ForgeAccount[] | null>(null);
@@ -53,7 +53,7 @@ export function CodeHosts() {
         <div className="set-callout" role="status">
           <CircleAlert size={18} aria-hidden />
           <div>
-            <b>{waiting.reduce((n, w) => n + w.repos.length, 0)} connected repo{waiting.length === 1 && waiting[0]!.repos.length === 1 ? " needs" : "s need"} a sign-in</b>
+            <b>{waiting.reduce((n, w) => n + w.repos.length, 0)} connected repo{waiting.length === 1 && waiting[0]!.repos.length === 1 ? " needs" : "s need"} you to sign in</b>
             <ul>
               {waiting.map((w) => (
                 <li key={`${w.forge}:${w.host}`}>
@@ -179,7 +179,7 @@ function AccountForm({ info, host: initialHost, onDone }: { info: ForgeInfo; hos
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="host-form-foot">
-        <span className="dim">Checked with {info.label} first, then kept in the macOS Keychain.</span>
+        <span className="dim">tandem checks it with {info.label}, then keeps it in the macOS Keychain.</span>
         <span className="fill" />
         <button type="button" className="btn-ghost" onClick={onDone}>Cancel</button>
         <button className="btn-primary" disabled={busy || !ready}>{busy ? "Checking…" : "Check and save"}</button>

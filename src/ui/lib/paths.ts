@@ -3,3 +3,7 @@ export const tildePath = (path: string) => path.replace(/^(\/Users\/[^/]+|\/home
 
 /** The last folder name of a path, with either separator. */
 export const baseName = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+
+/** A folder path as this computer writes them, for placeholders. */
+const os = globalThis.navigator?.platform ?? "";
+export const examplePath = os.startsWith("Mac") ? "/Users/me/code/billing-api" : os.startsWith("Win") ? "C:\\code\\billing-api" : "/home/me/code/billing-api";

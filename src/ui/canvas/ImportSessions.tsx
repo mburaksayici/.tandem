@@ -48,12 +48,12 @@ export function ImportSessions({ panelId, folders, onClose }: { panelId: string;
         <h2>Import conversations</h2>
         <label className="search import-find">
           <Search size={16} aria-hidden />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by title, folder or agent…" aria-label="Filter sessions" spellCheck={false} />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by title, folder or agent…" aria-label="Filter conversations" spellCheck={false} />
           {sessions && <span className="canvas-find-n">{shown.length}</span>}
         </label>
-        <div className="import-list" role="group" aria-label="Sessions">
+        <div className="import-list" role="group" aria-label="Conversations">
           {!sessions && !error && <p className="pick-empty">Reading your agents' history…</p>}
-          {sessions?.length === 0 && <p className="pick-empty">No sessions left to import from Claude Code, Codex, Gemini CLI or OpenCode.</p>}
+          {sessions?.length === 0 && <p className="pick-empty">Nothing left to import. Every conversation tandem found is already here.</p>}
           {shown.map((s) => (
             <button key={key(s)} type="button" className="pick-folder import-row" aria-pressed={picked.has(key(s))} onClick={() => toggle(key(s))} title={agentOf(s.agent).label}>
               <span className="pick-mark" aria-hidden>{picked.has(key(s)) ? "✓" : ""}</span>
@@ -66,7 +66,7 @@ export function ImportSessions({ panelId, folders, onClose }: { panelId: string;
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <footer className="modal-foot">
-          <span className="dim">{newFolders.length ? `Also connects ${newFolders.map((p) => tildePath(p)).join(", ")} to this panel.` : "Each one continues the same session in its agent."}</span>
+          <span className="dim">{newFolders.length ? `Also connects ${newFolders.map((p) => tildePath(p)).join(", ")} to this panel.` : "Each one continues where it left off, with the same agent."}</span>
           <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
           <button className="btn-primary" disabled={busy || !chosen.length}>{busy ? "Importing…" : `Import${chosen.length ? ` ${chosen.length}` : ""}`}</button>
         </footer>

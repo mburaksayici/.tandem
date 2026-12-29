@@ -97,12 +97,12 @@ async function startLive(key: string, agent: AgentKind) {
     if (closed && (taker || shown >= target.length)) { // everything is typed: hand the words over
       clearInterval(timer);
       if (error && !heard) useSystem = !!Speech;
-      finish(key, target, error && !heard ? `Dictation: ${error}${Speech ? ". Using the system's speech recognition next time" : ""}` : undefined);
+      finish(key, target, error && !heard ? `Dictation failed: ${error}.${Speech ? " Next time tandem uses your system's speech recognition." : ""}` : undefined);
     } else if (shown < target.length) { shown += Math.max(1, Math.ceil((target.length - shown) / 10)); live(target.slice(0, shown)); }
   }, 20);
   ws.binaryType = "arraybuffer";
   ws.onmessage = (e) => { heard = true; target = (JSON.parse(String(e.data)) as { text: string }).text; if (target.length < shown) shown = target.length; };
-  ws.onclose = (e) => { closed = true; if (e.code >= 4000) error = e.reason || "speech recognition failed"; mic?.(); if (now?.state === "listening") set({ ...now, state: "finishing" }); };
+  ws.onclose = (e) => { closed = true; if (e.code >= 4000) error = e.reason.replace(/\.$/, "") || "the speech service closed the connection"; mic?.(); if (now?.state === "listening") set({ ...now, state: "finishing" }); };
   let mic: (() => void) | undefined;
   try {
     mic = await record((pcm) => ws.readyState === WebSocket.OPEN && ws.send(pcm));

@@ -55,7 +55,7 @@ export function Detail(props: { entry: TimelineEntry; folders: Folder[]; laneIds
             const Icon = f?.isGit ? FolderGit2 : FolderIcon;
             return (
               <span key={id} className="tl-folder" style={{ ["--lane" as string]: laneColor(props.laneIds, id) }}>
-                <Icon size={16} aria-hidden />{f?.name ?? "removed folder"}{f?.remote && <em>{f.remote.repo}</em>}
+                <Icon size={16} aria-hidden />{f?.name ?? "Disconnected folder"}{f?.remote && <em>{f.remote.repo}</em>}
               </span>
             );
           })}
@@ -69,8 +69,8 @@ export function Detail(props: { entry: TimelineEntry; folders: Folder[]; laneIds
         {!entry.convId && <p className="tl-dim">The conversation behind this entry was deleted.</p>}
         {conv && (
           <div className="tl-conv">
-            <p className="tl-conv-title">{conv.title || "Untitled conversation"}</p>
-            <p className="tl-dim">{conv.status === "open" ? "Still on the canvas" : "Closed, in history"}</p>
+            <p className="tl-conv-title">{conv.title || "New conversation"}</p>
+            <p className="tl-dim">{conv.status === "open" ? "Still on the canvas" : "Closed, in History"}</p>
             <div className="tl-actions">
               <button className="btn-ghost" onClick={() => readInHistory({ conversation: conv, panelName: active?.name ?? "", snippet: "" })}>
                 <BookOpen size={18} aria-hidden /> Read conversation

@@ -62,7 +62,7 @@ export function PanelTabs({ state, focus, news }: { state: PanelsState; focus?: 
   return (
     <div className={news ? "tabs panel-rail" : "tabs"} role="tablist" aria-orientation={news && "vertical"} aria-label="Panels">
       {focus && panels.length > 1 && (
-        <div className="tab" role="tab" aria-selected={focus.all} tabIndex={0} title="Every panel's conversations"
+        <div className="tab" role="tab" aria-selected={focus.all} tabIndex={0} title="Show conversations from every panel"
           onClick={() => focus.pick(null)} onKeyDown={(e) => e.key === "Enter" && focus.pick(null)}>
           <span className="tab-name">All</span>
         </div>
@@ -105,7 +105,7 @@ export function PanelTabs({ state, focus, news }: { state: PanelsState; focus?: 
         <div className="pop tab-menu" role="menu" style={{ left: menu.left, top: menu.top }}>
           {menu.confirm ? (
             <>
-              <p>Remove <b>{menuPanel.name}</b>? Its conversations stay in History, where you can restore it. Your folders on disk are not touched.</p>
+              <p>Remove <b>{menuPanel.name}</b>? Close its open conversations first. Then you can bring the panel back from History at any time. Your files are not touched.</p>
               {menu.error && <p className="tab-menu-error" role="alert">{menu.error}</p>}
               <div className="tab-menu-row">
                 <button className="btn-ghost" onClick={() => setMenu(null)}>Cancel</button>
@@ -125,4 +125,4 @@ export function PanelTabs({ state, focus, news }: { state: PanelsState; focus?: 
 }
 
 const PanelNews = ({ waiting, unread }: { waiting: number; unread: boolean }) =>
-  waiting ? <span className="side-badge" aria-label={`${waiting} waiting for you`}>{waiting}</span> : unread ? <span className="rail-dot" role="img" aria-label="Something new" /> : null;
+  waiting ? <span className="side-badge" aria-label={`${waiting} ${waiting === 1 ? "needs" : "need"} you`}>{waiting}</span> : unread ? <span className="rail-dot" role="img" aria-label="New activity" /> : null;

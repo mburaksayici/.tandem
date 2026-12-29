@@ -207,7 +207,7 @@ function run(kind: Kind, cmd: string[], prompt: AsyncIterable<SDKUserMessage>, o
       let i: number;
       while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) void onLine(l); }
     }
-    const err = new Error(`${kind} exited${proc.exitCode ? ` with code ${proc.exitCode}` : ""}`);
+    const err = new Error(`The agent stopped unexpectedly${proc.exitCode ? ` (code ${proc.exitCode})` : ""}. Send a message to start it again.`);
     for (const w of waiting.values()) w.fail(err);
     waiting.clear();
     finish(ended ? undefined : err);

@@ -25,7 +25,7 @@ test("ACP jobs carry the schema in the prompt and parse JSON out of the reply", 
   for await (const m of seen[0]!.prompt as AsyncIterable<{ message: { content: string } }>) sent = m.message.content;
   expect(sent).toContain("be terse");
   expect(sent).toContain('"required":["title"]');
-  await expect(ask(fake({ subtype: "error" }).sdk, "gemini", { prompt: "x", schema: {} })).rejects.toThrow("gemini gave no answer");
+  await expect(ask(fake({ subtype: "error" }).sdk, "gemini", { prompt: "x", schema: {} })).rejects.toThrow("gave no answer");
 });
 
 test("the helper agent is stored on the server and askHelper runs on it", async () => {

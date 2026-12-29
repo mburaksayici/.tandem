@@ -3,6 +3,7 @@ import { Folder as FolderIcon, FolderGit2, FolderPlus, X } from "lucide-react";
 import { useState } from "react";
 import { ForgeIcon } from "../repos/ForgeIcon";
 import { usePanelsContext } from "./usePanels";
+import { examplePath } from "../lib/paths";
 
 const isTauri = "__TAURI_INTERNALS__" in window;
 
@@ -66,17 +67,17 @@ export function FolderDrawer({ onClose }: { onClose: () => void }) {
               <span className="folder-name">{f.name}</span>
               <span className="folder-path" title={f.path}>{f.path}</span>
               <span className="folder-badges">
-                <span className="badge">{f.isGit ? "git" : "folder"}</span>
+                <span className="badge">{f.isGit ? "Git repo" : "Folder"}</span>
                 {f.remote && <span className="badge" title={f.remote.host}><ForgeIcon forge={f.remote.forge} size={14} />{f.remote.repo}</span>}
               </span>
             </div>
-            <button className="icon-btn" aria-label={`Disconnect ${f.name}`} title="Disconnect (files stay on disk)"
+            <button className="icon-btn" aria-label={`Disconnect ${f.name}`} title="Disconnect folder. Your files stay on disk."
               onClick={() => removeFolder(f.id).catch((err: Error) => setError(err.message))}>
               <X size={16} aria-hidden />
             </button>
           </li>
         ))}
-        {!folders.length && <li className="folder-empty">No folders yet. Connect the repos and folders this project works on.</li>}
+        {!folders.length && <li className="folder-empty">No folders yet. Connect the ones this panel works on.</li>}
       </ul>
 
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -87,8 +88,8 @@ export function FolderDrawer({ onClose }: { onClose: () => void }) {
         </button>
       ) : (
         <form className="connect-form" onSubmit={(e) => { e.preventDefault(); void connect(typed.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)); }}>
-          <label htmlFor="connect-paths">Absolute paths, one per line</label>
-          <textarea id="connect-paths" rows={3} value={typed} placeholder="/Users/me/code/billing-api" onChange={(e) => setTyped(e.target.value)}
+          <label htmlFor="connect-paths">Full folder paths, one per line</label>
+          <textarea id="connect-paths" rows={3} value={typed} placeholder={examplePath} onChange={(e) => setTyped(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit(); }} />
           <button className="btn-primary drawer-cta" disabled={busy || !typed.trim()}><FolderPlus size={18} aria-hidden /> Connect folders</button>
         </form>

@@ -18,7 +18,7 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
   };
   const open = (id: string) => {
     const conv = found(id);
-    if (conv.status === "closed") throw new HttpError(409, "conversation is closed; reopen it first");
+    if (conv.status === "closed") throw new HttpError(409, "This conversation is closed. Bring it back to continue.");
     return conv;
   };
 
@@ -35,7 +35,7 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
     route("PATCH /api/conversations/:id", async ({ params, body }) => {
       const before = found(params.id!);
       const { folderIds, remote, ...patch } = body;
-      if (patch.featureId && !db.query("SELECT 1 FROM features WHERE id = ? AND panel_id = ?").get(patch.featureId, before.panelId)) throw new HttpError(400, "that feature is not on this panel");
+      if (patch.featureId && !db.query("SELECT 1 FROM features WHERE id = ? AND panel_id = ?").get(patch.featureId, before.panelId)) throw new HttpError(400, "That group is on another panel.");
       if (folderIds) {
         try {
           panelFolders(db, before.panelId, folderIds);
@@ -68,7 +68,7 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
     }),
     route("GET /api/folders/:id/branch", async ({ params }) => {
       const f = db.query<{ path: string; is_git: number }, [string]>("SELECT path, is_git FROM folders WHERE id = ?").get(params.id!);
-      if (!f) throw new HttpError(404, "no such folder");
+      if (!f) throw new HttpError(404, "That folder is no longer connected.");
       if (!f.is_git) return { branch: null };
       const branch = (await Bun.$`git -C ${f.path} branch --show-current`.quiet().nothrow().text()).trim();
       return { branch: branch || null };
@@ -85,7 +85,7 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
     }),
     route("GET /api/images/:name", async ({ params }) => {
       const file = IMAGE_NAME.test(params.name!) && Bun.file(imagePath(db, params.name!));
-      if (!file || !(await file.exists())) throw new HttpError(404, "no such image");
+      if (!file || !(await file.exists())) throw new HttpError(404, "This image is no longer saved.");
       return new Response(file, { headers: { "Content-Type": file.type, "Cache-Control": "private, max-age=31536000, immutable" } });
     }),
     route("POST /api/conversations/:id/interrupt", async ({ params }) => {
@@ -94,7 +94,7 @@ export function agentRoutes(ctx: ServerCtx, rt: AgentRuntime) {
     }),
     route("GET /api/conversations/:id/permissions", ({ params }) => rt.pending(found(params.id!).id)),
     route("POST /api/permissions/:id", ({ params, body }) => {
-      if (!rt.answer(params.id!, body)) throw new HttpError(404, "no such pending permission");
+      if (!rt.answer(params.id!, body)) throw new HttpError(404, "This question was already answered.");
       return { ok: true as const };
     }, zAnswerPermission),
     route("POST /api/conversations/:id/close", ({ params }) => rt.close(found(params.id!).id)),

@@ -67,7 +67,7 @@ export async function createTimelineEntry(
   const existing = opts.forClose ? entriesOf(db, convId).find((e) => e.ts === ts) : undefined;
   let entry = existing ?? insertEntry(db, {
     panelId: conv.panelId, convId, ts, folderIds, commits,
-    title: conv.title || "Untitled conversation",
+    title: conv.title || "New conversation",
     paragraph: conv.summary || clip(lastAssistantText(messages), 600) || "No summary was written for this conversation.",
   });
   if (!existing) emit({ type: "timeline.added", entry });

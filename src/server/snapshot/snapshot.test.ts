@@ -198,6 +198,6 @@ test("diff raw: both sides of a changed image as bytes; media only", async () =>
   expect(await bytes(get("shot.png", "before"))).toEqual([1, 0, 2]);
   expect(await bytes(get("shot.png", "after"))).toEqual([3, 0, 4]);
   expect((await get("shot.png", "after")).headers.get("content-type")).toBe("image/png");
-  await expect(get("new.png", "before")).rejects.toThrow("no before side");
+  await expect(get("new.png", "before")).rejects.toThrow("did not exist before");
   await expect(get("a.ts", "after")).rejects.toThrow("only images");
 });

@@ -9,7 +9,7 @@ import { ConvTitle } from "../chat/ConvTitle";
 import { wants } from "../chat/render";
 import { WaitingContext } from "../shell/useNeedsYou";
 import { FolderChips } from "../panels/Folders";
-import { StateBadge } from "./StateBadge";
+import { StateBadge, stateLabels } from "./StateBadge";
 import { ago } from "./time";
 
 export type CardData = {
@@ -38,7 +38,7 @@ export const Card = memo(function Card({ data }: NodeProps<CardNode>) {
     </article>
   );
   return (
-    <article className="card" data-state={conv.state} style={{ width: CARD_W }} aria-label={`${conv.title}, ${conv.state}`}>
+    <article className="card" data-state={conv.state} style={{ width: CARD_W }} aria-label={`${conv.title}, ${stateLabels[conv.state]}`}>
       <span className="card-ring" aria-hidden />
       <FocusRing />
       <StateBadge state={conv.state} />

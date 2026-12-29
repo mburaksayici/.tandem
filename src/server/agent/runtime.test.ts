@@ -126,14 +126,14 @@ test("interrupt while a permission is pending goes idle without a done beep", as
   expect(rt.pending(conv.id)).toEqual([]);
   expect(events.some((e) => e.type === "permission.resolved")).toBe(true);
   expect(notifies()).toEqual(["needs-you"]);
-  expect(listMessages(db, conv.id).at(-1)!.text).toBe("Interrupted by user");
+  expect(listMessages(db, conv.id).at(-1)!.text).toBe("You stopped this turn");
 });
 
 test("a failed turn is an error with a system message", async () => {
   const rt = runtime(async function* () { yield failed; });
   const conv = await rt.create(conv0);
   await until(() => getConversation(db, conv.id)!.state === "error");
-  expect(listMessages(db, conv.id).at(-1)).toMatchObject({ role: "system", text: "Turn failed (error_during_execution): overloaded" });
+  expect(listMessages(db, conv.id).at(-1)).toMatchObject({ role: "system", text: "This turn failed: overloaded" });
   expect(notifies()).toEqual([]);
 });
 
@@ -292,7 +292,7 @@ test("send with no connected folders left is refused before any state change", a
   db.run("DELETE FROM conversation_folders WHERE conv_id = ?", [conv.id]);
   await rt.close(conv.id);
   await rt.reopen(conv.id);
-  await expect(rt.send(conv.id, "again")).rejects.toThrow("no connected folders");
+  await expect(rt.send(conv.id, "again")).rejects.toThrow("has no folders");
   expect(getConversation(db, conv.id)!.state).not.toBe("running");
 });
 

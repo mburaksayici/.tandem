@@ -44,7 +44,7 @@ export function ensureInstalled(): boolean {
   if (installing) return false;
   const key = `${process.platform}-${process.arch}`;
   const sha = SHA256[key];
-  if (!sha) throw new HttpError(501, `VS Code is not available on ${key} yet`);
+  if (!sha) throw new HttpError(501, `VS Code doesn't run inside tandem on this computer yet (${key}). Diff still works.`);
   const file = `vscodium-reh-web-${key}-${VERSION}.tar.gz`;
   installing = true;
   install(`https://github.com/VSCodium/vscodium/releases/download/${VERSION}/${file}`, sha, ROOT)
@@ -93,7 +93,7 @@ function freePort() {
 
 /** Start the server and wait until it answers. Dies with tandem: killed on exit, and a watchdog covers SIGKILL. */
 export async function startVscode(opts: { dataDir: string; basePath: string; env: Record<string, string> }): Promise<VscodeProcess> {
-  if (!existsSync(MAIN)) throw new HttpError(503, `VS Code is not installed at ${ROOT}`);
+  if (!existsSync(MAIN)) throw new HttpError(503, "VS Code is still being set up. Try again in a minute.");
   const dir = join(opts.dataDir, "vscode");
   const run = join(opts.dataDir, "run");
   mkdirSync(run, { recursive: true, mode: 0o700 });

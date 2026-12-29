@@ -52,7 +52,7 @@ export function createApps(ctx: ServerCtx, opts: { sdk?: AgentSdk } = {}) {
   };
   const found = (id: string) => {
     const a = getApp(db, id);
-    if (!a) throw new HttpError(404, "no such app");
+    if (!a) throw new HttpError(404, "This app was deleted.");
     return a;
   };
   /** Valid manifest whose cwd is inside `folders` and exists, else 422 with a message for the form. */
@@ -62,7 +62,7 @@ export function createApps(ctx: ServerCtx, opts: { sdk?: AgentSdk } = {}) {
     if (typeof cwd === "string" && isAbsolute(cwd) && existsSync(cwd)) raw = { ...(raw as object), cwd: realpathSync(cwd) };
     const r = checkManifest(raw, folders);
     if ("error" in r) throw new HttpError(422, r.error);
-    if (!existsSync(r.manifest.cwd) || !statSync(r.manifest.cwd).isDirectory()) throw new HttpError(422, `cwd ${r.manifest.cwd} is not a directory`);
+    if (!existsSync(r.manifest.cwd) || !statSync(r.manifest.cwd).isDirectory()) throw new HttpError(422, `The app's folder ${r.manifest.cwd} is gone. Press Edit to choose another.`);
     return r.manifest;
   };
   const markApp = (convId: Id) => {
@@ -74,7 +74,7 @@ export function createApps(ctx: ServerCtx, opts: { sdk?: AgentSdk } = {}) {
   async function shoot(id: Id): Promise<StoredApp> {
     const a = found(id);
     const url = appUrl(a);
-    if (!url) throw new HttpError(400, "this app has no url or port to screenshot");
+    if (!url) throw new HttpError(400, "Add a URL or port to this app to get a preview.");
     const file = join(shotsDir, `${id}.png`);
     try {
       await screenshot(url, file);

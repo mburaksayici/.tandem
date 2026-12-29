@@ -141,7 +141,7 @@ export default function HistoryPage() {
         <div className="search hsearch">
           <Search size={18} aria-hidden />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoFocus spellCheck={false}
-            placeholder="Search every conversation, open or closed…" aria-label="Search history"
+            placeholder="Search every conversation, open or closed…" aria-label="Search every conversation"
             role="combobox" aria-expanded aria-controls="history-results" aria-activedescendant={hits?.length ? `hit-${sel}` : undefined} />
           <span className="hsearch-keys" aria-hidden><span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> read</span><span><kbd>{keys("⌘↵")}</kbd> bring back</span></span>
         </div>

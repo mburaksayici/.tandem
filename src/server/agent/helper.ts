@@ -22,7 +22,7 @@ export type Ask = (job: Job) => Promise<unknown>;
 /** The first {...} in free text; ACP agents have no structured output, so the schema is in the prompt. */
 export function jsonIn(text: string): unknown {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
-  if (a < 0 || b < a) throw new Error("the agent did not reply with JSON");
+  if (a < 0 || b < a) throw new Error("The agent's answer couldn't be read. Try again.");
   return JSON.parse(text.slice(a, b + 1));
 }
 
@@ -36,7 +36,7 @@ export async function ask(sdk: AgentSdk, kind: AgentKind, job: Job): Promise<unk
     };
     let out: unknown;
     for await (const m of sdk.query({ prompt: job.prompt, options })) if (m.type === "result") out = m.subtype === "success" ? m.structured_output : undefined;
-    if (out === undefined) throw new Error("claude gave no answer");
+    if (out === undefined) throw new Error("The agent gave no answer. Try again.");
     return out;
   }
   const text = [job.system, job.prompt, `Reply with only one JSON object that matches this JSON schema, no prose:\n${JSON.stringify(job.schema)}`].filter(Boolean).join("\n\n");
@@ -45,7 +45,7 @@ export async function ask(sdk: AgentSdk, kind: AgentKind, job: Job): Promise<unk
   const options = { cwd: tmpdir(), permissionMode: "default" as const, ...(job.model && { model: job.model }), ...(job.env && { env: job.env }) }; // no canUseTool: any tool request is denied
   let result: { subtype: string; result?: string } | undefined;
   for await (const m of sdk.query({ prompt: (async function* () { yield user; })(), options })) if (m.type === "result") result = m as typeof result;
-  if (result?.subtype !== "success") throw new Error(`${kind} gave no answer`);
+  if (result?.subtype !== "success") throw new Error("The agent gave no answer. Try again.");
   return jsonIn(result.result ?? "");
 }
 

@@ -26,7 +26,7 @@ export function Providers() {
 
   return (
     <>
-      <Section title="Each agent uses" description="Its own sign-in (a subscription or the CLI's login), or one of your providers. Applies from the next session.">
+      <Section title="Each agent uses" description="Its own sign-in (a subscription or the CLI's login), or one of your providers. Applies to new conversations.">
         {AGENTS.map((a) => {
           const protocol = PROTOCOL[a.id];
           if (!protocol) return null; // signs in on its own only; nothing to route
@@ -119,7 +119,7 @@ function ProviderForm({ provider, onDone }: { provider: ModelProvider | null; on
         <label className="host-field">
           <span>Model <span className="dim">(optional)</span></span>
           <input value={model} onChange={(e) => setModel(e.target.value)} placeholder="deepseek-chat" className="mono" spellCheck={false} />
-          <small>Used for every request. Empty = the agent picks; OpenCode needs one.</small>
+          <small>Leave empty to let the agent choose. OpenCode needs one.</small>
         </label>
         <label className="host-field">
           <span>API key</span>
@@ -129,7 +129,7 @@ function ProviderForm({ provider, onDone }: { provider: ModelProvider | null; on
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="host-form-foot">
-        <span className="dim">The key goes to the macOS Keychain and only ever reaches the agent you bind it to.</span>
+        <span className="dim">Kept in the macOS Keychain and given only to the agents you choose.</span>
         <span className="fill" />
         <button type="button" className="btn-ghost" onClick={onDone}>Cancel</button>
         <button className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Save provider"}</button>

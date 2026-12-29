@@ -52,11 +52,11 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
   const hitCount = items.filter((i) => i.kind === "hit").length;
   return (
     <div className="pal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="pop pal" role="dialog" aria-modal aria-label="Search history and go to">
+      <div className="pop pal" role="dialog" aria-modal aria-label="Search conversations and pages">
         <div className="pal-search">
           <Search size={18} aria-hidden />
           <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setError(null); }} onKeyDown={onKey} spellCheck={false}
-            placeholder="Search history or jump to a section…" aria-label="Search history or jump to a section"
+            placeholder="Search conversations and pages…" aria-label="Search conversations and pages"
             role="combobox" aria-expanded aria-controls="pal-list" aria-activedescendant={items.length ? `pal-${sel}` : undefined} />
           <kbd>esc</kbd>
         </div>
@@ -74,7 +74,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
                     <MessagesSquare size={18} className="pal-icon" aria-hidden />
                     <div className="pal-main">
                       <div className="pal-row">
-                        <span className="pal-title">{item.hit.conversation.title || "Untitled conversation"}</span>
+                        <span className="pal-title">{item.hit.conversation.title || "New conversation"}</span>
                         <Status conv={item.hit.conversation} />
                         <span className="pal-fill" />
                         <span className="pal-panel">{item.hit.panelName}</span>
@@ -97,7 +97,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
         <div className="pal-foot" aria-hidden>
           <span><kbd>↑↓</kbd> move</span>
           <span><kbd><CornerDownLeft size={14} /></kbd> read in History</span>
-          <span><kbd>{keys("⌘↵")}</kbd> bring back to canvas</span>
+          <span><kbd>{keys("⌘↵")}</kbd> open on canvas</span>
         </div>
       </div>
     </div>

@@ -15,7 +15,7 @@ export const snapshots: AreaRoutes = (ctx) => {
   /** A file the stored diff lists: its disk copy (null once deleted) and a reader for either snapshot side. */
   const changedFile = async (params: Record<string, string | undefined>, url: URL) => {
     const row = ctx.db.query<{ json: string }, [string, number]>("SELECT json FROM turn_diffs WHERE conv_id = ? AND turn = ?").get(params.id!, Number(params.turn));
-    if (!row) throw new HttpError(404, `no diff for turn ${params.turn}`);
+    if (!row) throw new HttpError(404, `Turn ${params.turn} has no saved changes.`);
     const diff = JSON.parse(row.json) as TurnDiff;
     const file = diff.files.find((f) => f.folderId === url.searchParams.get("folderId") && f.path === url.searchParams.get("path"));
     if (!file) throw new HttpError(404, `${url.searchParams.get("path")} did not change in this diff`);
@@ -23,7 +23,7 @@ export const snapshots: AreaRoutes = (ctx) => {
     if (!isSafeRelPath(file.path) || !isSafeRelPath(old)) throw new HttpError(400, `unsafe path: ${file.path}`);
     const folder = ctx.db.query<{ path: string }, [string]>("SELECT path FROM folders WHERE id = ?").get(file.folderId);
     const before = diff.before[file.folderId], after = diff.after[file.folderId];
-    if (!folder || !before || !after) throw new HttpError(404, "that folder is no longer connected");
+    if (!folder || !before || !after) throw new HttpError(404, "That folder is no longer connected. Connect it again to see its changes.");
     const disk = Bun.file(join(folder.path, file.path));
     return {
       file,
@@ -41,7 +41,7 @@ export const snapshots: AreaRoutes = (ctx) => {
     const scope = params.scope;
     if (scope !== "head" && scope !== "main") throw new HttpError(404, `no such comparison: ${scope}`);
     const conv = getConversation(ctx.db, params.id!);
-    if (!conv) throw new HttpError(404, "no such conversation");
+    if (!conv) throw new HttpError(404, "This conversation no longer exists.");
     const folders = panelFolders(ctx.db, conv.panelId, conv.folderIds).filter((f) => f.isGit);
     const results = await Promise.all(folders.map(async (f) => ({ f, r: await compareToRepo(ctx, f, scope) })));
     const found = results.filter((x) => x.r);
@@ -71,7 +71,7 @@ export const snapshots: AreaRoutes = (ctx) => {
     if (!type) throw new HttpError(415, "only images, video and audio are shown inline");
     const f = await changedFile(params, url), which = url.searchParams.get("side") === "before" ? "before" : "after";
     const body = which === "after" && f.disk ? f.disk : await f.side(which);
-    if (!body) throw new HttpError(404, `${f.file.path} has no ${which} side`);
+    if (!body) throw new HttpError(404, `${f.file.path} did not exist ${which} this change.`);
     // sandbox: an SVG opened on its own can't run script on tandem's origin
     return new Response(body as BodyInit, { headers: { "Content-Type": type, "Cache-Control": "no-cache", "Content-Security-Policy": "sandbox" } });
   }),

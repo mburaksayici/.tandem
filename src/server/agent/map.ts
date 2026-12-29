@@ -48,7 +48,7 @@ export function toTandemMessages(m: SDKMessage): TandemText[] {
         // thinking: kept (as a tool row, so titles and summaries skip it) only when it has words; Claude omits them unless asked for a summary
         else if (b.type === "thinking" && b.thinking.trim()) out.push({ role: "tool", text: `Thinking: ${b.thinking.trim()}` });
       }
-      if (m.error) out.push({ role: "system", text: `API error: ${m.error}` });
+      if (m.error) out.push({ role: "system", text: `The model service returned an error: ${m.error.replaceAll("_", " ")}` });
       return out;
     }
     case "user": {
@@ -57,7 +57,7 @@ export function toTandemMessages(m: SDKMessage): TandemText[] {
       if (typeof c === "string") return c.trim() ? [{ role: "user", text: c }] : [];
       const out: TandemText[] = [];
       for (const b of c) {
-        if (b.type === "text" && b.text.startsWith(INTERRUPTED)) out.push({ role: "system", text: "Interrupted by user" });
+        if (b.type === "text" && b.text.startsWith(INTERRUPTED)) out.push({ role: "system", text: "You stopped this turn" });
         else if (b.type === "text" && b.text.trim()) out.push({ role: "user", text: b.text });
         else if (b.type === "tool_result") {
           const text = toolResultText(b.content).slice(0, TOOL_TEXT_MAX);
@@ -69,7 +69,7 @@ export function toTandemMessages(m: SDKMessage): TandemText[] {
     case "result":
       // success repeats the last assistant text in `result`: nothing new. An interrupt shows as the user message above.
       if (!m.is_error || isInterrupt(m)) return [];
-      return [{ role: "system", text: `Turn failed (${m.subtype}): ${"errors" in m ? m.errors.join("; ") : m.result}` }];
+      return [{ role: "system", text: `This turn failed: ${("errors" in m ? m.errors.join("; ") : m.result) || m.subtype}` }];
     case "system":
       if (m.subtype === "compact_boundary") return [{ role: "system", text: "Conversation compacted" }];
       return [];

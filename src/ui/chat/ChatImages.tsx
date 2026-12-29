@@ -8,7 +8,7 @@ import { ChatActionsContext } from "./Prose";
 function ChatImage({ src, all, name }: { src: string; all: string[]; name: string }) {
   const [gone, setGone] = useState(false);
   const actions = useContext(ChatActionsContext);
-  if (gone) return <span className="msg-image-gone"><ImageOff size={16} aria-hidden /> Image no longer in Claude's history</span>;
+  if (gone) return <span className="msg-image-gone"><ImageOff size={16} aria-hidden /> The agent no longer has this image</span>;
   return (
     <button className="msg-image" title="Enlarge" onClick={() => openLightbox({ items: all.map((s) => ({ kind: "image", src: s, name })), index: all.indexOf(src), attach: actions?.attach })}>
       <img src={src} alt={name} crossOrigin="anonymous" onError={() => setGone(true)} />

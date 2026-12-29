@@ -36,8 +36,8 @@ test("thinking blocks and synthetic user messages are skipped", () => {
 });
 
 test("an interrupt note becomes a notice", () => {
-  const [turn] = toTurns([msg(1, "system", "Interrupted by user", user("u1", [{ type: "text", text: "[Request interrupted by user]" }]))]);
-  expect(turn!.items).toEqual([{ kind: "notice", id: "u1:0", text: "Interrupted by you" }]);
+  const [turn] = toTurns([msg(1, "system", "You stopped this turn", user("u1", [{ type: "text", text: "[Request interrupted by user]" }]))]);
+  expect(turn!.items).toEqual([{ kind: "notice", id: "u1:0", text: "You stopped this turn" }]);
 });
 
 test("tool text without a raw SDK message falls back to a plain row", () => {

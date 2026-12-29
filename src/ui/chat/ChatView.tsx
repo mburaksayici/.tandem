@@ -1,7 +1,7 @@
 import { keys } from "../lib/keys";
 import { append, isDictating, MicButton, takeDictation, useLive } from "./Dictation";
 import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
-import { AppWindow, ArrowDown, ArrowUp, AtSign, Check, Code, Copy, Ellipsis, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImagePlus, Maximize2, Minimize2, Plus, Reply, Smartphone, Square, X } from "lucide-react";
+import { AppWindow, ArrowDown, ArrowUp, AtSign, Check, Code, Copy, Ellipsis, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImagePlus, Maximize2, Minimize2, Plus, Quote, Smartphone, Square, X } from "lucide-react";
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChatActionsContext, ConvContext, Prose, useCopied, type ChatActions } from "./Prose";
 import { FindBar } from "./FindBar";
@@ -24,6 +24,7 @@ import { PermissionCard } from "./PermissionCard";
 import { sameItems, toTurns, type ChatItem } from "./render";
 import { ToolRun } from "./ToolRow";
 import { useChat, type Image, type Live } from "./useChat";
+import { count } from "../lib/count";
 
 /** Opens the Diff section on the working tree: "head" = uncommitted, "main" = whole branch. */
 function openDiff(convId: string, scope: "head" | "main") {
@@ -58,8 +59,8 @@ function TurnActions({ items, turn, onFork }: { items: ChatItem[]; turn: number;
   return (
     <div className="turn-actions">
       {reply && <button className="fork-btn" aria-label={`Copy the reply of turn ${turn}`} title="Copy this reply as Markdown" onClick={() => copy(reply)}>{done ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {done ? "Copied" : "Copy"}</button>}
-      {reply && actions && <button className="fork-btn" aria-label={`Reply to turn ${turn}`} title="Quote this reply in your next message" onClick={() => actions.quote(quoted(reply))}><Reply size={16} aria-hidden /> Reply</button>}
-      <button className="fork-btn" aria-label={`Fork from turn ${turn}`} title="Fork: a new chat with the history up to here; this one stays as it is" onClick={() => onFork(turn)}><GitFork size={16} aria-hidden /> Fork</button>
+      {reply && actions && <button className="fork-btn" aria-label={`Quote turn ${turn}`} title="Quote in your next message" onClick={() => actions.quote(quoted(reply))}><Quote size={16} aria-hidden /> Quote</button>}
+      <button className="fork-btn" aria-label={`Fork from turn ${turn}`} title="Start a new conversation from this point. This one stays as it is." onClick={() => onFork(turn)}><GitFork size={16} aria-hidden /> Fork</button>
     </div>
   );
 }
@@ -107,8 +108,8 @@ const MAX_IMAGE = 5 * 1024 * 1024;
 export async function toImages(files: Iterable<File>, onError: (message: string) => void): Promise<(Image & { url: string })[]> {
   const out: (Image & { url: string })[] = [];
   for (const f of files) {
-    if (!(IMAGE_TYPES as readonly string[]).includes(f.type)) { onError(`${f.name}: only PNG, JPEG, GIF and WebP images can be attached.`); continue; }
-    if (f.size > MAX_IMAGE) { onError(`${f.name} is over 5 MB.`); continue; }
+    if (!(IMAGE_TYPES as readonly string[]).includes(f.type)) { onError(`${f.name} can't be attached. Use a PNG, JPEG, GIF or WebP image.`); continue; }
+    if (f.size > MAX_IMAGE) { onError(`${f.name} is too big. Images can be up to 5 MB.`); continue; }
     const url = await new Promise<string>((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => fail(r.error); r.readAsDataURL(f); });
     out.push({ mediaType: f.type as Image["mediaType"], data: url.slice(url.indexOf(",") + 1), url });
   }
@@ -290,10 +291,10 @@ function Composer(props: { conv: Conversation; running: boolean; settings: React
       <input ref={fileInput} type="file" accept={IMAGE_TYPES.join(",")} multiple hidden onChange={(e) => { void attach(e.target.files ?? []); e.target.value = ""; }} />
       <div className="composer-bar">
         <div className="composer-add">
-          <button className="composer-icon" aria-label="Add" title="Attach images, add folders, mention files" aria-expanded={menu === "add"} onClick={() => setMenu((m) => (m === "add" ? null : "add"))}><Plus size={18} aria-hidden /></button>
+          <button className="composer-icon" aria-label="Add images, folders or files" title="Add images, folders or files" aria-expanded={menu === "add"} onClick={() => setMenu((m) => (m === "add" ? null : "add"))}><Plus size={18} aria-hidden /></button>
           {menu === "add" && (
             <div className="pop composer-menu composer-menu-left" role="menu">
-              <button role="menuitem" onClick={() => { setMenu(null); fileInput.current?.click(); }}><ImagePlus size={16} aria-hidden /> Attach images<span className="dim">or paste, drop</span></button>
+              <button role="menuitem" onClick={() => { setMenu(null); fileInput.current?.click(); }}><ImagePlus size={16} aria-hidden /> Attach images<span className="dim">or paste or drop them</span></button>
               <button role="menuitem" onClick={() => { setMenu(null); void addFolder(); }}><FolderPlus size={16} aria-hidden /> Add folder…<span className="dim">to this conversation</span></button>
               <button role="menuitem" onClick={() => { setMenu(null); startMention(); }}><AtSign size={16} aria-hidden /> Mention a file<span className="dim">@</span></button>
             </div>
@@ -400,7 +401,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
         <ConvTitle conv={conv} className="chat-title" />
         <FolderChips folders={convFolders} />
         <span className="chat-head-fill" />
-        {conv.tokens > 0 && <span className="chat-usage" title="Tokens (input + output) and cost so far in this conversation">{formatTokens(conv.tokens)} tokens · ${conv.costUsd.toFixed(2)}</span>}
+        {conv.tokens > 0 && <span className="chat-usage" title="Tokens and cost of this conversation so far">{formatTokens(conv.tokens)} tokens · ${conv.costUsd.toFixed(2)}</span>}
         {conv.remoteUrl && <ExternalLink href={conv.remoteUrl} className="icon-btn" title="Phone access is on. Open this chat on claude.ai"><Smartphone size={16} aria-label="Phone access is on. Open this chat on claude.ai" /></ExternalLink>}
         <button className="head-btn" title="Files changed since the last commit" onClick={() => openDiff(conv.id, "head")}><FileDiff size={16} aria-hidden /> Changes</button>
         <Menu label="More" className="head-icon" button={<Ellipsis size={18} aria-hidden />}>
@@ -411,7 +412,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
         </Menu>
         {props.onExpand
           ? <button className="icon-btn" aria-label="Full screen" title="Full screen (F)" onClick={props.onExpand}><Maximize2 size={18} aria-hidden /></button>
-          : <button className="icon-btn" aria-label="Back to small window" title="Back to small window" onClick={props.onCollapse}><Minimize2 size={18} aria-hidden /></button>}
+          : <button className="icon-btn" aria-label="Exit full screen" title="Exit full screen" onClick={props.onCollapse}><Minimize2 size={18} aria-hidden /></button>}
         <button className="icon-btn" aria-label="Close and move to History" title={`Close and move to History  ${keys("⌘W")}`} onClick={props.onClose}><X size={18} aria-hidden /></button>
       </header>}
 
@@ -428,7 +429,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
           if (wasPinned && !pinned.current) showAll();
         }}>
         <div className="chat-col">
-          {shownTurns.length < turns.length && <button className="btn-ghost chat-earlier" onClick={showAll}>Show {turns.length - shownTurns.length} earlier turns</button>}
+          {shownTurns.length < turns.length && <button className="btn-ghost chat-earlier" onClick={showAll}>Show {count(turns.length - shownTurns.length, "earlier turn")}</button>}
           {shownTurns.map((t) => {
             const diff = chat.diffs.find((d) => d.turn === t.turn);
             return (

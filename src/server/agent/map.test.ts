@@ -45,21 +45,21 @@ describe("toTandemMessages", () => {
   test("an interrupt is a system message, and its error result adds nothing", () => {
     const user = first(q2, (m) => m.type === "user");
     const result = first(q2, (m) => m.type === "result" && m.is_error);
-    expect(toTandemMessages(user)).toEqual([{ role: "system", text: "Interrupted by user" }]);
+    expect(toTandemMessages(user)).toEqual([{ role: "system", text: "You stopped this turn" }]);
     expect(toTandemMessages(result)).toEqual([]);
   });
 
   test("Stop while a permission is pending: rejected tool, interrupt note, no failure", () => {
     const [denied, note, result] = (pending.messages as any[]).filter((m) => m.type === "user" || m.type === "result").slice(-3);
     expect(toTandemMessages(denied)[0]!.text).toStartWith("error: The user doesn't want to proceed");
-    expect(toTandemMessages(note)).toEqual([{ role: "system", text: "Interrupted by user" }]);
+    expect(toTandemMessages(note)).toEqual([{ role: "system", text: "You stopped this turn" }]);
     expect(result.terminal_reason).toBe("aborted_tools");
     expect(toTandemMessages(result)).toEqual([]);
   });
 
   test("a failed turn becomes a system message", () => {
     const failed = { ...first(q2, (m) => m.type === "result" && m.is_error), terminal_reason: "max_turns", subtype: "error_max_turns", errors: ["hit 1 turn"] };
-    expect(toTandemMessages(failed)).toEqual([{ role: "system", text: "Turn failed (error_max_turns): hit 1 turn" }]);
+    expect(toTandemMessages(failed)).toEqual([{ role: "system", text: "This turn failed: hit 1 turn" }]);
   });
 
   test("a plain user prompt string becomes a user message", () => {

@@ -130,7 +130,7 @@ const scenes: Record<string, (p: Page) => Promise<void>> = {
   history: async (p) => {
     await caption(p, "History: search every conversation, open or closed");
     await go(p, "history"); await wait(p, 1000);
-    await p.getByLabel("Search history").pressSequentially("invoice", { delay: 120 }); await wait(p, 2500);
+    await p.getByLabel("Search every conversation").pressSequentially("invoice", { delay: 120 }); await wait(p, 2500);
   },
 };
 const TOUR = ["canvas", "focus", "needs", "tasks", "diff", "repos", "apps", "history"];

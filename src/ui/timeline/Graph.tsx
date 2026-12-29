@@ -2,6 +2,7 @@
 import type { Folder, Id, TimelineEntry } from "@shared/types";
 import { GitCommitHorizontal, GitMerge } from "lucide-react";
 import { cardSize, DAY, sameConversationLinks, type Layout, type Placed, type Tick } from "./layout";
+import { count } from "../lib/count";
 
 export interface View { ppd: number; x: number; y: number } // px per day, scroll in px
 
@@ -13,7 +14,6 @@ export const laneColor = (laneIds: Id[], id: Id) => {
 export const shortDate = (ts: number, withYear = false) =>
   new Date(ts).toLocaleDateString("en", { month: "short", day: "numeric", ...(withYear && { year: "numeric" }) });
 const time = (ts: number) => new Date(ts).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: false });
-export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function Graph(props: {
   layout: Layout; view: View; width: number; height: number; ticks: Tick[]; laneIds: Id[]; folders: Folder[];

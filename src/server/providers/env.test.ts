@@ -16,7 +16,7 @@ test("Anthropic itself gets an api key and keeps its own models", () => {
 test("each agent reads its own wire format", () => {
   expect(providerEnv("codex", deepseek, "k").OPENAI_BASE_URL).toBe("https://api.deepseek.com/v1");
   expect(JSON.parse(providerEnv("opencode", deepseek, "k").OPENCODE_CONFIG_CONTENT!).model).toBe("tandem/deepseek-chat");
-  expect(() => providerEnv("gemini", deepseek, "k")).toThrow("no gemini endpoint");
+  expect(() => providerEnv("gemini", deepseek, "k")).toThrow("no Gemini address");
 });
 
 test("key hints never show short keys", () => {

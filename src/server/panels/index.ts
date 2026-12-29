@@ -31,7 +31,7 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
   /** A live panel; `removed` also finds a soft-deleted one (its folders still label its conversations in History). */
   const getPanel = (id: string, removed = false) => {
     const row = db.query<Parameters<typeof toPanel>[0], [string]>(`SELECT * FROM panels WHERE id = ?${removed ? "" : " AND deleted_at IS NULL"}`).get(id);
-    if (!row) throw new HttpError(404, `no panel ${id}`);
+    if (!row) throw new HttpError(404, "This panel no longer exists.");
     return toPanel(row);
   };
   const listFolders = (panelId: string) => {
@@ -64,14 +64,14 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
 
     route("POST /api/panels/:id/restore", ({ params }) => {
       const panel = getPanel(params.id!, true);
-      if (panelCount() >= MAX_PANELS) throw new HttpError(400, `at most ${MAX_PANELS} panels; remove one to restore "${panel.name}"`);
+      if (panelCount() >= MAX_PANELS) throw new HttpError(400, `You can have ${MAX_PANELS} panels. Remove one to bring back “${panel.name}”.`);
       db.query(`UPDATE panels SET deleted_at = NULL WHERE id = ?`).run(panel.id);
       emit({ type: "panel.updated", panel });
       return panel;
     }),
 
     route("POST /api/panels", ({ body }) => {
-      if (panelCount() >= MAX_PANELS) throw new HttpError(400, `at most ${MAX_PANELS} panels`);
+      if (panelCount() >= MAX_PANELS) throw new HttpError(400, `You can have ${MAX_PANELS} panels. Remove one first.`);
       return insertPanel(body.name);
     }, zCreatePanel),
 
@@ -84,10 +84,10 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
 
     route("DELETE /api/panels/:id", ({ params }) => {
       const panel = getPanel(params.id!);
-      if (panelCount() === 1) throw new HttpError(400, "the last panel can't be removed");
+      if (panelCount() === 1) throw new HttpError(400, "You need at least one panel.");
       // soft delete: folders, apps and conversations stay, History still finds them and restores the panel. Open ones would run unseen.
       const { n } = db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM conversations WHERE panel_id = ? AND status = 'open'`).get(panel.id)!;
-      if (n > 0) throw new HttpError(400, `"${panel.name}" has ${n} open conversation${n === 1 ? "" : "s"}; close them first`);
+      if (n > 0) throw new HttpError(400, `“${panel.name}” has ${n} open conversation${n === 1 ? "" : "s"}. Close ${n === 1 ? "it" : "them"}, then remove the panel.`);
       db.query(`UPDATE panels SET deleted_at = ? WHERE id = ?`).run(Date.now(), panel.id);
       return { ok: true as const };
     }),
@@ -97,7 +97,7 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
     route("POST /api/panels/:id/folders", async ({ params, body }) => {
       const panel = getPanel(params.id!);
       for (const path of body.paths) {
-        if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) throw new HttpError(400, `not a directory: ${path}`);
+        if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) throw new HttpError(400, `There is no folder at ${path}.`);
       }
       // canonical paths (/tmp -> /private/tmp) so they match the paths the agent reports
       const paths = [...new Set(body.paths.map((p) => realpathSync(resolve(p))))];
@@ -128,11 +128,11 @@ export const panels: AreaRoutes = ({ db, emit }: ServerCtx) => {
 
     route("DELETE /api/folders/:id", ({ params }) => {
       const row = db.query<{ panel_id: string }, [string]>(`SELECT panel_id FROM folders WHERE id = ?`).get(params.id!);
-      if (!row) throw new HttpError(404, `no folder ${params.id}`);
+      if (!row) throw new HttpError(404, "This folder is already disconnected.");
       const { n } = db.query<{ n: number }, [string]>(
         `SELECT COUNT(*) AS n FROM conversation_folders cf JOIN conversations c ON c.id = cf.conv_id WHERE cf.folder_id = ? AND c.status = 'open'`,
       ).get(params.id!)!;
-      if (n > 0) throw new HttpError(400, `folder is used by ${n} open conversation${n === 1 ? "" : "s"}; close them first`);
+      if (n > 0) throw new HttpError(400, `${n} open conversation${n === 1 ? " uses" : "s use"} this folder. Close ${n === 1 ? "it" : "them"}, then disconnect the folder.`);
       db.query(`DELETE FROM folders WHERE id = ?`).run(params.id!);
       emit({ type: "folders.updated", panelId: row.panel_id, folders: listFolders(row.panel_id) });
       return { ok: true as const };

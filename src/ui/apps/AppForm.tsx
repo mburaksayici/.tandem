@@ -2,6 +2,7 @@ import type { Folder, InternalApp } from "@shared/types";
 import { useEffect, useRef, useState } from "react";
 import "../canvas/canvas.css";
 import { extraApi } from "./client";
+import { examplePath } from "../lib/paths";
 
 /** What the form starts from: an app to edit, or a new one (optionally for a conversation). */
 export type FormSeed = { app: InternalApp } | { convId: string | null; panelId: string; note?: string };
@@ -42,7 +43,7 @@ export function AppForm({ seed, folders, onDone, onCancel }: { seed: FormSeed; f
         {"note" in seed && seed.note && <p className="app-form-note">{seed.note}</p>}
         <label className="field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Billing admin" autoFocus required maxLength={80} /></label>
         <label className="field"><span>Folder to run in</span>
-          <input value={cwd} onChange={(e) => setCwd(e.target.value)} list="app-folders" placeholder="/path/inside/a/panel/folder" className="mono" spellCheck={false} required />
+          <input value={cwd} onChange={(e) => setCwd(e.target.value)} list="app-folders" placeholder={examplePath} className="mono" spellCheck={false} required />
           <datalist id="app-folders">{folders.map((f) => <option key={f.id} value={f.path}>{f.name}</option>)}</datalist>
         </label>
         <label className="field"><span>Run command</span><input value={run} onChange={(e) => setRun(e.target.value)} placeholder="bun run dev" className="mono" spellCheck={false} required /></label>

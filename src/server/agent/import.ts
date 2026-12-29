@@ -42,7 +42,7 @@ export function parseTranscript(jsonl: string): Transcript {
     const raw = Array.isArray(c) ? { ...m, message: { ...m.message, content: c.map((b: Json) => (b?.type === "image" ? { type: "image", source: { type: "transcript", media_type: b.source?.media_type } } : b)) } } : m;
     for (const t of toTandemMessages(raw as SDKMessage)) messages.push({ turn: Math.max(turn, 1), role: t.role, text: t.text, raw });
   }
-  return { cwd, title: clip(aiTitle || firstPrompt || "Imported session", 60), messages };
+  return { cwd, title: clip(aiTitle || firstPrompt || "Imported conversation", 60), messages };
 }
 
 /** Claude Code's transcript format, which CodeBuddy Code writes too: <dir>/<encoded cwd>/<id>.jsonl. */
@@ -99,9 +99,9 @@ export const sessionImport: AreaRoutes = ({ db, emit }) => {
       for (const [i, { agent, id }] of body.sessions.entries()) {
         if (have.has(`${agent}:${id}`)) continue; // importing twice would fork one transcript into two cards
         const t = await ALL[agent].read(id);
-        if (!t) throw new HttpError(404, `no ${agent} session ${id}`);
+        if (!t) throw new HttpError(404, "The agent no longer has this conversation.");
         const folder = folders.find((f) => f.path === t.cwd);
-        if (!folder) throw new HttpError(400, `${t.cwd} is not a folder of this panel; add it first`);
+        if (!folder) throw new HttpError(400, `${t.cwd} is not connected to this panel. Connect it first.`);
         const conv = insertConversation(db, {
           panelId: params.id!, agent, permissionMode: "acceptEdits", agentSessionId: id, title: t.title, summary: "", state: "idle", status: "open",
           folderIds: [folder.id], x: (i % 4) * 400, y: top + Math.floor(i / 4) * 300, isApp: false, closedAt: null,

@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { AGENTS, agentOf } from "../chat/agents";
 import { CARD_W, FocusRing, type CardNode } from "./Card";
 import { arrange, type Pt } from "./lasso";
+import { count } from "../lib/count";
 
 export const BOX_PAD = 44;
 export const BOX_TOP = 72; // room for the label above the cards
@@ -46,7 +47,7 @@ export function Lasso(props: { onDone: (loop: Pt[]) => void }) {
   const r = layer.current?.getBoundingClientRect();
   const d = loop.map((p, i) => `${i ? "L" : "M"}${p.x - (r?.left ?? 0)} ${p.y - (r?.top ?? 0)}`).join("") + (loop.length > 2 ? "Z" : "");
   return (
-    <div className="lasso" ref={layer} aria-label="Draw a loop around the conversations to group"
+    <div className="lasso" ref={layer} aria-label="Draw around conversations to group them"
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setLoop([{ x: e.clientX, y: e.clientY }]); }}
       onPointerMove={(e) => loop.length && setLoop((l) => [...l, { x: e.clientX, y: e.clientY }])}
       onPointerUp={() => { const l = loop; setLoop([]); props.onDone(l); }}
@@ -96,14 +97,14 @@ export function SuggestPanel(props: {
         <button className="link-btn" onClick={props.onClose}>Close</button>
       </header>
       <div className="suggest-run">
-        <select aria-label="Agent that groups" value={props.agent} disabled={props.busy} onChange={(e) => props.onAgent(e.target.value as AgentKind)}>
+        <select aria-label="Agent that suggests groups" value={props.agent} disabled={props.busy} onChange={(e) => props.onAgent(e.target.value as AgentKind)}>
           {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
         <label className="suggest-max">Make
           <input type="number" min={1} max={12} value={props.count} disabled={props.busy} aria-label="New groups to make"
             onChange={(e) => props.onCount(Math.min(12, Math.max(1, Math.round(+e.target.value) || 1)))} /> new groups
         </label>
-        <button className="bar-btn bar-primary" disabled={props.busy} onClick={() => { setOff(new Set()); setNames({}); props.onRun(); }}>{props.busy ? "Thinking…" : props_ ? "Again" : "Suggest"}</button>
+        <button className="bar-btn bar-primary" disabled={props.busy} onClick={() => { setOff(new Set()); setNames({}); props.onRun(); }}>{props.busy ? `Reading ${count(props.toSort, "title")}…` : props_ ? "Suggest again" : "Suggest"}</button>
       </div>
       {props.groups.length > 0 && (
         <fieldset className="suggest-keep" disabled={props.busy}>
@@ -114,11 +115,11 @@ export function SuggestPanel(props: {
               <span>{g.name}</span><span className="dim">{g.count}</span>
             </label>
           ))}
-          <p className="dim">A ticked group stays and can get more. The others are broken up and sorted again.</p>
+          <p className="dim">Ticked groups stay and may grow. The rest are sorted again.</p>
         </fieldset>
       )}
-      <p className="dim">Sorts {props.toSort} conversation{props.toSort === 1 ? "" : "s"} by title, including those out of view. One call on {agentOf(props.agent).label}'s quota; nothing moves until you apply.</p>
-      {props_ && !props_.length && <p>Nothing to group.</p>}
+      <p className="dim">Sorts {props.toSort} conversation{props.toSort === 1 ? "" : "s"} by title, including hidden ones. Uses one {agentOf(props.agent).label} request. Nothing moves until you apply.</p>
+      {props_ && !props_.length && <p>These conversations have no clear topics in common.</p>}
       {props_?.map((p, i) => (
         <div key={i} className="suggest-item" data-off={off.has(i) || undefined}>
           <label className="suggest-head">
@@ -129,7 +130,7 @@ export function SuggestPanel(props: {
         </div>
       ))}
       {props_ && picks.length > 0 && (
-        <div className="feature-actions"><button className="bar-btn bar-primary" onClick={() => props.onApply(picks)}>Apply {picks.length}</button></div>
+        <div className="feature-actions"><button className="bar-btn bar-primary" onClick={() => props.onApply(picks)}>Apply {count(picks.length, "group")}</button></div>
       )}
     </section>
   );
@@ -144,7 +145,7 @@ export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => v
     <ViewportPortal>
       {props.boxes.map(({ feature, x, y, w, h }) => (
         <div key={feature.id} data-id={feature.id} className="feature-box nopan nodrag" style={{ transform: `translate(${x}px, ${y}px)`, width: w, height: h }}
-          title={`Click for a new conversation in ${feature.name}; drag to move the group`}
+          title={`New conversation in ${feature.name}. Drag to move the group.`}
           // arrows travel the groups; Enter opens one as a subpanel, where they travel its cards
           tabIndex={props.onEnter ? -1 : undefined} aria-label={props.onEnter ? `${feature.name}: Enter opens it` : undefined}
           onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget && props.onEnter) { e.preventDefault(); e.currentTarget.blur(); props.onEnter(feature); } }}
@@ -165,8 +166,8 @@ export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => v
           <header className="feature-label">
             <span>{feature.name}</span>
             <button className="feature-ungroup" title={`New conversation in ${feature.name}`} aria-label={`New conversation in ${feature.name}`} onClick={() => props.onNew(feature)}><Plus size={16} aria-hidden /></button>
-            {props.onEnter && <button className="feature-ungroup" title="Open as a subpanel: only this group on the canvas" aria-label={`Open ${feature.name} as a subpanel`} onClick={() => props.onEnter!(feature)}><Maximize2 size={16} aria-hidden /></button>}
-            <button className="feature-ungroup" title="Ungroup" aria-label={`Ungroup ${feature.name}`} onClick={() => props.onUngroup(feature)}><Ungroup size={16} aria-hidden /></button>
+            {props.onEnter && <button className="feature-ungroup" title="Show only this group" aria-label={`Show only ${feature.name}`} onClick={() => props.onEnter!(feature)}><Maximize2 size={16} aria-hidden /></button>}
+            <button className="feature-ungroup" title="Ungroup. The conversations stay." aria-label={`Ungroup ${feature.name}`} onClick={() => props.onUngroup(feature)}><Ungroup size={16} aria-hidden /></button>
           </header>
         </div>
       ))}

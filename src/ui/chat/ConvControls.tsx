@@ -19,7 +19,7 @@ export function useAddFolder(conv: Conversation, onError: (message: string) => v
       const { open } = await import("@tauri-apps/plugin-dialog");
       paths = (await open({ directory: true, multiple: true, title: "Add folders to this conversation" })) ?? [];
     } catch { // not in Tauri
-      const typed = window.prompt("Folder path (absolute)")?.trim();
+      const typed = window.prompt("Full folder path")?.trim();
       paths = typed ? [typed] : [];
     }
     if (!paths.length) return;
@@ -107,16 +107,16 @@ export function ConvControls({ conv, folders, onError }: { conv: Conversation; f
                 <span className="pick-mark">{conv.folderIds.includes(f.id) && <Check size={14} aria-hidden />}</span>
                 {f.isGit ? <FolderGit2 size={16} aria-hidden /> : <FolderIcon size={16} aria-hidden />}
                 <span>{f.name}</span>
-                {conv.folderIds[0] === f.id && <span className="pick-primary">primary</span>}
+                {conv.folderIds[0] === f.id && <span className="pick-primary">Main</span>}
               </button>
             ))}
             <button type="button" className="conv-folder conv-folder-add" onClick={() => { setOpen(false); void addFolder(); }}>
-              <span className="pick-mark" /><FolderPlus size={16} aria-hidden /><span>Add folder from disk…</span>
+              <span className="pick-mark" /><FolderPlus size={16} aria-hidden /><span>Add another folder…</span>
             </button>
           </div>
         )}
       </div>
-      {branch && <span className="conv-chip conv-branch" title="Current branch of the primary folder"><GitBranch size={16} aria-hidden /><span className="conv-chip-label">{branch}</span></span>}
+      {branch && <span className="conv-chip conv-branch" title="Branch of the main folder"><GitBranch size={16} aria-hidden /><span className="conv-chip-label">{branch}</span></span>}
     </div>
   );
 }

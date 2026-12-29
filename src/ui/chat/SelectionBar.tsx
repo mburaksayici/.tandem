@@ -39,7 +39,7 @@ export function SelectionBar({ root, onQuote, onFind }: { root: React.RefObject<
   return createPortal( // on <body>, like the path menu: fixed inside the transformed canvas would be offset
     <div className="pop selection-bar" role="toolbar" aria-label="Selection actions" style={{ left: at.x, top: Math.max(8, at.y - 44) }}
       onMouseDown={(e) => e.preventDefault() /* keep the selection while clicking */}>
-      <button className="btn-ghost" disabled={tooLong} title={tooLong ? "Selection is too long to quote; shorten it" : "Quote in your reply"} onClick={done(() => onQuote(quoted(at.text)))}><Quote size={16} aria-hidden /> Quote</button>
+      <button className="btn-ghost" disabled={tooLong} title={tooLong ? "Too long to quote. Select less text." : "Quote in your reply"} onClick={done(() => onQuote(quoted(at.text)))}><Quote size={16} aria-hidden /> Quote</button>
       <button className="btn-ghost" onClick={done(() => void copyText(at.text))}><Copy size={16} aria-hidden /> Copy</button>
       <button className="btn-ghost" onClick={done(() => onFind(at.text.split("\n")[0]!.slice(0, 200)))}><Search size={16} aria-hidden /> Find</button>
     </div>,

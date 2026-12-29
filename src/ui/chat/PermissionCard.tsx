@@ -62,7 +62,7 @@ export function PermissionCard(props: { request: PermissionRequest; agent: Agent
           <input className="perm-note" placeholder={`What should change? ${name} keeps planning`} aria-label="Changes to the plan" value={note} onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && note.trim() && answer(false)} />
           <button className="btn-ghost" disabled={busy} onClick={() => answer(false, note.trim() || "Keep planning; do not start yet.")}>Keep planning</button>
-          <button className="btn-primary" disabled={busy} onClick={() => answer(true, "")}>Approve and start</button>
+          <button className="btn-primary" disabled={busy} onClick={() => answer(true, "")}>Approve plan</button>
         </div>
         <p className="perm-save-note">Once approved, edits run without asking. Commands still ask.</p>
       </section>
@@ -108,7 +108,7 @@ export function PermissionCard(props: { request: PermissionRequest; agent: Agent
           onChange={(e) => setNote(e.target.value)} />
         <button className="btn-ghost" disabled={busy} onClick={() => answer(false)}>Deny</button>
         <button className="btn-primary" disabled={busy} onClick={() => answer(true)}>Allow</button>
-        <button className="head-btn perm-always" disabled={busy} title={props.agent === "claude" ? "Allow this, then switch to Auto: safe actions run, risky ones still ask" : `Allow this and everything ${name} asks for next in this conversation`}
+        <button className="head-btn perm-always" disabled={busy} title={props.agent === "claude" ? "From now on, safe actions run and risky ones ask" : `Allow this and everything ${name} asks for next in this conversation`}
           onClick={() => answer(true, undefined, "auto")}>{props.agent === "claude" ? "Allow and switch to Auto" : "Allow everything from now on"}</button>
       </div>
     </section>

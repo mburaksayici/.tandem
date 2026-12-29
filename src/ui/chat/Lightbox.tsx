@@ -9,7 +9,7 @@ type Open = { items: LightboxItem[]; index: number; attach?: (files: File[]) => 
 let current: Open | null = null;
 const listeners = new Set<() => void>();
 const set = (next: Open | null) => { current = next; listeners.forEach((l) => l()); };
-/** Show the lightbox; `attach` (the chat's composer) enables "Add to chat". */
+/** Show the lightbox; `attach` (the chat's composer) enables "Add to message". */
 export const openLightbox = (o: Open) => set(o.items.length ? o : null);
 const subscribe = (l: () => void) => { listeners.add(l); return () => void listeners.delete(l); };
 
@@ -89,7 +89,7 @@ export function LightboxHost() {
         <span className="lightbox-actions">
           {item.kind === "image" && <button className="btn-ghost" aria-pressed={drawing} onClick={() => setDrawing(!drawing)}><Pencil size={16} aria-hidden /> {drawing ? "Stop drawing" : "Draw"}</button>}
           {drawing && <button className="btn-ghost" onClick={() => { const c = canvas.current; c?.getContext("2d")?.clearRect(0, 0, c.width, c.height); }}><Eraser size={16} aria-hidden /> Clear</button>}
-          {item.kind === "image" && open.attach && <button className="btn-ghost" onClick={addToChat}><ImagePlus size={16} aria-hidden /> Add to chat</button>}
+          {item.kind === "image" && open.attach && <button className="btn-ghost" onClick={addToChat}><ImagePlus size={16} aria-hidden /> Add to message</button>}
           <button className="icon-btn" aria-label="Close" title="Close (Esc)" onClick={() => set(null)}><X size={18} aria-hidden /></button>
         </span>
       </header>

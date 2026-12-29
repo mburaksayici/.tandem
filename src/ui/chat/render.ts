@@ -2,6 +2,7 @@
 // Message.raw is the SDK message (see spikes/agent/map.ts). One SDK message may be stored as several
 // Messages that share the same raw, so raw messages are drawn once, keyed by their uuid.
 import type { Message } from "@shared/types";
+import { count } from "../lib/count";
 
 export type ToolResult = { text: string; isError: boolean; images?: string[] }; // images: server paths
 export type ChatItem =
@@ -45,7 +46,7 @@ export function toTurns(messages: Message[]): ChatTurn[] {
       let img = 0;
       blocks.forEach((b, i) => {
         const id = `${key}:${i}`;
-        if (b.type === "text" && b.text?.startsWith(INTERRUPTED)) push({ kind: "notice", id, text: "Interrupted by you" });
+        if (b.type === "text" && b.text?.startsWith(INTERRUPTED)) push({ kind: "notice", id, text: "You stopped this turn" });
         else if (b.type === "text" && b.text?.trim()) push({ kind: raw.type === "user" ? "user" : "text", id, text: b.text });
         // thinking folds in with the tool calls around it: a row named Thinking whose "output" is the thought
         else if (b.type === "thinking" && b.thinking?.trim()) push({ kind: "tool", id, name: "Thinking", input: {}, result: { text: b.thinking.trim(), isError: false } });
@@ -60,7 +61,7 @@ export function toTurns(messages: Message[]): ChatTurn[] {
           if (tool) tool.result = { text: resultText(b.content), isError: !!b.is_error, ...(images.length && { images }) };
         }
       });
-      if (raw.error) push({ kind: "notice", id: `${key}:error`, text: `API error: ${raw.error}` });
+      if (raw.error) push({ kind: "notice", id: `${key}:error`, text: `The model service returned an error: ${raw.error.replaceAll("_", " ")}` });
       continue;
     }
 
@@ -106,7 +107,7 @@ export function toolSummary(name: string, input: Record<string, unknown>, folder
     }
     case "Write": return { arg: shortPath(path, folders), added: lines(input.content) };
     case "Grep": case "Glob": return { arg: str("pattern") + (str("path") ? `  in ${shortPath(str("path"), folders)}` : "") };
-    case "TodoWrite": return { arg: `${Array.isArray(input.todos) ? input.todos.length : 0} todos` };
+    case "TodoWrite": return { arg: count(Array.isArray(input.todos) ? input.todos.length : 0, "to-do") };
     case "AskUserQuestion": {
       const q = Array.isArray(input.questions) ? (input.questions[0] as { question?: string } | undefined) : undefined;
       return { arg: q?.question ?? "" };

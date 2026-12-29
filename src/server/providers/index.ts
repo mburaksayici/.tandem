@@ -24,12 +24,12 @@ export const providers: AreaRoutes = ({ db }) => [
   route("GET /api/providers", () => list(db)),
   route("POST /api/providers", async ({ body }) => {
     const old = body.id ? list(db).find((p) => p.id === body.id) : undefined;
-    if (body.id && !old) throw new HttpError(404, "no such provider");
+    if (body.id && !old) throw new HttpError(404, "This provider no longer exists.");
     if (!old && !body.apiKey) throw new HttpError(400, "Paste the API key.");
     const id = old?.id ?? crypto.randomUUID();
     const next = { ...body, agents: old?.agents ?? [] };
     for (const a of next.agents) {
-      try { providerEnv(a, next, "check"); } catch (err) { throw new HttpError(400, `${(err as Error).message}; unbind it first`); }
+      try { providerEnv(a, next, "check"); } catch (err) { throw new HttpError(400, `${(err as Error).message} Or switch the agent to its own sign-in first.`); }
     }
     if (body.apiKey) await saveCredential(SLOT, id, { token: body.apiKey });
     db.query(`INSERT INTO providers (id, name, preset_id, endpoints, model, key_hint, agents, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -38,7 +38,7 @@ export const providers: AreaRoutes = ({ db }) => [
     return list(db).find((p) => p.id === id)!;
   }, zSaveProvider),
   route("DELETE /api/providers/:id", async ({ params }) => {
-    if (!list(db).some((p) => p.id === params.id)) throw new HttpError(404, "no such provider");
+    if (!list(db).some((p) => p.id === params.id)) throw new HttpError(404, "This provider no longer exists.");
     await removeCredential(SLOT, params.id!);
     db.query("DELETE FROM providers WHERE id = ?").run(params.id!);
     return { ok: true as const };
@@ -46,7 +46,7 @@ export const providers: AreaRoutes = ({ db }) => [
   route("POST /api/providers/bind", ({ body }) => {
     const all = list(db);
     const target = body.providerId === null ? null : all.find((p) => p.id === body.providerId);
-    if (body.providerId !== null && !target) throw new HttpError(404, "no such provider");
+    if (body.providerId !== null && !target) throw new HttpError(404, "This provider no longer exists.");
     if (target) {
       try { providerEnv(body.agent, target, "check"); } catch (err) { throw new HttpError(400, `${(err as Error).message}.`); }
     }

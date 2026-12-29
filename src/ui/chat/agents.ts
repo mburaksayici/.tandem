@@ -6,7 +6,7 @@ export const AGENTS: { id: AgentKind; label: string; models: { id: string | null
     models: [
       { id: "claude-opus-5-6", label: "Opus 5.6" }, { id: "claude-opus-5-5", label: "Opus 5.5" },
       { id: "claude-sonnet-5-6", label: "Sonnet 5.6" }, { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
-      { id: "claude-haiku-5-5", label: "Haiku 5.5" }, { id: null, label: "Claude Code default" },
+      { id: "claude-haiku-5-5", label: "Haiku 5.5" }, { id: null, label: "Default" },
     ],
   },
   // shortcut: ACP agents choose their own model; list theirs (session/set_model) when picking one matters
@@ -35,10 +35,10 @@ export const agentOf = (id: AgentKind) => AGENTS.find((a) => a.id === id) ?? AGE
 
 export const MODES: { id: PermissionMode; label: string; hint: string }[] = [
   { id: "default", label: "Ask every time", hint: "Approve each edit and command" },
-  { id: "plan", label: "Plan", hint: "Reads and plans first; nothing changes until you approve the plan" },
+  { id: "plan", label: "Plan", hint: "Writes a plan first. Nothing changes until you approve it." },
   { id: "acceptEdits", label: "Auto-edit", hint: "Edits run; commands still ask" },
   { id: "auto", label: "Auto", hint: "Safe actions run; risky ones ask" },
-  { id: "bypassPermissions", label: "Allow all", hint: "Never asks. Trusted folders only" },
+  { id: "bypassPermissions", label: "Allow all", hint: "Never asks. Use only in folders you trust." },
 ];
 
 /** The modes as this agent really runs them. Agents other than Claude Code send no risk level and know no plan step

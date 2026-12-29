@@ -288,7 +288,7 @@ function About() {
       <Section title="tandem">
         <Row title="Version" description={version ? "The app and its local server." : "tandem's background process is not answering. Restart the app."}><code className="set-mono">{version ?? "unknown"}</code></Row>
         <Row title="Data" description="Everything is in one file on this computer."><code className="set-mono">~/.tandem/tandem.db</code></Row>
-        <Row title="Secrets" description="Code host tokens and model provider keys live in the macOS Keychain (service “aide-forge”), never in the database or logs."><code className="set-mono">Keychain</code></Row>
+        <Row title="Secrets" description="Your sign-ins and keys are kept in the macOS Keychain, never in tandem's own files."><code className="set-mono">Keychain</code></Row>
       </Section>
     </>
   );

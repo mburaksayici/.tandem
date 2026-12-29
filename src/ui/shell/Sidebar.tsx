@@ -30,7 +30,7 @@ function useHealth(): Health {
 }
 
 const healthText = (h: Health) =>
-  h.state === "ok" ? `Server connected · v${h.version}` : h.state === "down" ? `Server unreachable: ${h.error}` : "Connecting to server";
+  h.state === "ok" ? `tandem is running, version ${h.version}` : h.state === "down" ? `Can't reach tandem's background process. Restart the app. (${h.error})` : "Starting…";
 
 // these pages want every pixel: the sidebar folds to a rail when you enter them
 const WIDE = new Set<SectionId>(["focus", "diff", "code"]);
@@ -38,7 +38,7 @@ const KEY = "tandem.sidebar";
 const groups: { label: string; ids: SectionId[] }[] = [
   { label: "Work", ids: ["canvas", "focus", "timeline", "history"] },
   { label: "Code", ids: ["diff", "code", "repos", "tasks"] },
-  { label: "Agent", ids: ["plugins", "apps"] },
+  { label: "Tools", ids: ["plugins", "apps"] },
 ];
 
 /** Open on most pages, a rail on wide ones, narrow windows and in Channels, whose own list sits beside it; ⌘\ flips it and the choice sticks. */
@@ -99,7 +99,7 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
         onClick={(e) => { if (e.detail) e.currentTarget.blur(); props.onSelect(id); }}>
         <s.icon size={18} aria-hidden />
         <span className="side-label">{s.label}</span>
-        {badge > 0 && <span className="side-badge" aria-label={`${badge} need you`}>{badge}</span>}
+        {badge > 0 && <span className="side-badge" aria-label={`${badge} ${badge === 1 ? "needs" : "need"} you`}>{badge}</span>}
         {n < 10 && <kbd className="side-kbd">{keys(`⌃${n}`)}</kbd>}
         {!props.open && <span className="pop tip" aria-hidden>{s.label}{n < 10 && <kbd>{keys(`⌃${n}`)}</kbd>}</span>}
       </button>

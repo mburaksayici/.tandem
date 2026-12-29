@@ -9,9 +9,9 @@ type Bound = Pick<ModelProvider, "name" | "presetId" | "endpoints" | "model">;
 /** Env vars that send `agent`'s model calls to the provider. Throws if the provider lacks the agent's wire format. */
 export function providerEnv(agent: AgentKind, p: Bound, apiKey: string): Record<string, string> {
   const protocol = PROTOCOL[agent];
-  if (!protocol) throw new Error(`tandem can't point ${agent} at a model provider yet; it uses its own sign-in`);
+  if (!protocol) throw new Error("This agent can only use its own sign-in for now.");
   const url = p.endpoints[protocol];
-  if (!url) throw new Error(`${p.name} has no ${protocol} endpoint, which this agent needs`);
+  if (!url) throw new Error(`${p.name} has no ${{ anthropic: "Anthropic", openai: "OpenAI", gemini: "Gemini" }[protocol]} address, which this agent needs. Add one in Settings, Model providers.`);
   const m = p.model;
   switch (agent) {
     case "claude": {
@@ -32,7 +32,7 @@ export function providerEnv(agent: AgentKind, p: Bound, apiKey: string): Record<
       return { OPENCODE_CONFIG_CONTENT: JSON.stringify(config) };
     }
     default:
-      throw new Error(`tandem can't point ${agent} at a model provider yet; it uses its own sign-in`);
+      throw new Error("This agent can only use its own sign-in for now.");
   }
 }
 

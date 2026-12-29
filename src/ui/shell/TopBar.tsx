@@ -16,6 +16,7 @@ import type { PanelsState } from "../panels/usePanels";
 import { SidebarToggle } from "./Sidebar";
 import { byRepo, useGitFeed, type FeedItem } from "./useGitFeed";
 import type { Waiting } from "./useNeedsYou";
+import { count } from "../lib/count";
 
 /** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). Left: panels; centre: search; right: the Channels switch and the bell (Needs you, Git). */
 export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; folders: Record<string, Folder[]>; focus?: PanelScope; channels: boolean; onChannels: () => void; sidebarOpen: boolean; onSidebar: () => void }) {
@@ -28,11 +29,11 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; folders
       {!props.channels && <PanelTabs state={props.panels} focus={props.focus} />}
       <div className="topbar-fill" data-tauri-drag-region>
         <button className="search topbar-search" onClick={openPalette} aria-keyshortcuts="Meta+K">
-          <Search size={16} aria-hidden /><span>Search conversations or go to…</span><kbd>{keys("⌘K")}</kbd>
+          <Search size={16} aria-hidden /><span>Search conversations and pages…</span><kbd>{keys("⌘K")}</kbd>
         </button>
       </div>
       <DictationChip />
-      <button className="head-btn channels-switch" role="switch" aria-checked={props.channels} title={props.channels ? "Back to the canvas and panel tabs" : "See everything as channels: panels in a rail, groups as channels, conversations as messages"} onClick={props.onChannels}>
+      <button className="head-btn channels-switch" role="switch" aria-checked={props.channels} title={props.channels ? "Go back to the canvas" : "Show groups as channels and conversations as messages"} onClick={props.onChannels}>
         <Hash size={16} aria-hidden /><span>Channels</span><i aria-hidden />
       </button>
       <Bellbox waiting={props.waiting} panels={props.panels} folders={props.folders} />
@@ -75,15 +76,15 @@ function Bellbox({ waiting, panels, folders }: { waiting: Waiting[]; panels: Pan
   };
   const go = (link: string) => { location.hash = link; setOpen(false); };
 
-  const label = waiting.length ? "Needs you" : ci.failing.length ? `CI ${ci.failing.length} failing` : feed.unread ? "Git news" : ci.running ? `CI ${ci.running} running` : "All clear";
-  const count = waiting.length || feed.unread; // amber counts only what waits for you; git news has its own tab
+  const label = waiting.length ? "Needs you" : ci.failing.length ? `${count(ci.failing.length, "check")} failing` : feed.unread ? "New in Repos" : ci.running ? `${count(ci.running, "check")} running` : "All clear";
+  const badge = waiting.length || feed.unread; // amber counts only what waits for you; git news has its own tab
   return (
     <div className="needs-you-wrap" ref={box}>
       <button className="needs-you" data-waiting={waiting.length > 0 || undefined} data-kind={!waiting.length && (ci.failing.length || failingUnread) ? "err" : undefined}
         aria-expanded={open} aria-haspopup="dialog" onClick={toggle}>
         <Bell size={16} aria-hidden />
         <span>{label}</span>
-        {count > 0 && <span className="count">{count}</span>}
+        {badge > 0 && <span className="count">{badge}</span>}
       </button>
       {open && (
         <div className="pop needs-pop" role="dialog" aria-label="Notifications">
@@ -91,7 +92,7 @@ function Bellbox({ waiting, panels, folders }: { waiting: Waiting[]; panels: Pan
             <button role="tab" aria-selected={tab === "needs"} onClick={() => setTab("needs")}>Needs you{waiting.length > 0 && <span className="count"> {waiting.length}</span>}</button>
             <button role="tab" aria-selected={tab === "git"} onClick={() => setTab("git")}>Git{feed.unread > 0 && <span className="count"> {feed.unread}</span>}</button>
           </div>
-          {tab === "needs" && (waiting.length === 0 ? <p className="dim">No conversation is waiting on you.</p> : waiting.map((w) => (
+          {tab === "needs" && (waiting.length === 0 ? <p className="dim">Nothing needs you right now.</p> : waiting.map((w) => (
             <section key={w.conv.id} className="needs-item">
               <header>
                 <AgentIcon agent={w.conv.agent} size={16} />
@@ -125,11 +126,11 @@ function Bellbox({ waiting, panels, folders }: { waiting: Waiting[]; panels: Pan
                   {g.items.slice(0, 8).map((i) => <FeedRow key={i.id} item={i} onGo={go} onConv={(id) => void goConv(id)} />)}
                 </section>
               ))}
-              {feed.items.length === 0 && <p className="dim">CI results, deploys and PR comments show up here as they happen.</p>}
+              {feed.items.length === 0 && <p className="dim">Check results, deployments and pull request comments appear here.</p>}
               <div className="pr-row">
                 <button className="btn-ghost" onClick={() => go("#/repos")}>Open Repos</button>
                 <span className="fill" />
-                {feed.items.length > 0 && <button className="link-btn" onClick={feed.clear}>Clear</button>}
+                {feed.items.length > 0 && <button className="link-btn" onClick={feed.clear}>Clear list</button>}
               </div>
             </>
           )}
@@ -149,7 +150,7 @@ function FeedRow({ item, onGo, onConv }: { item: FeedItem; onGo: (link: string) 
         <Icon size={16} aria-hidden />
         <span><b>{item.title.split(": ")[0]}</b> {item.body} <span className="dim">· {since(item.at)}</span></span>
       </button>
-      {item.convId && <button className="icon-btn" title="Open the conversation behind it" aria-label="Open the conversation behind it" onClick={() => onConv(item.convId!)}><MessageSquareText size={16} aria-hidden /></button>}
+      {item.convId && <button className="icon-btn" title="Open its conversation" aria-label="Open its conversation" onClick={() => onConv(item.convId!)}><MessageSquareText size={16} aria-hidden /></button>}
     </div>
   );
 }
@@ -161,7 +162,7 @@ function DictationChip() {
   const label = d.state === "failed" ? "Dictation failed" : d.state === "finishing" ? "Finishing…" : "Listening";
   return (
     <button className="ci-chip dictation-chip" data-kind={d.state === "failed" ? "err" : undefined} data-state={d.state} disabled={d.state === "finishing"}
-      title={d.state === "failed" ? `${d.live}. Click to dismiss` : "Stop dictation: the words stay in their text box"} onClick={stopDictation}>
+      title={d.state === "failed" ? `${d.live}. Press to dismiss` : "Stop dictating. Your words stay in the reply box."} onClick={stopDictation}>
       <Mic size={16} aria-hidden /><span>{label}</span>
     </button>
   );

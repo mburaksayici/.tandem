@@ -62,7 +62,7 @@ export function createVscode(ctx: ServerCtx): { routes: RouteDef<any>[]; mount: 
     const id = crypto.randomUUID();
     const reply = await new Promise<Reply>((resolve) => {
       pending.set(id, resolve);
-      setTimeout(() => resolve({ error: "VS Code did not answer in time" }), REPLY_TIMEOUT_MS);
+      setTimeout(() => resolve({ error: "no answer yet. Try again." }), REPLY_TIMEOUT_MS);
       target.send(JSON.stringify({ ...msg, id }));
     });
     pending.delete(id);

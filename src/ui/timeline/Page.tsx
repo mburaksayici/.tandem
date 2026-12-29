@@ -7,10 +7,11 @@ import { go } from "../history/nav";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
 import { Detail } from "./Detail";
-import { count, Graph, laneColor, shortDate, type View } from "./Graph";
+import { Graph, laneColor, shortDate, type View } from "./Graph";
 import { axisTicks, cardSize, DAY, layoutTimeline, OTHER_LANE, scaleOf, type Scale } from "./layout";
 import "./timeline.css";
 import { useTimeline } from "./useTimeline";
+import { count } from "../lib/count";
 
 const MIN_PPD = 1.5, MAX_PPD = 480;
 const PRESETS: Record<Scale, number> = { months: 4, weeks: 22, days: 120 };
@@ -153,8 +154,8 @@ export default function TimelinePage() {
   if (!active) return null;
   if (entries?.length === 0) {
     return (
-      <EmptyState icon={GitGraph} title="No work logged yet"
-        text="What each conversation did lands here as a title and a paragraph, on a lane per folder, like a git graph. Import past sessions or start one on the canvas."
+      <EmptyState icon={GitGraph} title="Nothing on the timeline yet"
+        text="Finished work appears here, one line per folder. Start or import a conversation on the canvas."
         action="Go to the canvas" onAction={() => go("#/canvas")} />
     );
   }
@@ -173,7 +174,7 @@ export default function TimelinePage() {
           {entries && (
             <span className="page-sub tl-stats">
               {active.name} · {count(entries.length, "entry", "entries")} · {count(commits, "commit")} · {count(folders.length, "folder")}
-              {entries[0] && <> · since {shortDate(entries[0].ts, true)}</>}
+              {entries[0] && <> · from {shortDate(entries[0].ts, true)}</>}
             </span>
           )}
         </div>
@@ -211,7 +212,7 @@ export default function TimelinePage() {
             const Icon = f?.isGit ? FolderGit2 : FolderIcon;
             return (
               <div key={l.id} className="tl-head" style={{ top: l.top - view.y, height: l.height, ["--lane" as string]: laneColor(laneIds, l.id) }}>
-                <span className="tl-head-name" title={f?.path}><Icon size={18} aria-hidden />{l.id === OTHER_LANE ? "Removed folders" : f?.name}</span>
+                <span className="tl-head-name" title={f?.path}><Icon size={18} aria-hidden />{l.id === OTHER_LANE ? "Disconnected folders" : f?.name}</span>
                 <span className="tl-head-kind">{f?.remote?.repo ?? (f?.isGit ? "git" : "folder")}</span>
                 <span className="tl-head-stats">
                   {count(stats.length, "entry", "entries")} · {count(stats.reduce((n, p) => n + p.entry.commits.filter((c) => c.folderId === l.id).length, 0), "commit")}

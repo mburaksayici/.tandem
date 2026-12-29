@@ -2,7 +2,7 @@
 // Code files go to the panel's VS Code window (POST /api/vscode/open-file).
 import { chmodSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
 import { zOpenPath, zRunCommand, zSaveFile } from "@shared/api";
 import { mimeOf } from "@shared/media";
 import type { ServerCtx } from "../ctx";
@@ -73,7 +73,7 @@ export function convFolders(ctx: ServerCtx, convId: string) {
 
 export function findPath(ctx: ServerCtx, convId: string, path: string) {
   const hit = resolvePath(path, convFolders(ctx, convId).folders);
-  if (!hit) throw new HttpError(404, `${path} does not exist`);
+  if (!hit) throw new HttpError(404, `${path} is not there any more. It may have been moved or renamed.`);
   return hit;
 }
 
@@ -127,7 +127,7 @@ export const urlOpener = (url: string, platform = process.platform) =>
 export async function spawnOpen(argv: string[]) {
   const code = await Bun.spawn(argv, { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).exited;
   // explorer.exe exits 1 even when it opened the folder
-  if (code !== 0 && argv[0] !== "explorer.exe") throw new HttpError(500, `could not open ${argv.at(-1)}`);
+  if (code !== 0 && argv[0] !== "explorer.exe") throw new HttpError(500, `Couldn't open ${basename(argv.at(-1)!)}.`);
 }
 
 export const files: AreaRoutes = (ctx) => [
@@ -146,7 +146,7 @@ export const files: AreaRoutes = (ctx) => [
   route("POST /api/files/open", async ({ body }) => {
     const { folders } = convFolders(ctx, body.convId);
     const hit = resolvePath(body.path, folders);
-    if (!hit) throw new HttpError(404, `${body.path} does not exist`);
+    if (!hit) throw new HttpError(404, `${body.path} is not there any more. It may have been moved or renamed.`);
     if (body.action === "reveal") await spawnOpen(revealer(hit.path));
     else if (body.action !== "resolve" && hit.kind === "folder") await spawnOpen(fileManager(hit.path));
     return { ...hit, rel: relToFolders(hit.path, folders) };
@@ -155,7 +155,7 @@ export const files: AreaRoutes = (ctx) => [
   // A code block's command, run where the user can watch it: the user clicked Run on text they can read.
   route("POST /api/terminal/run", async ({ body }) => {
     const cwd = convFolders(ctx, body.convId).folders[0];
-    if (!cwd) throw new HttpError(409, "this conversation has no folder to run in");
+    if (!cwd) throw new HttpError(409, "This conversation has no folder. Add one to run commands.");
     const s = terminalScript(cwd, body.command, body.language);
     const file = join(tmpdir(), `tandem-run-${crypto.randomUUID().slice(0, 8)}${s.ext}`); // shortcut: left in the temp folder; the OS clears it
     writeFileSync(file, s.body, { mode: 0o700 });
@@ -163,7 +163,7 @@ export const files: AreaRoutes = (ctx) => [
     const proc = Bun.spawn(s.argv(file), { stdin: "ignore", stdout: "ignore", stderr: "ignore" });
     if (process.platform === "linux") return proc.unref(), { ok: true as const }; // a Linux terminal runs until it is closed
     const code = await proc.exited; // `open` and `start` hand over and return at once
-    if (code !== 0) throw new HttpError(500, `could not open a terminal (${s.argv(file)[0]} exited ${code})`);
+    if (code !== 0) throw new HttpError(500, `Couldn't open a terminal (${s.argv(file)[0]} exited ${code}).`);
     return { ok: true as const };
   }, zRunCommand),
 
@@ -172,7 +172,7 @@ export const files: AreaRoutes = (ctx) => [
     const rel = body.path.replaceAll("\\", "/").replace(/^\.\//, "");
     if (!isSafeRelPath(rel)) throw new HttpError(400, "the name must be a path inside the folder, like plans/auth.md");
     const root = convFolders(ctx, body.convId).folders[0];
-    if (!root) throw new HttpError(409, "this conversation has no folder to save into");
+    if (!root) throw new HttpError(409, "This conversation has no folder. Add one to save the plan.");
     const file = join(root, rel);
     if (existsSync(file)) throw new HttpError(409, `${rel} already exists; pick another name`);
     mkdirSync(dirname(file), { recursive: true });

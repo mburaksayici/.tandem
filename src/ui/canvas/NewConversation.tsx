@@ -117,7 +117,7 @@ export function NewConversation(props: {
                       <span className="pick-mark">{n >= 0 ? (n === 0 ? <Check size={14} aria-hidden /> : n + 1) : null}</span>
                       {f.isGit ? <FolderGit2 size={18} aria-hidden /> : <FolderIcon size={18} aria-hidden />}
                       <span className="pick-name">{f.name}</span>
-                      {n === 0 && <span className="pick-primary">primary</span>}
+                      {n === 0 && <span className="pick-primary">Main</span>}
                     </button>
                   );
                 })}

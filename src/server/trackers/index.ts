@@ -20,7 +20,7 @@ export const trackers: AreaRoutes = (ctx) => {
 
   /** Saved credential of an existing account; the UI never sends the secret twice. */
   async function target(kind: TrackerKind, host: string) {
-    if (!poller.accounts().some((a) => a.kind === kind && a.host === host)) throw new HttpError(404, "that tracker is not connected");
+    if (!poller.accounts().some((a) => a.kind === kind && a.host === host)) throw new HttpError(404, "That tracker is not connected. Connect it in Tasks.");
     const cred = await readCredential(kind, host);
     if (!cred) throw new HttpError(400, `Not signed in to ${all[kind].label}. Connect it again.`);
     return { tracker: all[kind], cred };
@@ -29,7 +29,7 @@ export const trackers: AreaRoutes = (ctx) => {
     try { return await work(); } catch (err) {
       if (err instanceof HttpError) throw err;
       const msg = message(err);
-      throw new HttpError(400, msg === "token rejected" ? `${label} rejected that token.` : msg);
+      throw new HttpError(400, msg === "token rejected" ? `${label} refused that token. Check that you copied all of it and that it has not expired.` : msg);
     }
   };
 

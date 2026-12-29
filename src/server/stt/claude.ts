@@ -42,7 +42,7 @@ export interface ClaudeStream {
 /** A live transcription: `onText` gets everything said so far each time it changes; `onEnd` fires once, with the error if there was one. */
 export async function claudeStream(language: string, onText: (text: string) => void, onEnd: (error?: Error) => void): Promise<ClaudeStream> {
   const token = await claudeToken();
-  if (!token) throw new Error("no Claude Code login (or it has expired: run claude once)");
+  if (!token) throw new Error("Dictation uses your Claude Code sign-in. Sign in to Claude Code, then try again.");
   const q = new URLSearchParams({ encoding: "linear16", sample_rate: "16000", channels: "1", endpointing_ms: "300", utterance_end_ms: "1000", language, use_conversation_engine: "true" });
   const ws = new WebSocket(`${URL_}?${q}`, { headers: { Authorization: `Bearer ${token}`, "User-Agent": "tandem", "x-app": "cli" } } as unknown as string[]);
   const frames: string[] = [];

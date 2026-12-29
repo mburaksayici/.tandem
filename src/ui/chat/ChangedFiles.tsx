@@ -59,7 +59,7 @@ function ChangedFiles(props: { files: ChangedFile[]; folders: Folder[]; diffs: T
       <h2 className="changed-head">Changed in this conversation <b>{ours.length}</b></h2>
       <FileGroups {...props} files={ours} />
       {others.length > 0 && <>
-        <h2 className="changed-head changed-others">Not changed in this conversation <b>{others.length}</b></h2>
+        <h2 className="changed-head changed-others">Changed outside this conversation <b>{others.length}</b></h2>
         <FileGroups {...props} files={others} />
       </>}
     </>

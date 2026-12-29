@@ -77,7 +77,7 @@ export const forges: AreaRoutes = (ctx) => {
   /** The folder's repo, its forge and a credential; only repos behind a connected folder are ever addressed. */
   async function repoOf(folderId: string | undefined) {
     const ref = folderRefs(ctx.db).find((f) => f.id === folderId)?.ref;
-    if (!ref) throw new HttpError(404, "that folder has no repo on a known code host");
+    if (!ref) throw new HttpError(404, "This folder has no repo on GitHub, GitLab or another supported code host.");
     const forge = all[ref.forge];
     const found = await readCredential(ref.forge, ref.host);
     if (!found) throw new HttpError(400, `Not signed in to ${forge.label} (${ref.host}). Add an account in Settings → Code hosts.`);
@@ -97,7 +97,7 @@ export const forges: AreaRoutes = (ctx) => {
     try { return await work(); } catch (err) {
       if (err instanceof HttpError) throw err;
       const msg = message(err);
-      throw new HttpError(400, msg === "token rejected" ? `${label} rejected the saved credential. Update it in Settings → Code hosts.` : msg);
+      throw new HttpError(400, msg === "token rejected" ? `${label} refused your sign-in. Update it in Settings → Code hosts.` : msg);
     }
   };
 
@@ -149,12 +149,12 @@ export const forges: AreaRoutes = (ctx) => {
     route("POST /api/repos/:folderId/pulls/:number/push-reply", async ({ params, body }) => {
       const t = await target(params);
       const ws = folderRefs(ctx.db).find((f) => f.id === body.folderId);
-      if (!ws || refKey(ws.ref) !== refKey(t.ref)) throw new HttpError(400, "that folder isn't a checkout of this repo");
+      if (!ws || refKey(ws.ref) !== refKey(t.ref)) throw new HttpError(400, "That folder holds a different repo.");
       const dir = folderRow(ws.id)!.path;
       const head = await headBranch(t);
-      if (!isBranchName(head)) throw new HttpError(400, `can't push to branch "${head}"`);
-      if ((await branchOf(dir)) !== head) throw new HttpError(400, `the folder isn't on the PR's branch (${head})`);
-      await gitOrThrow(dir, ["push", "origin", `HEAD:refs/heads/${head}`]).catch((err: Error) => { throw new HttpError(400, `git push failed: ${err.message}`); });
+      if (!isBranchName(head)) throw new HttpError(400, `Can't push to a branch named “${head}”.`);
+      if ((await branchOf(dir)) !== head) throw new HttpError(400, `The folder is on another branch. Switch it to ${head}, then push again.`);
+      await gitOrThrow(dir, ["push", "origin", `HEAD:refs/heads/${head}`]).catch((err: Error) => { throw new HttpError(400, `Push failed: ${err.message}`); });
       const sha = (await git(dir, ["rev-parse", "--short", "HEAD"])) ?? "HEAD";
       const errors: string[] = [];
       let replied = 0;
@@ -187,7 +187,7 @@ export const forges: AreaRoutes = (ctx) => {
       const cred: Credential = { token: body.token, ...(body.username && { username: body.username }) };
       const login = await forge.verify(body.host, cred).catch((err) => {
         const msg = message(err);
-        throw new HttpError(400, msg === "token rejected" ? `${forge.label} rejected that ${body.forge === "aws" ? "key" : "token"}.` : msg);
+        throw new HttpError(400, msg === "token rejected" ? `${forge.label} refused that ${body.forge === "aws" ? "key" : "token"}. Check that you copied all of it and that it has not expired.` : msg);
       });
       await saveCredential(body.forge, body.host, cred).catch((err) => { throw new HttpError(500, message(err)); });
       ctx.db.query("INSERT OR REPLACE INTO forge_accounts (forge, host, login, username, saved_at) VALUES (?, ?, ?, ?, ?)")

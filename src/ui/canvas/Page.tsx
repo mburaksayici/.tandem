@@ -530,13 +530,13 @@ function Canvas() {
           <label className="search canvas-find">
             <Search size={16} aria-hidden />
             <input ref={findInput} autoFocus value={find} onChange={(e) => setFind(e.target.value)} spellCheck={false}
-              placeholder="Find in conversations…" aria-label="Find on canvas"
+              placeholder="Find on this canvas…" aria-label="Find on this canvas"
               onKeyDown={(e) => { if (e.key === "Enter" && matches?.size) void flow.fitView({ nodes: [...matches].map((id) => ({ id })), padding: "15%", maxZoom: 1, duration: MOVE_MS }); }} />
             {matches && <span className="canvas-find-n">{matches.size}</span>}
           </label>
         )}
-        <Menu label="Show" title="Hide older conversations from view; nothing is closed or moved"
-          button={<><Eye size={16} aria-hidden /> {showLabel(show)}{hidden > 0 && <span className="show-hidden">{hidden} out of view</span>} <ChevronDown size={14} aria-hidden /></>}>
+        <Menu label="Show" title="Choose how many conversations show. The rest stay open."
+          button={<><Eye size={16} aria-hidden /> {showLabel(show)}{hidden > 0 && <span className="show-hidden">{hidden} hidden</span>} <ChevronDown size={14} aria-hidden /></>}>
           {KINDS.map((k) => (
             <div key={k} className="show-row">
               <button role="menuitemradio" aria-checked={show.kind === k} onClick={() => setShow({ ...show, kind: k })}>{SHOW_ROWS[k][0]}</button>
@@ -569,7 +569,7 @@ function Canvas() {
             onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, count: 5, keep: [], busy: false, proposals: null })}><Sparkles size={16} aria-hidden /> Suggest groups</button>
         </Menu>
         <button className="head-btn" disabled={recent || !visible.length}
-          title={untidy ? "Put the cards back where they were" : "Line up groups and conversations, newest first"}
+          title={untidy ? "Undo tidy" : "Line up groups and conversations, newest first"}
           onClick={() => (untidy ? place(convs.map((c) => ({ ...c, ...untidy.get(c.id) }))) : tidyNow())}>
           {untidy ? <Undo2 size={16} aria-hidden /> : <LayoutGrid size={16} aria-hidden />} <span className="head-fold">{untidy ? "Undo" : "Tidy"}</span>
         </button>
@@ -587,7 +587,7 @@ function Canvas() {
       {!composerAt && !open && (folders.length > 0 || !nothingYet) && (
         <div className="canvas-voice" data-known={(voiceUsed && !heard) || undefined}>
           <MicButton to={NEW} agent={getSettings().defaultAgent} onError={setError} onText={(said) => { localStorage.setItem(VOICE_KEY, "1"); setVoiceUsed(true); setSpoken(said); newAt(); }} />
-          <span className="pop canvas-voice-hint" role="status">{heard || "Hold to talk: starts a new conversation"}</span>
+          <span className="pop canvas-voice-hint" role="status">{heard || "Hold and speak to start a conversation"}</span>
         </div>
       )}
 
@@ -599,7 +599,7 @@ function Canvas() {
               action="New conversation" onAction={() => newAt()} more={{ label: "or import your past conversations", onClick: () => setImporting(true) }} />
           ) : (
             <EmptyState icon={FolderGit2} title={`Connect folders to ${active?.name ?? "this panel"}`}
-              text="A panel is a project: the repos and folders it spans. Conversations work in the folders you pick from here."
+              text="A panel is one project. Agents work in the folders you connect here."
               action="Connect folders" onAction={() => setDrawer(true)} />
           )}
         </div>
