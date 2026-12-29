@@ -160,9 +160,9 @@ export default function HistoryPage() {
           {removed.length > 0 && (
             <div className="seg" role="group" aria-label="Removed panels">
               {removed.map((p) => (
-                <button key={p.id} title={`Restore ${p.name} to the top bar`}
+                <button key={p.id} title={`Bring ${p.name} back to the top bar`}
                   onClick={() => api("POST /api/panels/:id/restore", { params: { id: p.id } }).then(() => setActionError(null), (err: Error) => setActionError(err.message))}>
-                  <RotateCcw size={14} aria-hidden /> Restore {p.name}
+                  <RotateCcw size={14} aria-hidden /> Bring back {p.name}
                 </button>
               ))}
             </div>
@@ -179,17 +179,17 @@ export default function HistoryPage() {
         {actionError && <p className="form-error" role="alert">{actionError}</p>}
         {hits && hits.length > 0 && (
           <p className="hcount" aria-live="polite">
-            {query ? `${hits.length}${hits.length === 50 ? "+" : ""} conversation${hits.length === 1 ? "" : "s"} match “${query}”` : q.trim() ? "Recent conversations · type 3 letters to search" : "Recent conversations"}
+            {query ? `${hits.length}${hits.length === 50 ? "+" : ""} conversation${hits.length === 1 ? " matches" : "s match"} “${query}”` : q.trim() ? "Recent conversations. Type 3 letters to search." : "Recent conversations"}
           </p>
         )}
         {hits?.length === 0 && (query || filtered ? (
           <div className="hnone">
-            <p>Nothing matches{query && ` “${query}”`}{filtered && " with these filters"}.</p>
+            <p>No conversation matches{query && ` “${query}”`}{filtered ? " with these filters." : ". Try fewer words."}</p>
             {filtered && <button className="btn-ghost" onClick={() => { setPanelId(undefined); setFolderId(undefined); setRange("any"); }}>Clear filters</button>}
           </div>
         ) : (
           <EmptyState icon={History} title="No conversations yet"
-            text="Every conversation lands here, open or closed, so you can find old work months later and bring it back."
+            text="Every conversation is kept here, open or closed. Months later you can still find it and bring it back."
             action="Go to the canvas" onAction={() => { location.hash = "#/canvas"; }} />
         ))}
         <ul className="hits" id="history-results" role="listbox" aria-label="Conversations" ref={list}>
@@ -199,17 +199,15 @@ export default function HistoryPage() {
               <li key={c.id} id={`hit-${i}`} className="hit" role="option" aria-selected={i === sel}
                 onMouseMove={() => i !== sel && setSel(i)} onClick={() => setReading(hit)}>
                 <div className="hit-top">
-                  <span className="hit-title">{c.title || "Untitled conversation"}</span>
+                  <span className="hit-title">{c.title || "New conversation"}</span>
                   <Status conv={c} />
                   <span className="hit-fill" />
+                  {panels.length + removed.length > 1 && <span className="hit-panel">{hit.panelName}</span>}
+                  <FolderChips folders={c.folderIds.flatMap((id) => folders.filter((f) => f.id === id))} max={1} />
                   <Age ts={c.updatedAt} />
                 </div>
-                {c.summary && <p className="hit-summary">{c.summary}</p>}
+                {c.summary && <p className="hit-summary">{c.summary.replace(/`/g, "")}</p>}
                 {hit.snippet && (query || !c.summary) && <p className="hit-snippet"><Snippet snippet={hit.snippet} /></p>}
-                <div className="hit-meta">
-                  <span className="hit-panel">{hit.panelName}</span>
-                  <FolderChips folders={c.folderIds.flatMap((id) => folders.filter((f) => f.id === id))} />
-                </div>
               </li>
             );
           })}

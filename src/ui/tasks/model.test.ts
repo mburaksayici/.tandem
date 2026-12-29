@@ -21,7 +21,7 @@ test("groups doing before todo, due soonest first, undated last", () => {
 
 test("due labels are relative to today (UTC)", () => {
   const now = Date.UTC(2025, 2, 10, 15);
-  expect(dueLabel(Date.UTC(2025, 2, 7), now)).toEqual({ text: "Overdue 3d", overdue: true });
+  expect(dueLabel(Date.UTC(2025, 2, 7), now)).toEqual({ text: "3 days overdue", overdue: true });
   expect(dueLabel(Date.UTC(2025, 2, 10), now).text).toBe("Today");
   expect(dueLabel(Date.UTC(2025, 2, 11), now).text).toBe("Tomorrow");
 });

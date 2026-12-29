@@ -32,7 +32,7 @@ export function ReadView(props: {
     <div className="chat read">
       <header className="chat-head">
         <button className="icon-btn" aria-label="Back to results" title="Back to results (Esc)" onClick={props.onBack}><ArrowLeft size={18} aria-hidden /></button>
-        <ConvTitle conv={conv} className="chat-title" fallback="Untitled conversation" />
+        <ConvTitle conv={conv} className="chat-title" />
         <Status conv={conv} />
         <span className="chat-head-fill" />
         <button className={confirming ? "btn-danger" : "link-btn"} onClick={() => (confirming ? props.onDelete() : setConfirming(true))} onBlur={() => setConfirming(false)} disabled={props.busy}>
@@ -47,7 +47,6 @@ export function ReadView(props: {
           <div className="read-about">
             <div className="read-meta">
               <span>{panelName}</span>
-              <span aria-hidden>·</span>
               <Age ts={conv.updatedAt} />
               <FolderChips folders={convFolders} />
             </div>

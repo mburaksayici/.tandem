@@ -111,6 +111,17 @@
 .set-choice-text span { font-size: var(--t-ui); color: var(--text-dim); }
 .set-choice[data-risky] .set-choice-text b { color: var(--warn); }
 
+/* one half of each pair is drawn; its partner's name sits under it */
+.set-theme-label small { display: block; font-size: var(--t-meta); font-weight: 400; color: var(--text-dim); }
+.set-more { margin-top: var(--s6); }
+.set-more summary { margin: 0 var(--s1) var(--s3); font-size: var(--t-body); font-weight: 600; }
+.set-more summary .dim { font-size: var(--t-ui); font-weight: 400; }
+
+/* a reference list: dense, in two columns */
+.set-short { columns: 2 340px; column-gap: var(--s5); }
+.set-short .set-section { break-inside: avoid; margin: 0 0 var(--s5); }
+.set-short .set-row { min-height: var(--h-row); padding: var(--s1) var(--s4); gap: var(--s3); }
+.set-short .set-row-title { font-size: var(--t-ui); font-weight: 400; }
 .set-keys { display: inline-flex; align-items: center; gap: 4px; }
 .set-keys kbd { min-width: 28px; padding: 0 8px; line-height: 28px; border-radius: var(--r1); font-size: var(--t-meta); font-weight: 500; color: var(--text); }
 
@@ -164,7 +175,6 @@
 .host-err { font-size: var(--t-ui); color: var(--err); }
 .host-chip { padding: 2px 9px; border-radius: var(--r-pill); background: var(--fill-1); font-size: var(--t-meta); color: var(--text-dim); white-space: nowrap; }
 .host-actions { display: flex; gap: var(--s1); }
-.host-remove:hover { color: var(--err); }
 .host-pad { padding: 0 var(--s5) var(--s3); }
 
 .host-form { padding: var(--s5); border-top: var(--hairline) solid var(--set-line); background: color-mix(in srgb, var(--bg) 55%, var(--surface)); }

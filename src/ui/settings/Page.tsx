@@ -12,11 +12,11 @@ import { FAMILIES } from "../theme/themes";
 import { CLASSICS, ONE_HALF, resolvedTheme, useSettings, type Settings, type Style } from "./store";
 
 const TABS = [
-  { id: "general", label: "General", icon: Bell, title: "General", sub: "Sounds and alerts for conversations and CI/CD." },
+  { id: "general", label: "General", icon: Bell, title: "General", sub: "Sounds and alerts for conversations, pull requests and deployments." },
   { id: "appearance", label: "Appearance", icon: Palette, title: "Appearance", sub: "Theme, size and motion." },
   { id: "agents", label: "Agents", icon: Bot, title: "Agents", sub: "What a new conversation starts with. Each conversation can still change it." },
-  { id: "providers", label: "Model providers", icon: Cpu, title: "Model providers", sub: "Send an agent's model calls to any vendor or gateway: Anthropic, OpenAI, Gemini, OpenRouter, DeepSeek, Kimi, GLM, Qwen, MiniMax or your own." },
-  { id: "hosts", label: "Code hosts", icon: GitPullRequest, title: "Code hosts", sub: "Sign in to where your repos live. Pull requests, checks and deployments show up in Repos and the CI chip." },
+  { id: "providers", label: "Model providers", icon: Cpu, title: "Model providers", sub: "Let an agent use another company's models, or your own server." },
+  { id: "hosts", label: "Code hosts", icon: GitPullRequest, title: "Code hosts", sub: "Sign in to where your repos live. Pull requests, checks and deployments then appear in Repos." },
   { id: "shortcuts", label: "Shortcuts", icon: Keyboard, title: "Keyboard shortcuts", sub: "Everything you can do without the mouse." },
   { id: "about", label: "About", icon: Info, title: "About tandem", sub: "Version, data and where secrets are kept." },
 ] as const;
@@ -125,16 +125,16 @@ function General() {
           <button className="btn-ghost with-icon set-small-btn" onClick={() => beep("needs-you")}><Play size={14} aria-hidden /> Play</button>
           <Switch label="Sounds" checked={s.sounds} onChange={(sounds) => update({ sounds })} />
         </Row>
-        <Toggle k="systemNotifications" title="System notifications" description="A macOS notification as well, so you hear about it in other apps." />
-        <Row title="Latest in the sidebar" description="The most recently active conversations, listed above Code.">
+        <Toggle k="systemNotifications" title="System notifications" description="Also tell you when you are in another app." />
+        <Row title="Latest in the sidebar" description="How many recent conversations the sidebar shows.">
           <Segmented label="Latest in the sidebar" value={s.sidebarLatest} onChange={(sidebarLatest) => update({ sidebarLatest })}
             options={[0, 3, 5, 10].map((n) => ({ value: n, label: n ? String(n) : "Off" }))} />
         </Row>
       </Section>
-      <Section title="CI/CD" description="From every connected code host, checked once a minute.">
+      <Section title="Pull requests and deployments" description="From every connected code host, checked once a minute.">
         <Toggle k="ciFailures" title="Failures" description="A check turns red, or a deployment fails." />
-        <Toggle k="ciPasses" title="Passes and deploys" description="A pull request's checks all turn green, or a deployment lands." />
-        <Toggle k="prComments" title="PR comments" description="Someone, or a review bot, comments on an open pull request. Your own comments never alert." />
+        <Toggle k="ciPasses" title="Passes and deployments" description="A pull request's checks all turn green, or a deployment lands." />
+        <Toggle k="prComments" title="Pull request comments" description="Someone, or a review bot, comments on an open pull request. Your own comments never alert." />
       </Section>
     </>
   );
@@ -158,7 +158,7 @@ const Preview = (p: { style: Style; half: "dark" | "light"; children?: React.Rea
   </span>
 );
 
-function StyleTile(p: { style: Style; half: "dark" | "light"; label: string }) {
+function StyleTile(p: { style: Style; half: "dark" | "light"; label: string; other?: string }) {
   const [s, update] = useSettings();
   const on = s.style === p.style && resolvedTheme(s) === p.half;
   // "System" stays on when it already lands on this half
@@ -166,7 +166,7 @@ function StyleTile(p: { style: Style; half: "dark" | "light"; label: string }) {
   return (
     <button role="radio" aria-checked={on} className="set-theme" onClick={pick}>
       <Preview style={p.style} half={p.half} />
-      <span className="set-theme-label">{p.label}{on && <Check size={16} aria-hidden className="set-theme-check" />}</span>
+      <span className="set-theme-label"><span>{p.label}{p.other && <small>{p.other}</small>}</span>{on && <Check size={16} aria-hidden className="set-theme-check" />}</span>
     </button>
   );
 }
@@ -175,20 +175,9 @@ function Appearance() {
   const [s, update] = useSettings();
   const half = ONE_HALF[s.style];
   const family = FAMILIES.find((f) => f.id === s.style);
+  const now = resolvedTheme(s);
   return (
     <>
-      {(["dark", "light"] as const).map((h) => (
-        <Section key={h} title={h === "dark" ? "Dark themes" : "Light themes"} description={h === "dark" ? "Each has a light partner, in the same place in the list below." : "Sand is the softest for long reading."}>
-          <div className="set-themes set-styles" role="radiogroup" aria-label={h === "dark" ? "Dark themes" : "Light themes"}>
-            {FAMILIES.map((f) => <StyleTile key={f.id} style={f.id} half={h} label={f[h]} />)}
-          </div>
-        </Section>
-      ))}
-      <Section title="Classics" description="The older styles and editor themes. High contrast draws lines instead of light.">
-        <div className="set-themes set-styles" role="radiogroup" aria-label="Classics">
-          {CLASSICS.map((c) => <StyleTile key={c} style={c} half={resolvedTheme({ ...s, style: c })} label={CLASSIC_NAMES[c]} />)}
-        </div>
-      </Section>
       <Section title="Light or dark" description={half ? `${CLASSIC_NAMES[s.style as (typeof CLASSICS)[number]]} only comes in ${half}; pick another theme to use this.` : family && `${family.dark} by night, ${family.light} by day. System follows your computer.`}>
         <div className="set-themes" role="radiogroup" aria-label="Light or dark">
           {THEMES.map((t) => (
@@ -201,13 +190,24 @@ function Appearance() {
           ))}
         </div>
       </Section>
-      <Section title="Layout">
-        <Row title="Interface size" description="Scales text and controls everywhere. Big is the default for a reason; go bigger on a large screen.">
+      <Section title="Size and motion">
+        <Row title="Interface size" description="Makes text and controls bigger everywhere.">
           <Segmented label="Interface size" value={s.scale} onChange={(scale) => update({ scale })}
             options={[0.9, 1, 1.1, 1.2, 1.3].map((v) => ({ value: v, label: `${Math.round(v * 100)}%` }))} />
         </Row>
-        <Toggle k="reduceMotion" title="Reduce motion" description="No growing cards, fades or pulses. On by itself when macOS asks for it." />
+        <Toggle k="reduceMotion" title="Reduce motion" description="No growing cards, fades or pulses. Turns on by itself when your system asks for less motion." />
       </Section>
+      <Section title="Themes" description="Each has a dark and a light side. Light or dark, above, picks which one you see.">
+        <div className="set-themes set-styles" role="radiogroup" aria-label="Themes">
+          {FAMILIES.map((f) => <StyleTile key={f.id} style={f.id} half={now} label={f[now]} other={f[now === "dark" ? "light" : "dark"]} />)}
+        </div>
+      </Section>
+      <details className="set-more" open={!family || undefined}>
+        <summary>Classics <span className="dim">older styles, editor themes and High contrast</span></summary>
+        <div className="set-card"><div className="set-themes set-styles" role="radiogroup" aria-label="Classics">
+          {CLASSICS.map((c) => <StyleTile key={c} style={c} half={resolvedTheme({ ...s, style: c })} label={CLASSIC_NAMES[c]} />)}
+        </div></div>
+      </details>
     </>
   );
 }
@@ -221,8 +221,8 @@ function Agents() {
   const pickHelper = (a: AgentKind) => api("POST /api/helper", { body: { agent: a } }).then((h) => { setHelper(h.agent); setHelperError(null); }, (err: Error) => setHelperError(err.message));
   return (
     <>
-      <Section title="tandem's own jobs" description="Card titles and summaries, group suggestions, the work log and app detection: each is one short call on this agent's account.">
-        <Row title="Helper agent" description="Any signed-in agent works; Claude Code uses its cheapest model." htmlFor="set-helper">
+      <Section title="What tandem uses an agent for" description="Titles, summaries, group suggestions, the timeline and finding apps. Each is one short request on this agent's account.">
+        <Row title="Helper agent" description="Any agent you are signed in to." htmlFor="set-helper">
           <select id="set-helper" className="set-select" value={helper ?? ""} disabled={!helper} onChange={(e) => void pickHelper(e.target.value as AgentKind)}>
             {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
@@ -230,12 +230,12 @@ function Agents() {
         {helperError && <p className="form-error" role="alert">{helperError}</p>}
       </Section>
       <Section title="New conversations">
-        <Row title="Agent" description="Claude Code runs through the Agent SDK; the others through their own CLI." htmlFor="set-agent">
+        <Row title="Agent" description="New conversations start with this agent." htmlFor="set-agent">
           <select id="set-agent" className="set-select" value={s.defaultAgent} onChange={(e) => update({ defaultAgent: e.target.value as AgentKind, defaultModel: AGENTS.find((a) => a.id === e.target.value)!.models[0]!.id })}>
             {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
         </Row>
-        <Row title="Model" description={agent.models.length < 2 ? `${agent.label} picks its own model.` : "Default follows your Claude Code setting."} htmlFor="set-model">
+        <Row title="Model" description={agent.models.length < 2 ? `${agent.label} picks its own model.` : `Default uses the model set in ${agent.label}.`} htmlFor="set-model">
           <select id="set-model" className="set-select" value={s.defaultModel ?? ""} disabled={agent.models.length < 2} onChange={(e) => update({ defaultModel: e.target.value || null })}>
             {agent.models.map((m) => <option key={m.id ?? ""} value={m.id ?? ""}>{m.label}</option>)}
           </select>
@@ -259,15 +259,16 @@ function Agents() {
 const SHORTCUTS: [string, [string, string][]][] = [
   ["Anywhere", [["⌘ K", "Search everything, jump anywhere"], ["⌘ ,", "Settings"], ["⌃ 1 … ⌃ 9", "Switch section"], [`${PANEL_KEY} 1 … ${PANEL_KEY} 4`.replaceAll("+", ""), "Switch panel"]]],
   ["Arrows", [["← → ↑ ↓", "Move to the nearest thing that way: sidebar, bar, page, panes, cards"], ["→", "On a sidebar item, open that section"],
-    ["Enter", "Go into a pane, card or group; in an open one, arrows walk its buttons and scroll its chat"], ["Esc", "Step back out"]]],
-  ["Canvas", [["⌘ N", "New conversation"], ["Double-click", "New conversation at that spot"], ["Esc", "Shrink the open conversation"], ["⌘ W", "Close the open conversation"]]],
-  ["Chat", [["Enter", "Send"], ["⇧ Enter", "New line"], ["⌘ Enter", "Start a new conversation"], ["@", "Mention a file"], ["⌘ V or drop", "Attach images"]]],
-  ["Diff", [["⌘ ⇧ L", "Show or hide the chat"]]],
+    ["Enter", "Go into a pane, card or group; in an open one, arrows walk its buttons and scroll the conversation"], ["Esc", "Step back out"]]],
+  ["Canvas", [["⌘ N", "New conversation"], ["⌘ F", "Find a card"], ["Double-click", "New conversation at that spot"], ["Esc", "Shrink the open conversation"], ["⌘ W", "Close the open conversation"]]],
+  ["Focus", [["N", "New conversation"], ["F", "Enlarge the pane, or put it back"], ["Space", "Start or stop dictating"]]],
+  ["Conversation", [["Enter", "Send"], ["⇧ Enter", "New line"], ["⌘ Enter", "Start a new conversation"], ["@", "Mention a file"], ["⌘ V or drop", "Attach images"]]],
+  ["Diff", [["⌘ ⇧ L", "Show or hide the conversation"]]],
 ];
 
 function Shortcuts() {
   return (
-    <>
+    <div className="set-short">
       {SHORTCUTS.map(([group, rows]) => (
         <Section key={group} title={group}>
           {rows.map(([combo, what]) => (
@@ -275,7 +276,7 @@ function Shortcuts() {
           ))}
         </Section>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -285,8 +286,8 @@ function About() {
   return (
     <>
       <Section title="tandem">
-        <Row title="Version" description={version ? "The app and its local server." : "The local server is not answering."}><code className="set-mono">{version ?? "unknown"}</code></Row>
-        <Row title="Data" description="Panels, conversations, history and timeline: one SQLite file on this Mac."><code className="set-mono">~/.tandem/tandem.db</code></Row>
+        <Row title="Version" description={version ? "The app and its local server." : "tandem's background process is not answering. Restart the app."}><code className="set-mono">{version ?? "unknown"}</code></Row>
+        <Row title="Data" description="Everything is in one file on this computer."><code className="set-mono">~/.tandem/tandem.db</code></Row>
         <Row title="Secrets" description="Code host tokens and model provider keys live in the macOS Keychain (service “aide-forge”), never in the database or logs."><code className="set-mono">Keychain</code></Row>
       </Section>
     </>

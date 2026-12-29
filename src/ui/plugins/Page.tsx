@@ -1,6 +1,6 @@
 import { Loading } from "../shell/Loading";
 import type { MarketplaceInfo, PluginInfo } from "@shared/types";
-import { Download, Puzzle, RefreshCw, Search } from "lucide-react";
+import { Download, Plus, Puzzle, RefreshCw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import "../repos/repos.css";
 import { api } from "../lib/api";
@@ -15,6 +15,7 @@ export default function PluginsPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState("");
+  const [adding, setAdding] = useState(false);
   const load = () => {
     setLoading(true);
     api("GET /api/plugins").then((d) => { setData(d); setError(null); }, (err: Error) => setError(err.message)).finally(() => setLoading(false));
@@ -30,7 +31,7 @@ export default function PluginsPage() {
         <div className="page-head-in">
           <div>
             <h1>Plugins</h1>
-            <p className="page-sub">What Claude Code loads: {count("plugin")} plugins, {count("skill")} skills, {count("mcp")} MCP servers</p>
+            <p className="page-sub">{count("plugin")} plugins, {count("skill")} skills and {count("mcp")} MCP servers in Claude Code</p>
           </div>
           <span className="fill" />
           <label className="search plg-search">
@@ -41,14 +42,15 @@ export default function PluginsPage() {
           <button className="btn-ghost with-icon" onClick={load} disabled={loading}>
             <RefreshCw size={18} aria-hidden className={loading ? "spin" : undefined} /> Refresh
           </button>
+          <button className={adding || !data?.plugins.length ? "btn-ghost" : "btn-primary"} aria-expanded={adding || !data?.plugins.length} onClick={() => setAdding(!adding)}><Plus size={16} aria-hidden /> Add plugin</button>
         </div>
       </header>
       <div className="page-body">
-        <AddPlugin marketplaces={data?.marketplaces ?? []} onInstalled={load} />
+        {(adding || data?.plugins.length === 0) && <AddPlugin marketplaces={data?.marketplaces ?? []} onInstalled={load} />}
         {error && <p className="form-error" role="alert">{error}</p>}
         {!data && !error && <Loading label="Reading the plugins" />}
         {data && data.plugins.length === 0 && (
-          <EmptyState icon={Puzzle} title="Nothing installed yet" text="Claude Code has no plugins, skills or MCP servers configured. Add a plugin above." action="Refresh" onAction={load} />
+          <EmptyState icon={Puzzle} title="Nothing installed yet" text="Claude Code has no plugins, skills or MCP servers yet. Add a plugin above." action="Add plugin" onAction={() => document.getElementById("plg-add-input")?.focus()} />
         )}
         {data && data.plugins.length > 0 && shown.length === 0 && <p className="plg-none">Nothing matches “{q}”.</p>}
         {KINDS.map(({ kind, title }) => {
@@ -57,16 +59,7 @@ export default function PluginsPage() {
           return (
             <section key={kind} className="plg-kind" aria-label={title}>
               <h2>{title} <span className="dim">{ofKind.length}</span></h2>
-              {(["user", "project"] as const).map((scope) => {
-                const list = ofKind.filter((p) => p.scope === scope);
-                if (!list.length) return null;
-                return (
-                  <div key={scope}>
-                    <h3 className="plg-scope">{scope === "user" ? "User" : "Project"}</h3>
-                    <ul className="plg-grid">{list.map((p) => <Item key={p.id + (p.path ?? "")} p={p} />)}</ul>
-                  </div>
-                );
-              })}
+              <ul className="plg-list">{ofKind.map((p) => <Item key={p.scope + p.id + (p.path ?? "")} p={p} />)}</ul>
             </section>
           );
         })}
@@ -78,15 +71,18 @@ export default function PluginsPage() {
 function Item({ p }: { p: PluginInfo }) {
   return (
     <li className="plg-item" data-off={!p.enabled || undefined}>
-      <div className="plg-item-top">
-        <span className="plg-name">{p.name}</span>
-        {p.marketplace && <span className="plg-market">@{p.marketplace}</span>}
-        <span className="fill" />
-        {p.version && <code className="plg-version">{p.version}</code>}
-        {!p.enabled && <span className="badge">Disabled</span>}
-      </div>
-      {p.description && <p className="plg-desc" title={p.description}>{p.description}</p>}
-      {p.path && <code className="plg-path" title={p.path}>{tildePath(p.path)}</code>}
+      <details>
+        <summary>
+          <span className="plg-name">{p.name}</span>
+          <span className="plg-desc">{p.description}</span>
+          {p.scope === "project" && <span className="badge">This project</span>}
+          {!p.enabled && <span className="badge">Off</span>}
+          {p.version && <code className="plg-version">{p.version}</code>}
+        </summary>
+        {p.description && <p>{p.description}</p>}
+        {p.marketplace && <p>From {p.marketplace}</p>}
+        {p.path && <code className="plg-path">{tildePath(p.path)}</code>}
+      </details>
     </li>
   );
 }
@@ -126,13 +122,13 @@ function AddPlugin({ marketplaces, onInstalled }: { marketplaces: MarketplaceInf
     <form className="plg-add" onSubmit={install}>
       <div className="plg-add-row">
         <label htmlFor="plg-add-input" className="plg-add-label">Add a plugin</label>
-        <input id="plg-add-input" value={name} onChange={(e) => setName(e.target.value)} list="plg-markets" placeholder="name@marketplace"
+        <input id="plg-add-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} list="plg-markets" placeholder="name@marketplace"
           spellCheck={false} autoComplete="off" disabled={busy} />
         <datalist id="plg-markets">{suggestions(name, marketplaces).map((s) => <option key={s} value={s} />)}</datalist>
         <button className="btn-primary" disabled={busy || !valid}><Download size={18} aria-hidden /> {busy ? "Installing…" : "Install"}</button>
       </div>
       <p className="plg-note">
-        Installs with <code>claude plugin install</code> for your user. Changes apply to new conversations.
+        Runs <code>claude plugin install</code>. New conversations will use it.
         {marketplaces.length > 0 && <> Marketplaces: {marketplaces.map((m) => m.name).join(", ")}.</>}
       </p>
       <div aria-live="polite">

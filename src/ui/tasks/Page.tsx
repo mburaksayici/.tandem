@@ -3,11 +3,13 @@ import type { Task, TrackerAccount, TrackerKind } from "@shared/types";
 import { CircleAlert, ExternalLink as LinkIcon, ListTodo, Plus, RefreshCw, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { since } from "../canvas/time";
+import { agentOf } from "../chat/agents";
 import { api } from "../lib/api";
 import { NEW, setDraft } from "../lib/drafts";
 import { ExternalLink } from "../repos/ExternalLink";
 import "../repos/repos.css";
 import { accountKey, dueLabel, filterTasks, groupTasks, taskPrompt, type Filter } from "./model";
+import { getSettings } from "../settings/store";
 import "./tasks.css";
 import { TrackerLogo } from "./trackerIcons";
 import { TRACKERS, trackerInfo, type TrackerInfo } from "./trackers";
@@ -41,7 +43,7 @@ export default function TasksPage() {
         <div className="page-head-in">
           <div>
             <h1>Tasks</h1>
-            <p className="page-sub">{!accounts ? "Loading…" : accounts.length === 0 ? "Tasks assigned to you in Jira, Trello, Asana and others" : `${shown.length} of ${tasks.length} assigned to you`}{newest > 0 && ` · checked ${since(newest)}`}</p>
+            <p className="page-sub">{!accounts ? "Loading…" : accounts.length === 0 ? "Tasks assigned to you in Jira, Trello, Asana and others" : `${shown.length} of ${tasks.length} task${tasks.length === 1 ? "" : "s"}`}{newest > 0 && `, updated ${since(newest)}`}</p>
           </div>
           <span className="fill" />
           <label className="search tk-search"><Search size={16} aria-hidden /><input value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} placeholder="Search tasks" aria-label="Search tasks" /></label>
@@ -71,9 +73,9 @@ export default function TasksPage() {
         <div className="tk-list" role="list">
           {error && <p className="form-error" role="alert">{error}</p>}
           {(accounts ?? []).filter((a) => a.error && (filter.account === "all" || filter.account === accountKey(a))).map((a) => (
-            <p key={accountKey(a)} className="tk-banner" role="status"><CircleAlert size={16} aria-hidden /> {trackerInfo(a.kind).label}: {a.error === "token rejected" ? "the saved token was rejected. Connect it again." : `couldn't refresh (${a.error}).`}{a.taskCount > 0 && " Showing the last list."}</p>
+            <p key={accountKey(a)} className="tk-banner" role="status"><CircleAlert size={16} aria-hidden /> {a.error === "token rejected" ? `${trackerInfo(a.kind).label} refused your sign-in. Connect it again.` : `Couldn't update ${trackerInfo(a.kind).label}: ${a.error}.`}{a.taskCount > 0 && " Showing the last list."}</p>
           ))}
-          {shown.length === 0 && accounts && <p className="tk-none">{accounts.length === 0 ? "Pick a tracker on the left to bring in the tasks assigned to you." : tasks.length === 0 ? "Nothing assigned to you." : "No task matches."}</p>}
+          {shown.length === 0 && accounts && <p className="tk-none">{accounts.length === 0 ? "Pick a tracker on the left to bring in the tasks assigned to you." : tasks.length === 0 ? "No tasks are assigned to you." : `No task matches. Clear the filters to see all ${tasks.length}.`}</p>}
           {groupTasks(shown).map((g) => (
             <section key={g.category}>
               <h2 className="tk-group">{GROUP[g.category]} <span>{g.tasks.length}</span></h2>
@@ -98,7 +100,7 @@ function Row({ task: t, selected, onSelect }: { task: Task; selected: boolean; o
       <code className="tk-key">{t.key}</code>
       <span className="tk-title">{t.title}</span>
       {t.project && <span className="tk-project">{t.project}</span>}
-      <span className="badge" data-kind={t.category === "doing" ? "accent" : undefined}>{t.status}</span>
+      {t.status.toLowerCase() !== GROUP[t.category]!.toLowerCase() && <span className="badge">{t.status}</span>}
       {due && <span className="tk-due" data-overdue={due.overdue}>{due.text}</span>}
     </button>
   );
@@ -111,13 +113,12 @@ function Detail({ task: t, onClose }: { task: Task; onClose: () => void }) {
   return (
     <aside className="tk-detail" aria-label="Task">
       <button className="tk-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
-      <p className="tk-detail-key"><Mark kind={t.kind} size={20} /> {trackerInfo(t.kind).label} · <code>{t.key}</code></p>
+      <p className="tk-detail-key"><Mark kind={t.kind} size={20} /> <ExternalLink href={t.url} className="link-btn">{t.key} in {trackerInfo(t.kind).label} <LinkIcon size={14} aria-hidden /></ExternalLink></p>
       <h2>{t.title}</h2>
       {t.description && <p className="tk-desc">{t.description}</p>}
       <dl>{fields.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div className="tk-actions">
-        <ExternalLink href={t.url} className="btn-primary with-icon"><LinkIcon size={16} aria-hidden /> Open in {trackerInfo(t.kind).label}</ExternalLink>
-        <button className="btn-ghost with-icon" onClick={ask}><Sparkles size={16} aria-hidden /> Work on this with Claude</button>
+        <button className="btn-primary with-icon" onClick={ask}><Sparkles size={16} aria-hidden /> Work on this with {agentOf(getSettings().defaultAgent).label}</button>
       </div>
     </aside>
   );
@@ -146,7 +147,7 @@ function Connect({ info, onClose, onSaved }: { info: TrackerInfo; onClose: () =>
         {info.host && <label>{info.host.label}<input value={host} onChange={(e) => setHost(e.target.value)} placeholder={info.host.placeholder} required autoFocus spellCheck={false} /></label>}
         {info.extra && <label>{info.extra.label}<input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder={info.extra.placeholder} required={info.kind === "trello"} spellCheck={false} /></label>}
         <label>{info.secretLabel}<input type="password" value={token} onChange={(e) => setToken(e.target.value)} required minLength={8} autoComplete="off" autoFocus={!info.host} /></label>
-        {info.help && <ExternalLink href={info.help} className="link-btn">Where do I find this? ↗</ExternalLink>}
+        {info.help && <ExternalLink href={info.help} className="link-btn">Where do I find this?</ExternalLink>}
         <p className="dim tk-note">Stored in your macOS keychain. tandem reads the tasks assigned to you, and creates one only when you ask.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="tk-dialog-actions">
@@ -173,7 +174,7 @@ function Picker({ account, onClose }: { account: TrackerAccount; onClose: () => 
     <div className="tk-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="pop tk-dialog" role="dialog" aria-label={`Choose ${info.picks}`}>
         <h2><Mark kind={account.kind} size={28} /> Choose {info.picks}</h2>
-        <p className="dim">{info.picksRequired ? "Only what you tick is read." : "Tick none to read every board you can see (uses more of your API quota)."}</p>
+        <p className="dim">{info.picksRequired ? "Only the ones you choose are read." : "Choose none to watch every board. That uses more of your request limit there."}</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         {!choices && !error && <Loading label="Loading" />}
         <ul className="tk-choices">
@@ -216,18 +217,18 @@ function NewTask({ accounts, onClose }: { accounts: TrackerAccount[]; onClose: (
     <div className="tk-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form className="pop tk-dialog" onSubmit={submit} role="dialog" aria-label="New task">
         <h2><Mark kind={account.kind} size={28} /> New task</h2>
-        <label>Tracker<select value={acct} onChange={(e) => setAcct(e.target.value)}>{accounts.map((a) => <option key={accountKey(a)} value={accountKey(a)}>{trackerInfo(a.kind).label} · {a.login ?? a.host}</option>)}</select></label>
-        <label>Where<select value={place} onChange={(e) => setPlace(e.target.value)} required disabled={!places?.length}>
+        <label>Tracker<select value={acct} onChange={(e) => setAcct(e.target.value)}>{accounts.map((a) => <option key={accountKey(a)} value={accountKey(a)}>{trackerInfo(a.kind).label}, {a.login ?? a.host}</option>)}</select></label>
+        <label>Add to<select value={place} onChange={(e) => setPlace(e.target.value)} required disabled={!places?.length}>
           {!places ? <option>Loading…</option> : places.length === 0 ? <option>Nothing to add to</option> : places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select></label>
         <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={500} autoFocus /></label>
         <label>Notes<textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} maxLength={20000} /></label>
         <p className="dim tk-note">It is assigned to you, so it shows up in this list.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
-        {made && <p role="status">Created. {made.startsWith("http") && <ExternalLink href={made} className="link-btn">Open ↗</ExternalLink>}</p>}
+        {made && <p role="status">Created. {made.startsWith("http") && <ExternalLink href={made} className="link-btn">Open in {trackerInfo(account.kind).label}</ExternalLink>}</p>}
         <div className="tk-dialog-actions">
           <button type="button" className="btn-ghost" onClick={onClose}>{made ? "Close" : "Cancel"}</button>
-          {!made && <button className="btn-primary" disabled={busy || !place || !title.trim()}>{busy ? "Creating…" : "Create"}</button>}
+          {!made && <button className="btn-primary" disabled={busy || !place || !title.trim()}>{busy ? "Creating…" : "Create task"}</button>}
         </div>
       </form>
     </div>

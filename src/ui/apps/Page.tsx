@@ -1,5 +1,5 @@
 import type { InternalApp } from "@shared/types";
-import { AppWindow, Camera, ExternalLink as LinkIcon, Pencil, Play, Plus, ScrollText, Square, X } from "lucide-react";
+import { AppWindow, Camera, Ellipsis, ExternalLink as LinkIcon, Pencil, Play, Plus, ScrollText, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, openExternal } from "../repos/ExternalLink";
 import "../repos/repos.css";
@@ -8,6 +8,7 @@ import { api, serverUrl, subscribe } from "../lib/api";
 import "../panels/panels.css";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
+import { Menu } from "../shell/Menu";
 import { AppForm, type FormSeed } from "./AppForm";
 import "./apps.css";
 import { extraApi } from "./client";
@@ -78,29 +79,28 @@ export default function AppsPage() {
         <div className="page-head-in">
           <div>
             <h1>Apps</h1>
-            <p className="page-sub">Internal tools your conversations built or ran: how to start them and what they look like.</p>
+            <p className="page-sub">Apps your conversations built, ready to run.</p>
           </div>
           <span className="fill" />
-          <button className="btn-ghost with-icon" onClick={newApp} disabled={!active}><Plus size={18} aria-hidden /> Add app</button>
+          <button className={apps?.length ? "btn-primary" : "btn-ghost"} onClick={newApp} disabled={!active}><Plus size={18} aria-hidden /> Add app</button>
         </div>
       </header>
       <div className="page-body">
         {flagging && <p className="app-flagging" role="status"><span className="spin-dot" /> Reading the conversation to find how to run its app…</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
         {apps?.length === 0 && !flagging && (
-          <EmptyState icon={AppWindow} title="No internal apps yet"
-            text="Open a conversation that built or ran an app and press “Save as app” in its header. When a conversation starts a dev server, tandem offers to save it for you."
-            action="Add an app by hand" onAction={newApp} />
+          <EmptyState icon={AppWindow} title="No apps yet"
+            text="When a conversation starts a dev server, tandem offers to save it here. You can also choose Save as an app in any conversation's menu."
+            action="Add app" onAction={newApp} />
         )}
         <div className="app-grid">
           {apps?.map((a) => (
             <article key={a.id} className="app-tile" aria-label={a.name}>
-              <button className="app-shot" onClick={() => appLink(a) && openExternal(appLink(a)!)} disabled={!a.running || !appLink(a)}
-                title={a.running && appLink(a) ? `Open ${appLink(a)}` : undefined}>
-                {a.screenshotPath
-                  ? <img src={serverUrl(`/api/apps/${a.id}/screenshot.png?v=${shotVersion[a.id] ?? 0}`)} alt={`Screenshot of ${a.name}`} />
-                  : <span className="app-shot-none"><Camera size={28} aria-hidden />{a.running ? "Capturing once it answers…" : "Run it to capture a screenshot"}</span>}
-              </button>
+              {a.screenshotPath && (
+                <button className="app-shot" onClick={() => appLink(a) && openExternal(appLink(a)!)} disabled={!a.running || !appLink(a)} title={a.running && appLink(a) ? `Open ${appLink(a)}` : undefined}>
+                  <img src={serverUrl(`/api/apps/${a.id}/screenshot.png?v=${shotVersion[a.id] ?? 0}`)} alt={`Picture of ${a.name}`} />
+                </button>
+              )}
               <div className="app-info">
                 <div className="app-top">
                   <h2>{a.name}</h2>
@@ -109,21 +109,19 @@ export default function AppsPage() {
                   <span className="dim">{panelName(a.panelId)}</span>
                 </div>
                 <code className="app-run" title={a.cwd}><span className="dim">$</span> {a.run}</code>
-                <div className="app-meta">
-                  <code title={a.cwd}>{a.cwd}</code>
-                  {appLink(a) && <ExternalLink href={appLink(a)} className="app-url">{appLink(a)}</ExternalLink>}
-                </div>
                 <div className="app-actions">
-                  {a.running
-                    ? <button className="btn-ghost with-icon" onClick={() => act(a, "stop")} disabled={!!busy[a.id]}><Square size={16} aria-hidden /> Stop</button>
-                    : <button className="btn-primary" onClick={() => act(a, "run")} disabled={!!busy[a.id]}><Play size={16} aria-hidden /> Run</button>}
-                  <button className="btn-ghost with-icon" onClick={() => openExternal(appLink(a)!)} disabled={!a.running || !appLink(a)}><LinkIcon size={16} aria-hidden /> Open</button>
-                  <button className="btn-ghost with-icon" onClick={() => act(a, "screenshot")} disabled={!a.running || !!busy[a.id]}>
-                    <Camera size={16} aria-hidden className={busy[a.id] === "screenshot" ? "spin" : undefined} /> {busy[a.id] === "screenshot" ? "Capturing…" : "Screenshot"}
-                  </button>
+                  {a.running ? <>
+                    {appLink(a) && <button className="btn-ghost with-icon" title={appLink(a)!} onClick={() => openExternal(appLink(a)!)}><LinkIcon size={16} aria-hidden /> Open</button>}
+                    <button className="btn-ghost with-icon" onClick={() => act(a, "stop")} disabled={!!busy[a.id]}><Square size={16} aria-hidden /> Stop</button>
+                  </> : <button className="btn-ghost with-icon" onClick={() => act(a, "run")} disabled={!!busy[a.id]}><Play size={16} aria-hidden /> Run</button>}
+                  {busy[a.id] === "screenshot" && <span className="dim" role="status">Taking a picture…</span>}
                   <span className="fill" />
-                  <button className="btn-ghost with-icon" onClick={() => setLogsFor(a)}><ScrollText size={16} aria-hidden /> Logs</button>
-                  <button className="btn-ghost with-icon" onClick={() => setForm({ app: a })}><Pencil size={16} aria-hidden /> Edit</button>
+                  {a.running && appLink(a) && <ExternalLink href={appLink(a)} className="app-url">{appLink(a)}</ExternalLink>}
+                  <Menu label={`More for ${a.name}`} title="More" className="head-icon" button={<Ellipsis size={18} aria-hidden />}>
+                    <button role="menuitem" onClick={() => setLogsFor(a)}><ScrollText size={16} aria-hidden /> Logs</button>
+                    {a.running && <button role="menuitem" disabled={!!busy[a.id]} onClick={() => act(a, "screenshot")}><Camera size={16} aria-hidden /> Take a picture</button>}
+                    <button role="menuitem" onClick={() => setForm({ app: a })}><Pencil size={16} aria-hidden /> Edit</button>
+                  </Menu>
                 </div>
               </div>
             </article>

@@ -4,6 +4,7 @@ import { CircleAlert, ExternalLink as LinkIcon, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, subscribe } from "../lib/api";
 import { ExternalLink } from "../repos/ExternalLink";
+import { RemoveButton } from "./RemoveButton";
 import { ForgeIcon } from "../repos/ForgeIcon";
 import { FORGES, type ForgeInfo } from "../repos/forges";
 
@@ -111,13 +112,13 @@ function Host(props: { info: ForgeInfo; accounts: ForgeAccount[]; form: string |
         <div key={a.host} className="host-acct" data-ok={a.connected && !a.error ? "" : undefined} data-err={a.error ? "" : undefined}>
           <span className="host-dot" aria-hidden />
           <div className="host-acct-text">
-            <span><code>{a.host}</code>{a.connected && a.login && <span className="dim"> · signed in as </span>}{a.connected && a.login && <b>{a.login}</b>}{!a.connected && <span className="dim"> · not signed in</span>}</span>
+            <span><code>{a.host}</code>{a.connected && a.login && <span className="dim"> signed in as </span>}{a.connected && a.login && <b>{a.login}</b>}{!a.connected && <span className="dim"> not signed in</span>}</span>
             {a.error && <span className="host-err">{a.error}</span>}
           </div>
           {a.connected && <span className="host-chip" title="Where tandem found this sign-in">{sourceLabel(a)}</span>}
           <div className="host-actions">
-            {(!a.connected || a.source === "saved") && <button className="btn-ghost set-small-btn" onClick={() => props.onForm(a.host)}>{a.connected ? "Replace" : "Connect"}</button>}
-            {a.source === "saved" && <button className="btn-ghost set-small-btn host-remove" disabled={busy === a.host} onClick={() => void remove(a)}>Remove</button>}
+            {(!a.connected || a.source === "saved") && <button className="btn-ghost set-small-btn" onClick={() => props.onForm(a.host)}>{a.connected ? "Change token" : "Connect"}</button>}
+            {a.source === "saved" && <RemoveButton label="Disconnect" ask={`Disconnect ${a.host}?`} disabled={busy === a.host} onRemove={() => void remove(a)} />}
           </div>
         </div>
       ))}

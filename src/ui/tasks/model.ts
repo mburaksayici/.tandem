@@ -25,10 +25,10 @@ export function groupTasks(tasks: Task[]): { category: TaskCategory; tasks: Task
 
 const DAY = 86_400_000;
 
-/** "Overdue 3d", "Today", "Tomorrow", "Mar 4"; due dates are UTC midnight, so compare against today's UTC midnight. */
+/** "3 days overdue", "Today", "Tomorrow", "Mar 4"; due dates are UTC midnight, so compare against today's UTC midnight. */
 export function dueLabel(due: number, now = Date.now()): { text: string; overdue: boolean } {
   const days = Math.round((due - Math.floor(now / DAY) * DAY) / DAY);
-  if (days < 0) return { text: `Overdue ${-days}d`, overdue: true };
+  if (days < 0) return { text: `${-days} day${days === -1 ? "" : "s"} overdue`, overdue: true };
   if (days === 0) return { text: "Today", overdue: false };
   if (days === 1) return { text: "Tomorrow", overdue: false };
   return { text: new Date(due).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" }), overdue: false };

@@ -1,4 +1,5 @@
 import type { Conversation } from "@shared/types";
+import { StateBadge } from "../canvas/StateBadge";
 import { ageLabel, snippetParts } from "./format";
 
 /** Snippet with its matches highlighted; rendered as text, never as HTML. */
@@ -6,9 +7,9 @@ export const Snippet = ({ snippet }: { snippet: string }) => (
   <>{snippetParts(snippet).map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text))}</>
 );
 
-/** Marks the exception only: most of History is closed work, so "Closed" on every row would be noise. */
+/** Marks the exception only: open work that is going on, waits or failed. Open or closed is said by the button that acts on it. */
 export const Status = ({ conv }: { conv: Conversation }) =>
-  conv.status === "open" ? <span className="hstatus" data-status="open">On canvas</span> : null;
+  conv.status === "open" && ["running", "needs-you", "error"].includes(conv.state) ? <StateBadge state={conv.state} /> : null;
 
 /** "5 months ago", exact date and time on hover. */
 export const Age = ({ ts }: { ts: number }) => (

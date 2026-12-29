@@ -36,9 +36,9 @@ export function AppForm({ seed, folders, onDone, onCancel }: { seed: FormSeed; f
   };
 
   return (
-    <dialog ref={dialog} className="pop modal" aria-label={app ? `Edit ${app.name}` : "New internal app"} onCancel={(e) => { e.preventDefault(); onCancel(); }}>
+    <dialog ref={dialog} className="pop modal" aria-label={app ? `Edit ${app.name}` : "Add app"} onCancel={(e) => { e.preventDefault(); onCancel(); }}>
       <form className="modal-body app-form" onSubmit={submit}>
-        <h2>{app ? `Edit ${app.name}` : "Save an internal app"}</h2>
+        <h2>{app ? `Edit ${app.name}` : "Add app"}</h2>
         {"note" in seed && seed.note && <p className="app-form-note">{seed.note}</p>}
         <label className="field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Billing admin" autoFocus required maxLength={80} /></label>
         <label className="field"><span>Folder to run in</span>
@@ -52,7 +52,7 @@ export function AppForm({ seed, folders, onDone, onCancel }: { seed: FormSeed; f
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <footer className="modal-foot">
-          <span className="dim">The command runs in your login shell, only when you press Run.</span>
+          <span className="dim">The command runs only when you press Run.</span>
           <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>
           <button className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Save app"}</button>
         </footer>

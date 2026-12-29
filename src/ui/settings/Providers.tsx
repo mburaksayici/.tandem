@@ -6,6 +6,7 @@ import { AGENTS } from "../chat/agents";
 import { api } from "../lib/api";
 import { ExternalLink } from "../repos/ExternalLink";
 import { Row, Section } from "./Page";
+import { RemoveButton } from "./RemoveButton";
 import { PRESETS, PROTOCOL, PROTOCOL_LABEL } from "./presets";
 
 const PROTOCOLS = Object.keys(PROTOCOL_LABEL) as ProviderProtocol[];
@@ -31,7 +32,7 @@ export function Providers() {
           if (!protocol) return null; // signs in on its own only; nothing to route
           const fits = list.filter((p) => p.endpoints[protocol]);
           return (
-            <Row key={a.id} title={a.label} description={`Speaks ${PROTOCOL_LABEL[protocol]}.`} htmlFor={`prov-${a.id}`}>
+            <Row key={a.id} title={a.label} description={`Works with ${PROTOCOL_LABEL[protocol]} services.`} htmlFor={`prov-${a.id}`}>
               <select id={`prov-${a.id}`} className="set-select" value={list.find((p) => p.agents.includes(a.id))?.id ?? ""}
                 onChange={(e) => void act(() => api("POST /api/providers/bind", { body: { agent: a.id, providerId: e.target.value || null } }))}>
                 <option value="">Its own sign-in</option>
@@ -42,7 +43,7 @@ export function Providers() {
         })}
       </Section>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <Section title="Providers" description="Any vendor or gateway with an Anthropic, OpenAI-compatible or Gemini endpoint. Keys stay in the macOS Keychain."
+      <Section title="Providers" description="Any service that works like Anthropic, OpenAI or Gemini. Keys stay in the macOS Keychain."
         action={form === null && <button className="btn-ghost" onClick={() => setForm("new")}><Plus size={16} aria-hidden /> Add provider</button>}>
         {list.length === 0 && form === null && <Row title="No providers yet" description="Agents use their own sign-in until you add one." />}
         {list.map((p) => (
@@ -54,7 +55,7 @@ export function Providers() {
             </div>
             <div className="host-actions">
               <button className="btn-ghost set-small-btn" onClick={() => setForm(p)}>Edit</button>
-              <button className="btn-ghost set-small-btn host-remove" onClick={() => confirm(`Remove ${p.name} and its key?`) && void act(() => api("DELETE /api/providers/:id", { params: { id: p.id } }))}>Remove</button>
+              <RemoveButton label="Remove" ask={`Remove ${p.name}?`} title={`Deletes its key.${p.agents.length ? " The agents using it go back to their own sign-in." : ""}`} onRemove={() => void act(() => api("DELETE /api/providers/:id", { params: { id: p.id } }))} />
             </div>
           </div>
         ))}

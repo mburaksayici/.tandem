@@ -1,6 +1,6 @@
 /* ---- Tasks: tracker rail | one merged list | detail ---- */
 .tk { height: 100%; display: flex; flex-direction: column; --pcol: 1560px; --mono: "JetBrains Mono Variable", ui-monospace, monospace; }
-.tk-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 264px minmax(0, 1fr) auto; }
+.tk-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 232px minmax(0, 1fr) auto; }
 
 .tk-logo { flex: none; }
 
@@ -28,10 +28,12 @@
 .tk-project { flex: none; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--text-faint); }
 .tk-due { flex: none; min-width: 72px; text-align: right; font-size: var(--t-meta); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .tk-due[data-overdue="true"] { color: var(--err); font-weight: 600; }
+/* a task is open: the others keep their names, and give up the rest */
+.tk-main:has(.tk-detail) .tk-row > :is(.tk-project, .badge) { display: none; }
 .tk-none { padding: var(--s8) 0; text-align: center; font-size: var(--t-body); color: var(--text-dim); }
 .tk-banner { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--warn-soft); font-size: var(--t-ui); }
 
-.tk-detail { position: relative; width: 380px; margin: 0 var(--s4) var(--s4) 0; padding: var(--s5); border-radius: var(--r3); background: var(--surface); box-shadow: var(--shadow-card); overflow-y: auto; }
+.tk-detail { position: relative; width: 360px; margin: 0 var(--s4) var(--s4) 0; padding: var(--s5); border-radius: var(--r3); background: var(--surface); box-shadow: var(--shadow-card); overflow-y: auto; }
 .tk-close { position: absolute; top: var(--s4); right: var(--s4); display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--r1); background: none; color: var(--text-dim); }
 .tk-close:hover { background: var(--fill-1); color: var(--text); }
 .tk-detail-key { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s3); font-size: var(--t-ui); color: var(--text-dim); }
