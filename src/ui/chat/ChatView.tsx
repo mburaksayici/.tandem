@@ -1,3 +1,4 @@
+import { keys } from "../lib/keys";
 import { append, isDictating, MicButton, takeDictation, useLive } from "./Dictation";
 import type { CodeRef, Conversation, Folder, TurnDiff } from "@shared/types";
 import { AppWindow, ArrowDown, ArrowUp, AtSign, Check, ChevronDown, Code, Copy, FileDiff, FileText, FolderPlus, GitCompare, GitFork, ImagePlus, Maximize2, Minimize2, Plus, Reply, Square, X } from "lucide-react";
@@ -408,7 +409,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
           ? <button className="icon-btn" aria-label="Full screen" title="Full screen (F)" onClick={props.onExpand}><Maximize2 size={18} aria-hidden /></button>
           : <button className="icon-btn" aria-label="Back to small window" title="Back to small window" onClick={props.onCollapse}><Minimize2 size={18} aria-hidden /></button>}
         {props.onExpand && <button className="icon-btn" aria-label="Hide window" title="Hide window (Esc)" onClick={props.onCollapse}><ChevronDown size={18} aria-hidden /></button>}
-        <button className="icon-btn" aria-label="Close conversation" title="Close: moves it to History (⌘W)" onClick={props.onClose}><X size={18} aria-hidden /></button>
+        <button className="icon-btn" aria-label="Close conversation" title={`Close: moves it to History (${keys("⌘W")})`} onClick={props.onClose}><X size={18} aria-hidden /></button>
       </header>}
 
       <div className="chat-body"><div className="chat-main">
@@ -438,7 +439,7 @@ export function ChatView(props: { conv: Conversation; folders: Folder[]; latestO
           })}
           {conv.state === "running" && !chat.streaming && <p className="working" aria-live="polite"><StateBadge state="running" />Working…</p>}
           {chat.permissions.map((p) => (
-            <PermissionCard key={p.id} request={p} folders={props.folders} onAnswer={(...a) => chat.answer(p, ...a)} />
+            <PermissionCard key={p.id} request={p} agent={conv.agent} folders={props.folders} onAnswer={(...a) => chat.answer(p, ...a)} />
           ))}
           {chat.error && <p className="form-error" role="alert">{chat.error}</p>}
         </div>

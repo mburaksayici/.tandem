@@ -1,3 +1,4 @@
+import { keys } from "../lib/keys";
 import type { Conversation } from "@shared/types";
 import { Archive, Download, FolderGit2, Hash, Inbox, Maximize2, Minimize2, Plus, SquarePen, User, X } from "lucide-react";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -19,7 +20,7 @@ import "./channels.css";
 import { channelsOf, dayLabel, GENERAL, isPing, nextPing, pingsOf, waits } from "./pings";
 import { Choice, NewConversation, startIn, type Started } from "./NewConversation";
 import { StateBadge } from "./StateBadge";
-import { ago } from "./time";
+import { since } from "./time";
 
 const CHANNEL_KEY = "tandem.channel."; // + panel id: the channel last read there
 let kept = { panelId: "", catchUp: false, thread: null as string | null }; // what a remount (another section, a ping in another panel) comes back to; a panel picked by hand starts at its channel
@@ -130,7 +131,7 @@ export function Channels() {
         <span className="msg-text">{c.prompt || c.title || "New conversation"}</span>
         <span className="msg-thread" data-waiting={asks || undefined}>
           <AgentIcon agent={c.agent} size={18} />
-          <span>{asks ? `${agent} is waiting for your answer` : c.state === "running" ? `${agent} is replying…` : `${c.turns} ${c.turns === 1 ? "reply" : "replies"}, last ${ago(c.updatedAt)}`}</span>
+          <span>{asks ? `${agent} is waiting for your answer` : c.state === "running" ? `${agent} is replying…` : `${c.turns} ${c.turns === 1 ? "reply" : "replies"}, ${since(c.updatedAt)}`}</span>
           <StateBadge state={c.state} />
           {step && !asks && <span className="msg-step">{step.text}</span>}
         </span>
@@ -150,7 +151,7 @@ export function Channels() {
         <nav className="channel-list" aria-label="Channels">
           <header>
             <h2>{active?.name}</h2>
-            <button className="icon-btn" disabled={!active} aria-label="New conversation" title="New conversation  ⌘N" aria-keyshortcuts="Meta+N" onClick={() => compose(channel?.id ?? GENERAL)}><SquarePen size={17} aria-hidden /></button>
+            <button className="icon-btn" disabled={!active} aria-label="New conversation" title={`New conversation  ${keys("⌘N")}`} aria-keyshortcuts="Meta+N" onClick={() => compose(channel?.id ?? GENERAL)}><SquarePen size={17} aria-hidden /></button>
           </header>
           <button className="side-item" aria-current={catchUp ? "page" : undefined} data-unread={pings.length > 0 || undefined} onClick={() => { setCatchUp(true); setThread(null); setWide(false); }}>
             <Inbox size={16} aria-hidden /><span className="side-label">Catch up</span>{pings.length > 0 && <span className="side-badge" data-quiet={!pings.some(waits) || undefined}>{pings.length}</span>}
@@ -192,7 +193,7 @@ export function Channels() {
             <h1>{catchUp ? "Catch up" : channel?.name}</h1>
             <span className="page-head-fill" />
             {(error || data.error) && <span className="form-error" role="alert">{error || data.error}</span>}
-            {catchUp && pings.length > 0 && <span className="messages-hint">Next ping <kbd>{navigator.platform.startsWith("Mac") ? "⌥⇧↓" : "Alt+Shift+↓"}</kbd></span>}
+            {catchUp && pings.length > 0 && <span className="messages-hint">Next ping <kbd>{keys("⌥⇧↓")}</kbd></span>}
             {catchUp && unread.length > 0 && <button className="btn-ghost" title="Conversations waiting for your answer stay" onClick={() => unread.forEach((c) => data.clear(c.id))}>Mark all as read</button>}
           </header>
           {catchUp ? (
@@ -204,7 +205,7 @@ export function Channels() {
                       {message(c, `${panels.length > 1 ? `${panelName(c.panelId)} › ` : ""}#${channelName(c)}`)}
                       {/* answered right here, unless its thread beside the list already asks */}
                       {c.id !== conv?.id && waiting.find((w) => w.conv.id === c.id)?.requests.map((r) => (
-                        <div key={r.id} className="msg-ask"><PermissionCard request={r} folders={data.folders[c.panelId] ?? []}
+                        <div key={r.id} className="msg-ask"><PermissionCard request={r} agent={c.agent} folders={data.folders[c.panelId] ?? []}
                           onAnswer={(...a) => answerPermission(r, ...a).catch((err: Error) => setError(err.message))} /></div>
                       ))}
                     </div>

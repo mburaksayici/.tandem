@@ -1,7 +1,8 @@
+import { keys, PANEL_KEY } from "../lib/keys";
 import type { AgentKind, PermissionMode } from "@shared/types";
 import { Bell, Bot, Check, Cpu, GitPullRequest, Info, Keyboard, Monitor, Moon, Palette, Play, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AGENTS, agentOf, MODES } from "../chat/agents";
+import { AGENTS, agentOf, modesOf } from "../chat/agents";
 import { api } from "../lib/api";
 import { beep } from "../lib/beep";
 import { CodeHosts } from "./CodeHosts";
@@ -242,7 +243,7 @@ function Agents() {
       </Section>
       <Section title="Permissions" description="How much a new conversation may do before it asks you.">
         <div className="set-choices" role="radiogroup" aria-label="Permission mode">
-          {MODES.map((m) => (
+          {modesOf(s.defaultAgent).map((m) => (
             <button key={m.id} role="radio" aria-checked={s.defaultMode === m.id} className="set-choice" data-risky={m.id === "bypassPermissions" || undefined}
               onClick={() => update({ defaultMode: m.id as PermissionMode })}>
               <span className="set-radio" aria-hidden />
@@ -256,7 +257,7 @@ function Agents() {
 }
 
 const SHORTCUTS: [string, [string, string][]][] = [
-  ["Anywhere", [["⌘ K", "Search everything, jump anywhere"], ["⌘ ,", "Settings"], ["⌃ 1 … ⌃ 8", "Switch section"], ["⌘ 1 … ⌘ 4", "Switch panel"]]],
+  ["Anywhere", [["⌘ K", "Search everything, jump anywhere"], ["⌘ ,", "Settings"], ["⌃ 1 … ⌃ 9", "Switch section"], [`${PANEL_KEY} 1 … ${PANEL_KEY} 4`.replaceAll("+", ""), "Switch panel"]]],
   ["Arrows", [["← → ↑ ↓", "Move to the nearest thing that way: sidebar, bar, page, panes, cards"], ["→", "On a sidebar item, open that section"],
     ["Enter", "Go into a pane, card or group; in an open one, arrows walk its buttons and scroll its chat"], ["Esc", "Step back out"]]],
   ["Canvas", [["⌘ N", "New conversation"], ["Double-click", "New conversation at that spot"], ["Esc", "Shrink the open conversation"], ["⌘ W", "Close the open conversation"]]],
@@ -269,8 +270,8 @@ function Shortcuts() {
     <>
       {SHORTCUTS.map(([group, rows]) => (
         <Section key={group} title={group}>
-          {rows.map(([keys, what]) => (
-            <Row key={what} title={what}><span className="set-keys">{keys.split(" ").map((k, i) => (k === "…" ? <span key={i} className="dim">…</span> : <kbd key={i}>{k}</kbd>))}</span></Row>
+          {rows.map(([combo, what]) => (
+            <Row key={what} title={what}><span className="set-keys">{combo.split(" ").map((k, i) => (k === "…" ? <span key={i} className="dim">…</span> : <kbd key={i}>{keys(k)}</kbd>))}</span></Row>
           ))}
         </Section>
       ))}

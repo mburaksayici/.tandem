@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { ExternalLink } from "../repos/ExternalLink";
 import { AgentIcon } from "./AgentIcon";
-import { agentOf, EFFORTS, MODES } from "./agents";
+import { agentOf, EFFORTS, modesOf } from "./agents";
 import { Select } from "./Select";
 
 type Patch = { model?: string | null; folderIds?: string[]; permissionMode?: PermissionMode; effort?: Effort | null; thinking?: boolean; remote?: boolean };
@@ -43,7 +43,7 @@ export function ConvSettings({ conv, onError }: { conv: Conversation; onError: (
   return (
     <div className="conv-settings">
       <span className="conv-agent" title={agent.label}><AgentIcon agent={conv.agent} /></span>
-      <Select label="Permission mode" value={conv.permissionMode} options={MODES.map((m) => ({ value: m.id, label: m.label, hint: m.hint }))}
+      <Select label="Permission mode" value={conv.permissionMode} options={modesOf(conv.agent).map((m) => ({ value: m.id, label: m.label, hint: m.hint }))}
         onChange={(v) => void patch({ permissionMode: v as PermissionMode })} />
       <Select className="conv-model" label="Model" title={agent.label} value={conv.model ?? ""} disabled={agent.models.length < 2}
         options={agent.models.map((m) => ({ value: m.id ?? "", label: m.label }))} onChange={(v) => void patch({ model: v || null })} />

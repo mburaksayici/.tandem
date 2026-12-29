@@ -1,4 +1,5 @@
-import type { Folder, PermissionMode, PermissionRequest } from "@shared/types";
+import { agentOf } from "./agents";
+import type { AgentKind, Folder, PermissionMode, PermissionRequest } from "@shared/types";
 import { Check, ChevronDown, ChevronUp, Copy, ListChecks, Save } from "lucide-react";
 import { useContext, useState } from "react";
 import { api } from "../lib/api";
@@ -39,8 +40,9 @@ function PlanTools({ plan, open, onToggle }: { plan: string; open: boolean; onTo
 }
 
 /** The agent waits on this: allow or deny one tool call, with an optional note to the agent. */
-export function PermissionCard(props: { request: PermissionRequest; folders: Folder[]; onAnswer: (allow: boolean, message?: string, mode?: PermissionMode) => Promise<unknown> }) {
+export function PermissionCard(props: { request: PermissionRequest; agent: AgentKind; folders: Folder[]; onAnswer: (allow: boolean, message?: string, mode?: PermissionMode) => Promise<unknown> }) {
   const { toolName } = props.request;
+  const name = agentOf(props.agent).label;
   const input = (props.request.input ?? {}) as Record<string, unknown>;
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,7 +59,7 @@ export function PermissionCard(props: { request: PermissionRequest; folders: Fol
         <header className="perm-head"><ListChecks size={18} aria-hidden /> Proposed plan<PlanTools plan={input.plan} open={planOpen} onToggle={() => setPlanOpen(!planOpen)} /></header>
         {planOpen && <div className="perm-plan-body"><Prose text={input.plan} /></div>}
         <div className="perm-actions">
-          <input className="perm-note" placeholder="What should change? Claude keeps planning" aria-label="Changes to the plan" value={note} onChange={(e) => setNote(e.target.value)}
+          <input className="perm-note" placeholder={`What should change? ${name} keeps planning`} aria-label="Changes to the plan" value={note} onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && note.trim() && answer(false)} />
           <button className="btn-ghost" disabled={busy} onClick={() => answer(false, note.trim() || "Keep planning; do not start yet.")}>Keep planning</button>
           <button className="btn-primary" disabled={busy} onClick={() => answer(true, "")}>Approve and start</button>
@@ -71,8 +73,8 @@ export function PermissionCard(props: { request: PermissionRequest; folders: Fol
   if (questions?.[0]) {
     const q = questions[0];
     return (
-      <section className="perm" role="alertdialog" aria-label="Claude asks you">
-        <header className="perm-head"><Icon size={18} aria-hidden /> Claude asks you</header>
+      <section className="perm" role="alertdialog" aria-label={`${name} asks you`}>
+        <header className="perm-head"><Icon size={18} aria-hidden /> {name} asks you</header>
         <p className="perm-question">{q.question}</p>
         <div className="perm-options">
           {q.options?.map((o) => (
@@ -100,11 +102,12 @@ export function PermissionCard(props: { request: PermissionRequest; folders: Fol
       </header>
       <ToolInput name={toolName} input={input} />
       <div className="perm-actions">
-        <input className="perm-note" placeholder="Optional note to Claude" value={note} aria-label="Note to Claude"
+        <input className="perm-note" placeholder={`Optional note to ${name}`} value={note} aria-label={`Note to ${name}`}
           onChange={(e) => setNote(e.target.value)} />
         <button className="btn-ghost" disabled={busy} onClick={() => answer(false)}>Deny</button>
         <button className="btn-primary" disabled={busy} onClick={() => answer(true)}>Allow</button>
-        <button className="btn-warn" disabled={busy} title="Allow this, then switch to Auto: safe actions run, risky ones still ask" onClick={() => answer(true, undefined, "auto")}>Activate auto-mode</button>
+        <button className="btn-warn" disabled={busy} title={props.agent === "claude" ? "Allow this, then switch to Auto: safe actions run, risky ones still ask" : `Allow this and everything ${name} asks for next in this conversation`}
+          onClick={() => answer(true, undefined, "auto")}>{props.agent === "claude" ? "Switch to Auto" : "Allow everything"}</button>
       </div>
     </section>
   );

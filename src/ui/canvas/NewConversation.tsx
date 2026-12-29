@@ -2,7 +2,7 @@ import type { AgentKind, Folder, PermissionMode } from "@shared/types";
 import { ArrowUp, Check, FolderGit2, Folder as FolderIcon, ImagePlus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AgentIcon } from "../chat/AgentIcon";
-import { AGENTS, agentOf, MODES } from "../chat/agents";
+import { AGENTS, agentOf, modesOf } from "../chat/agents";
 import { Select } from "../chat/Select";
 import { getSettings, updateSettings } from "../settings/store";
 import { api } from "../lib/api";
@@ -157,7 +157,7 @@ export function NewConversation(props: {
                 onChange={(v) => { const next = v as AgentKind; setAgent(next); setModel(agentOf(next).models[0]!.id); }} />
               <Select label="Model" value={model ?? ""} disabled={agentOf(agent).models.length < 2}
                 options={agentOf(agent).models.map((m) => ({ value: m.id ?? "", label: m.label }))} onChange={(v) => setModel(v || null)} />
-              <Select label="Permission mode" value={mode} options={MODES.map((m) => ({ value: m.id, label: m.label, hint: m.hint }))}
+              <Select label="Permission mode" value={mode} options={modesOf(agent).map((m) => ({ value: m.id, label: m.label, hint: m.hint }))}
                 onChange={(v) => setMode(v as PermissionMode)} />
             </div>
             <span className="chat-head-fill" />

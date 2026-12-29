@@ -1,3 +1,4 @@
+import { keys } from "../lib/keys";
 import { Bell, CircleAlert, CircleCheck, Hash, MessageSquareText, MessagesSquare, Mic, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
@@ -24,7 +25,7 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
       {!props.channels && <PanelTabs state={props.panels} focus={props.focus} />}
       <div className="topbar-fill" data-tauri-drag-region>
         <button className="search topbar-search" onClick={openPalette} aria-keyshortcuts="Meta+K">
-          <Search size={15} strokeWidth={1.75} aria-hidden /><span>Search conversations or go to…</span><kbd>⌘K</kbd>
+          <Search size={15} strokeWidth={1.75} aria-hidden /><span>Search conversations or go to…</span><kbd>{keys("⌘K")}</kbd>
         </button>
       </div>
       <DictationChip />
@@ -94,7 +95,7 @@ function Bellbox({ waiting, panels }: { waiting: Waiting[]; panels: PanelsState 
                 <button className="btn-ghost" onClick={() => void goConv(w.conv.id)}>Open conversation</button>
               </header>
               {w.requests.map((r) => (
-                <PermissionCard key={r.id} request={r} folders={[]} onAnswer={(...a) => answerPermission(r, ...a)} />
+                <PermissionCard key={r.id} request={r} agent={w.conv.agent} folders={[]} onAnswer={(...a) => answerPermission(r, ...a)} />
               ))}
             </section>
           )))}

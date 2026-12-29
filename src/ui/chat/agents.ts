@@ -41,6 +41,12 @@ export const MODES: { id: PermissionMode; label: string; hint: string }[] = [
   { id: "bypassPermissions", label: "Allow all", hint: "Never asks. Trusted folders only" },
 ];
 
+/** The modes as this agent really runs them. Agents other than Claude Code send no risk level and know no plan step
+ *  (server agent/acp.ts): Auto allows whatever they ask, Plan asks each time. */
+export const modesOf = (agent: AgentKind) => agent === "claude" ? MODES : MODES.map((m) =>
+  m.id === "auto" ? { ...m, hint: "Never asks, the same as Allow all with this agent" }
+    : m.id === "plan" ? { ...m, hint: "Asks each time; this agent has no plan step here" } : m);
+
 export const EFFORTS: { id: Effort | null; label: string }[] = [
   { id: null, label: "Effort: default" }, { id: "low", label: "Low" }, { id: "medium", label: "Medium" },
   { id: "high", label: "High" }, { id: "xhigh", label: "Extra high" }, { id: "max", label: "Max" },
