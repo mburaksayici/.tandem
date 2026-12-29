@@ -136,7 +136,8 @@ export default function HistoryPage() {
 
   return (
     <div className="history">
-      <div className="history-top">
+      <header className="page-head"><div className="page-head-in">
+        <h1>History</h1>
         <div className="search hsearch">
           <Search size={18} aria-hidden />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoFocus spellCheck={false}
@@ -144,6 +145,8 @@ export default function HistoryPage() {
             role="combobox" aria-expanded aria-controls="history-results" aria-activedescendant={hits?.length ? `hit-${sel}` : undefined} />
           <span className="hsearch-keys" aria-hidden><span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> read</span><span><kbd>{keys("⌘↵")}</kbd> bring back</span></span>
         </div>
+      </div></header>
+      <div className="history-top">
         <div className="hfilters">
           <div className="seg" role="group" aria-label="Date range">
             {RANGES.map((r) => <Chip key={r.id} on={range === r.id} onClick={() => setRange(r.id)}>{r.label}</Chip>)}

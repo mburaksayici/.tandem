@@ -161,7 +161,7 @@ export function FeatureBoxes(props: { boxes: Box[]; onUngroup: (f: Feature) => v
             last.current = null;
             if (travel.current < 5) props.onNew(feature); else props.onDrop(feature);
           }}>
-          <FocusRing size={Math.ceil(Math.hypot(w, h)) + 40} />
+          <FocusRing />
           <header className="feature-label">
             <span>{feature.name}</span>
             <button className="feature-ungroup" title={`New conversation in ${feature.name}`} aria-label={`New conversation in ${feature.name}`} onClick={() => props.onNew(feature)}><Plus size={16} aria-hidden /></button>

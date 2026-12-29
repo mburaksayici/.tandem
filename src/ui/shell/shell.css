@@ -9,23 +9,18 @@
   overflow: clip;
   background: var(--chrome);
 }
-/* two slow lights behind the window. The content sheet is solid, so it carries the same pair, offset to line up with these.
-   Only transform moves, on the compositor, and only while an agent on screen works: an idle or inactive window costs no battery */
-:is(.shell, .content)::before, :is(.shell, .content)::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
-:is(.shell, .content)::before {
-  top: -520px; right: -300px; width: 1300px; height: 900px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-1) var(--glow-a), transparent), color-mix(in srgb, var(--glow-1) calc(var(--glow-a) / 3), transparent) 55%, transparent);
-  animation: drift 24s ease-in-out infinite alternate;
+/* the signature: while an agent works, light moves in the window's frame, behind the title bar and the sidebar. Nothing works, nothing glows.
+   The content sheet is solid and never tinted. Only transform and opacity move, on the compositor, and it rests in an inactive window */
+.shell::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -420px -10% auto; height: 900px; opacity: 0;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--glow-1) var(--glow-a), transparent), transparent) 78% 0 / 62% 100% no-repeat,
+    radial-gradient(closest-side, color-mix(in srgb, var(--glow-2) var(--glow-a), transparent), transparent) 6% 0 / 52% 100% no-repeat;
+  transition: opacity 1.2s ease-out;
 }
-:is(.shell, .content)::after {
-  bottom: -560px; right: 140px; width: 1200px; height: 780px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-2) var(--glow-a), transparent), transparent);
-  animation: drift 32s ease-in-out infinite alternate-reverse;
-}
-.content::before { top: calc(-520px - var(--h-bar)); }
-@keyframes drift { to { transform: translate(-200px, 70px) scale(1.15); } }
-:is([data-inactive] .shell, .shell:not(:has(.state[data-state="running"])))::before, :is([data-inactive] .shell, .shell:not(:has(.state[data-state="running"])))::after,
-:is([data-inactive] .shell, .shell:not(:has(.state[data-state="running"]))) .content::before, :is([data-inactive] .shell, .shell:not(:has(.state[data-state="running"]))) .content::after { animation-play-state: paused; }
+.shell[data-working]::before { opacity: 1; animation: drift 14s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
+[data-inactive] .shell::before { animation-play-state: paused; }
 .shell[data-sidebar="closed"] { grid-template-columns: var(--rail) 1fr; }
 
 /* ---- title bar: panels left, search centre, what needs you right ---- */
@@ -68,7 +63,7 @@
   font-size: var(--t-ui);
   font-weight: 500;
   color: var(--text-dim);
-  transition: color 120ms ease-out, background-color 120ms ease-out;
+  transition: color var(--d-micro) ease-out, background-color var(--d-micro) ease-out;
 }
 .tab:hover { color: var(--text); background: var(--fill-1); }
 .tab[aria-selected="true"] { color: var(--text); background: var(--btn); box-shadow: var(--shadow-btn); }
@@ -84,7 +79,6 @@
   color: var(--text-dim);
 }
 .tab-add:hover:not(:disabled) { background: var(--fill-1); color: var(--text); }
-.tab-add:disabled { opacity: 0.45; }
 
 .topbar-fill {
   flex: 1;
@@ -96,7 +90,7 @@
 }
 
 /* looks like a field, opens the ⌘K palette */
-.topbar-search { width: min(440px, 100%); height: 30px; padding-right: 5px; font-size: var(--t-ui); }
+.topbar-search { width: min(440px, 100%); height: var(--h-md); padding-right: 5px; font-size: var(--t-ui); }
 .topbar-search span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .topbar-search kbd { border-radius: var(--r-pill); }
 .topbar-search:hover { background: var(--fill-2); color: var(--text); }
@@ -151,7 +145,9 @@
 }
 .needs-item { display: flex; flex-direction: column; gap: var(--s2); }
 .needs-item > header { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: var(--t-body); }
-.needs-item > header b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needs-item > header > div { flex: 1; min-width: 0; display: grid; }
+.needs-item > header :is(b, small) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needs-item > header small { font-size: var(--t-meta); color: var(--text-dim); }
 
 .needs-you .count {
   font-weight: 600;
@@ -190,7 +186,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 34px;
+  height: var(--h-row);
   padding: 0 var(--s2);
   border: 0;
   border-radius: var(--r1);
@@ -200,40 +196,35 @@
   font-weight: 500;
   text-align: left;
   cursor: default;
-  transition: background-color 100ms ease-out, color 100ms ease-out;
+  transition: background-color var(--d-micro) ease-out, color var(--d-micro) ease-out;
 }
 .side-item svg { flex: none; }
 .side-item:hover { background: var(--fill-1); color: var(--text); }
-.side-item[aria-current="page"] { background: linear-gradient(90deg, color-mix(in srgb, var(--edge) 18%, transparent), color-mix(in srgb, var(--edge) 5%, transparent)); color: var(--text); font-weight: 500; }
-.side-item[aria-current="page"]::before { /* a thin light beside the page you are on */
-  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px;
-  background: var(--edge); box-shadow: 0 0 10px color-mix(in srgb, var(--edge) 70%, transparent); animation: side-light 360ms var(--ease-glide);
-}
-@keyframes side-light { from { transform: scaleY(0); opacity: 0; } }
 .side-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-conv { font-weight: 400; }
 .side-meta { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--text-faint); }
-.side-kbd { background: none; box-shadow: none; padding: 0; color: var(--text-faint); opacity: 0; transition: opacity 100ms ease-out; }
+.side-kbd { background: none; box-shadow: none; padding: 0; color: var(--text-faint); opacity: 0; transition: opacity var(--d-micro) ease-out; }
 .side-item:hover .side-kbd { opacity: 1; }
 .side-badge + .side-kbd { display: none; } /* the count sits at the edge, not beside an invisible shortcut */
 .side-badge {
   min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--warn);
-  color: var(--bg);
-  font-size: 11px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--amber);
+  color: var(--amber-fg);
+  font-size: var(--t-meta);
   font-weight: 600;
-  line-height: 18px;
+  line-height: 20px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 /* rail: icons only, a dot for the count, labels in tooltips */
-.sidebar:not([data-open]) .side-item { justify-content: center; width: 40px; height: 36px; padding: 0; }
+.sidebar:not([data-open]) .side-item { justify-content: center; width: 40px; padding: 0; }
 .sidebar:not([data-open]) :is(.side-label, .side-kbd, .side-meta) { display: none; }
-.sidebar:not([data-open]) .side-badge { position: absolute; top: 3px; right: 2px; min-width: 15px; height: 15px; padding: 0 3px; line-height: 15px; font-size: 10px; }
+.sidebar:not([data-open]) .side-badge { position: absolute; top: 5px; right: 6px; min-width: 0; width: 8px; height: 8px; padding: 0; font-size: 0; } /* a dot: the title bar has the number */
 .sidebar:not([data-open]) .side-group + .side-group { margin-top: var(--s2); padding-top: var(--s2); border-top: var(--hairline) solid var(--line); }
 
 .side-foot { display: flex; flex-direction: column; gap: 2px; padding: var(--s2); }
@@ -269,7 +260,7 @@
   z-index: 30;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 120ms ease-out;
+  transition: opacity var(--d-micro) ease-out;
 }
 
 .side-item:hover .tip,
@@ -291,10 +282,6 @@
   border-top-left-radius: var(--r3);
   box-shadow: 0 0 0 var(--hairline) var(--line), 0 0 24px rgb(0 0 0 / 0.06);
 }
-
-/* a page arrives instead of appearing; the canvas brings its cards in itself */
-.content > *:not(.canvas) { animation: page-in 380ms var(--ease-glide); }
-@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
 
 .empty {
   height: 100%;

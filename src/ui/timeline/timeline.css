@@ -31,17 +31,9 @@
 }
 
 /* ---- top bar ---- */
-.tl-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
-  min-height: 52px;
-  padding: 0 var(--s4) 0 var(--s5);
-}
+.tl-bar { gap: var(--s4); }
 .tl-heading { display: flex; align-items: baseline; gap: var(--s3); min-width: 0; flex: 1; }
-.tl-heading h1 { margin: 0; font-size: var(--t-title); font-weight: 600; white-space: nowrap; }
-.tl-stats { font-size: var(--t-ui); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.tl-hint { font-size: var(--t-meta); color: var(--text-dim); white-space: nowrap; }
+.tl-stats { font-variant-numeric: tabular-nums; }
 .tl-zoom { display: flex; align-items: center; gap: var(--s1); }
 .tl-zoom .bar-btn { margin-left: var(--s2); }
 .tl-error { margin: var(--s2) var(--s5); }
@@ -156,7 +148,7 @@
   text-align: left;
   cursor: default;
   overflow: hidden;
-  transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+  transition: transform var(--d-micro) ease-out, box-shadow var(--d-micro) ease-out;
 }
 .tl-card:hover, .tl-card:focus-visible {
   z-index: 3;
@@ -197,7 +189,7 @@
   flex-direction: column;
   background: var(--surface);
   box-shadow: var(--shadow-pop);
-  animation: tl-in 180ms ease-out;
+  animation: tl-in var(--d-small) ease-out;
 }
 @keyframes tl-in { from { transform: translateX(24px); opacity: 0; } }
 .tl-detail-head {

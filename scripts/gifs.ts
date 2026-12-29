@@ -174,7 +174,6 @@ for (const [name, play] of Object.entries(scenes).filter(([n]) => !only.length |
     (window as any).__TANDEM__ = { port, token: "dev" };
     localStorage.setItem("tandem.settings", JSON.stringify({ theme: "light", style: "midnight", look: 2 }));
     localStorage.setItem("tandem.onboarded", "1"); // else the first-run guide covers every page
-    localStorage.setItem("tandem.focus.keysSeen", "1"); // the keys guide would cover the panes
   }, PORT);
   await page.addInitScript(OVERLAY);
   await page.goto(`${UI}/?fake=1&ghfake=1`);

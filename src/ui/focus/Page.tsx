@@ -15,7 +15,7 @@ import "../canvas/canvas.css"; // the .expanded overlay
 import "./focus.css";
 import { GRID_MAX, move, parseGrid, pickPanes, type Scope } from "./model";
 
-const SCOPE_KEY = "tandem.focus.scope", GRID_KEY = "tandem.focus.panes", KEYS_SEEN_KEY = "tandem.focus.keysSeen", ALERTS_KEY = "tandem.alerts";
+const SCOPE_KEY = "tandem.focus.scope", GRID_KEY = "tandem.focus.panes", ALERTS_KEY = "tandem.alerts";
 const RANGE = Array.from({ length: GRID_MAX }, (_, i) => i + 1);
 const PRESETS = [{ cols: 2, rows: 1 }, { cols: 2, rows: 2 }, { cols: 4, rows: 1 }, { cols: 3, rows: 3 }];
 const ALERTS: SessionState[] = ["needs-you", "done", "error"];
@@ -154,7 +154,7 @@ export default function FocusPage() {
   const [grid, setGrid] = useState(() => parseGrid(localStorage.getItem(GRID_KEY)));
   const [picking, setPicking] = useState(false);
   const [hover, setHover] = useState(grid);
-  const [keys, setKeys] = useState(() => localStorage.getItem(KEYS_SEEN_KEY) !== "1"); // the key guide opens by itself on the first visit
+  const [keys, setKeys] = useState(false); // the key guide: opens when asked, never by itself
   const [page, setPage] = useState(0);
   const [first, setFirst] = useState(data.talking);
   if (first !== data.talking) { setFirst(data.talking); setPage(0); } // while rendering, so a pane typed in on a later page is never unmounted
@@ -219,7 +219,7 @@ export default function FocusPage() {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
-  const closeKeys = () => { localStorage.setItem(KEYS_SEEN_KEY, "1"); setKeys(false); };
+  const closeKeys = () => setKeys(false);
 
   // the new conversation joins a group of the active panel, at first the one Focus shows
   const groups = data.features.filter((f) => f.panelId === active?.id);
@@ -260,7 +260,6 @@ export default function FocusPage() {
     <div className="focus">
       <header className="page-head focus-bar">
         <h1>Focus</h1>
-        <button ref={newBtn} className="btn-ghost" disabled={!active} title="New conversation (N or C)" aria-keyshortcuts="N C" onClick={compose}><Plus size={18} aria-hidden /> New</button>
         <select className="focus-scope" aria-label="Show conversations from" value={known ? scope : "all"} onChange={(e) => pick(e.target.value as Scope)}>
           <option value="all">All projects</option>
           {panels.map((p) => {
@@ -273,9 +272,12 @@ export default function FocusPage() {
             );
           })}
         </select>
+        {pages > 1 && <span className="focus-page" title="← and → past the grid's edge turn the page">Page {pg + 1} of {pages}</span>}
+        <span className="fill" />
+        {data.error && <span className="form-error" role="alert">{data.error}</span>}
         <div className="focus-grid">
-          <button className="btn-ghost" aria-haspopup="true" aria-expanded={picking} onClick={() => { setHover(grid); setPicking(!picking); }}>
-            <LayoutGrid size={18} aria-hidden /> {grid.cols} × {grid.rows}
+          <button className="head-btn" aria-haspopup="true" aria-label={`Panes: ${grid.cols} by ${grid.rows}`} aria-expanded={picking} onClick={() => { setHover(grid); setPicking(!picking); }}>
+            <LayoutGrid size={16} aria-hidden /> {grid.cols} × {grid.rows}
           </button>
           {picking && (
             <>
@@ -297,8 +299,8 @@ export default function FocusPage() {
           )}
         </div>
         <div className="focus-grid">
-          <button className="btn-ghost" aria-haspopup="true" aria-expanded={keys} title="Keyboard: move between panes" onClick={() => (keys ? closeKeys() : setKeys(true))}>
-            <Keyboard size={18} aria-hidden /> Keys
+          <button className="head-btn head-icon" aria-haspopup="true" aria-label="Keyboard in Focus" aria-expanded={keys} title="Keyboard: move between panes" onClick={() => (keys ? closeKeys() : setKeys(true))}>
+            <Keyboard size={16} aria-hidden />
           </button>
           {keys && (
             <>
@@ -320,11 +322,9 @@ export default function FocusPage() {
             </>
           )}
         </div>
-        {pages > 1 && <span className="focus-page" title="← and → past the grid's edge turn the page">Page {pg + 1} of {pages}</span>}
-        <span className="fill" />
-        {data.error && <span className="form-error" role="alert">{data.error}</span>}
-        <button className="btn-ghost" title="Put the most recently active conversations first" onClick={() => { data.reorder(); setPage(0); }}>Order by latest</button>
-        {data.hidden.size > 0 && <button className="btn-ghost" onClick={() => data.setHidden(new Set())}>Show {data.hidden.size} hidden</button>}
+        <button className="head-btn" title="Put the most recently active conversations first" onClick={() => { data.reorder(); setPage(0); }}>Order by latest</button>
+        {data.hidden.size > 0 && <button className="head-btn" onClick={() => data.setHidden(new Set())}>Show {data.hidden.size} hidden</button>}
+        <button ref={newBtn} className="btn-ghost" disabled={!active} title="New conversation (N or C)" aria-keyshortcuts="N C" onClick={compose}><Plus size={18} aria-hidden /> New</button>
       </header>
       {shown.length ? (
         <div ref={panesRef} className="focus-panes" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>

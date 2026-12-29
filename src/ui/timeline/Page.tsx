@@ -167,18 +167,17 @@ export default function TimelinePage() {
 
   return (
     <div className="tl" data-detail={entry ? "" : undefined}>
-      <header className="tl-bar">
+      <header className="page-head tl-bar">
         <div className="tl-heading">
-          <h1>{active.name}</h1>
+          <h1>Timeline</h1>
           {entries && (
-            <span className="tl-stats">
-              {count(entries.length, "entry", "entries")} · {count(commits, "commit")} · {count(folders.length, "folder")}
+            <span className="page-sub tl-stats">
+              {active.name} · {count(entries.length, "entry", "entries")} · {count(commits, "commit")} · {count(folders.length, "folder")}
               {entries[0] && <> · since {shortDate(entries[0].ts, true)}</>}
             </span>
           )}
         </div>
-        <span className="tl-hint">Drag to pan · pinch or {keys("⌘")}-scroll to zoom</span>
-        <div className="seg" role="group" aria-label="Zoom level">
+        <div className="seg" role="group" aria-label="Zoom level" title={`Drag to pan, pinch or ${keys("⌘")}-scroll to zoom`}>
           {(Object.keys(PRESETS) as Scale[]).map((s) => (
             <button key={s} aria-pressed={scale === s} onClick={() => zoomTo(PRESETS[s])}>{s[0]!.toUpperCase() + s.slice(1)}</button>
           ))}

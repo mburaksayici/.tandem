@@ -88,8 +88,8 @@ export function App() {
   const pings = pingsOf(focus.convs, focus.alerts);
   const news = (panelId: string) => { const mine = pings.filter((c) => c.panelId === panelId); return { waiting: mine.filter(waits).length, unread: mine.length > 0 }; };
   return (
-    <div className="shell" data-channels={channels || undefined} data-sidebar={sidebar.open ? "open" : "closed"}>
-      <TopBar waiting={needsYou} panels={panels} focus={scope} channels={channels}
+    <div className="shell" data-channels={channels || undefined} data-working={focus.convs.some((c) => c.state === "running") || undefined} data-sidebar={sidebar.open ? "open" : "closed"}>
+      <TopBar waiting={needsYou} panels={panels} folders={focus.folders} focus={scope} channels={channels}
         onChannels={() => { updateSettings({ channels: !channels }); if (!channels) setSection("canvas"); }} sidebarOpen={sidebar.open} onSidebar={sidebar.toggle} />
       <Sidebar active={section} onSelect={setSection} open={sidebar.open} waiting={needsYou} panels={panels} rail={channels && <PanelTabs state={panels} focus={scope} news={news} />} />
       <main className="content">

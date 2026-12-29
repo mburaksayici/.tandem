@@ -7,7 +7,7 @@
   align-items: flex-start;
   padding-top: 12vh;
   background: rgb(0 0 0 / 0.28);
-  animation: pal-in 120ms ease-out;
+  animation: pal-in var(--d-micro) ease-out;
 }
 @keyframes pal-in { from { opacity: 0; } }
 .pal {

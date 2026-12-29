@@ -34,7 +34,6 @@
 }
 .msg > * { grid-column: 2; max-width: min(100%, 84ch); }
 .msg:hover { background: var(--fill-1); }
-.msg[aria-current] { background: var(--accent-soft); }
 .msg:focus-visible, [data-keys] .msg:focus { outline-offset: -2px; } /* the list clips anything drawn outside it */
 .msg[data-unread]::before { content: ""; position: absolute; left: 9px; top: 24px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .msg .msg-face { grid-column: 1; grid-row: 1 / span 3; margin-top: 3px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r1); background: var(--accent-soft); color: var(--accent-ink); }

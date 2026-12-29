@@ -151,11 +151,11 @@
   font-size: var(--t-ui);
 }
 .tool-meta { flex: none; display: flex; align-items: center; gap: var(--s2); font-family: var(--mono); font-size: var(--t-meta); }
-.tool-chevron { color: var(--text-dim); transition: transform 120ms ease-out; }
+.tool-chevron { color: var(--text-dim); transition: transform var(--d-micro) ease-out; }
 .tool[data-open] .tool-chevron { transform: rotate(90deg); }
 .tool-err { color: var(--err-ink); font-family: inherit; }
 .tool[data-error] .tool-icon { color: var(--err); }
-.tool-pending { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+.tool-pending { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1.2s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .add { color: var(--ok-ink); }
 .del { color: var(--err-ink); }
@@ -378,7 +378,7 @@
 .composer-mic[aria-pressed="true"] { color: var(--accent); }
 .composer-mic[aria-pressed="true"]::after { /* a blue arc running round the button while it listens */
   content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent;
-  border-top-color: var(--accent); border-right-color: var(--accent); animation: spin 800ms linear infinite;
+  border-top-color: var(--accent); border-right-color: var(--accent); animation: spin 1.2s linear infinite;
 }
 .conv-settings { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
 .conv-remote[aria-pressed="true"] { color: var(--text); }
@@ -387,12 +387,12 @@
 .conv-remote-link { text-decoration: none; }
 .conv-agent { display: grid; place-items: center; flex: none; width: 24px; color: var(--text); }
 .sel {
-  height: 30px; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--s2); /* shrinks before it clips: the chevron stays visible */
+  height: var(--h-md); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--s2); /* shrinks before it clips: the chevron stays visible */
   border: 0; border-radius: var(--r-pill); background: none; color: var(--text-dim);
-  font: inherit; font-size: var(--t-ui); cursor: default; transition: background-color 120ms ease-out, color 120ms ease-out;
+  font: inherit; font-size: var(--t-ui); cursor: default; transition: background-color var(--d-micro) ease-out, color var(--d-micro) ease-out;
 }
 .sel-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sel svg { flex: none; opacity: 0.6; transition: transform 160ms var(--ease-out); }
+.sel svg { flex: none; opacity: 0.6; transition: transform var(--d-micro) var(--ease-out); }
 .sel:hover:not(:disabled), .sel:has(+ .sel-pop:popover-open) { background: var(--fill-1); color: var(--text); }
 .sel:has(+ .sel-pop:popover-open) svg { transform: rotate(180deg); opacity: 1; }
 .sel:disabled { cursor: default; }
@@ -400,7 +400,7 @@
 .sel-pop {
   position: fixed; inset: auto; margin: 0; min-width: 200px; max-width: 360px; max-height: 60vh; overflow: auto;
   padding: var(--s1);
-  transform-origin: 0 0; animation: sel-in 140ms var(--ease-out);
+  transform-origin: 0 0; animation: sel-in var(--d-micro) var(--ease-out);
 }
 .sel-pop[data-up] { transform-origin: 0 100%; }
 @keyframes sel-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
@@ -423,7 +423,7 @@
 .composer-stop:hover { background: var(--err-soft); color: var(--err-ink); }
 /* send is the one primary in the card */
 .composer-send { width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: var(--primary-fg); cursor: default; transition: background-color var(--d-micro) ease-out, filter var(--d-micro) ease-out; }
-.composer-send:hover:not(:disabled) { filter: brightness(1.08); }
+.composer-send:hover:not(:disabled) { background: var(--primary-hover); }
 .composer-send:disabled { background: var(--fill-1); color: var(--text-dim); cursor: default; }
 .composer-menu { position: absolute; right: 0; bottom: calc(100% + var(--s2)); z-index: 20; min-width: 260px; display: flex; flex-direction: column; padding: var(--s1); }
 .composer-menu-left { left: 0; right: auto; }
@@ -435,7 +435,7 @@
 /* folder + branch under the card */
 .conv-controls { flex: none; display: flex; align-items: center; gap: 2px; font-size: var(--t-ui); }
 .conv-chip {
-  height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--s2);
+  height: var(--h-md); display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--s2);
   border: 0; border-radius: var(--r-pill); background: none; color: var(--text-dim); font: inherit; font-size: var(--t-ui);
 }
 button.conv-chip { cursor: default; }
@@ -554,14 +554,14 @@ button.conv-chip:hover, button.conv-chip[aria-expanded="true"] { background: var
 
 /* ---- tables: copy in the corner ---- */
 .prose .table-wrap { position: relative; margin: 0 0 var(--s4); overflow-x: auto; }
-.prose .table-copy { position: absolute; top: 0; right: 0; opacity: 0; transition: opacity 120ms ease-out; }
+.prose .table-copy { position: absolute; top: 0; right: 0; opacity: 0; transition: opacity var(--d-micro) ease-out; }
 .prose .table-wrap:hover .table-copy, .prose .table-copy:focus-visible { opacity: 1; }
 
 /* ---- media: click to enlarge ---- */
 .prose img.chat-media { cursor: zoom-in; }
 .prose .media-box { position: relative; display: inline-block; max-width: 100%; }
 .prose .media-box .chat-media { margin-bottom: 0; }
-.prose .media-enlarge { position: absolute; top: var(--s2); right: var(--s2); height: var(--h-sm); width: var(--h-sm); border-radius: var(--r1); background: var(--surface); opacity: 0; transition: opacity 120ms ease-out; }
+.prose .media-enlarge { position: absolute; top: var(--s2); right: var(--s2); height: var(--h-sm); width: var(--h-sm); border-radius: var(--r1); background: var(--surface); opacity: 0; transition: opacity var(--d-micro) ease-out; }
 .prose .media-box:hover .media-enlarge, .prose .media-enlarge:focus-visible { opacity: 1; }
 .msg-image { padding: 0; border: 0; background: none; border-radius: var(--r2); cursor: zoom-in; }
 

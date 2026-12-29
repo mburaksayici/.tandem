@@ -1,8 +1,11 @@
+import type { Folder } from "@shared/types";
 import { keys } from "../lib/keys";
 import { Bell, CircleAlert, CircleCheck, Hash, MessageSquareText, MessagesSquare, Mic, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { stopDictation, useDictation } from "../chat/Dictation";
+import { AgentIcon } from "../chat/AgentIcon";
+import { agentOf } from "../chat/agents";
 import { PermissionCard } from "../chat/PermissionCard";
 import { answerPermission } from "../chat/useChat";
 import { ciOverview, since } from "../repos/model";
@@ -15,7 +18,7 @@ import { byRepo, useGitFeed, type FeedItem } from "./useGitFeed";
 import type { Waiting } from "./useNeedsYou";
 
 /** Doubles as the window's title bar in Tauri (drag region; the traffic lights sit in `.brand`). Left: panels; centre: search; right: the Channels switch and the bell (Needs you, Git). */
-export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?: PanelScope; channels: boolean; onChannels: () => void; sidebarOpen: boolean; onSidebar: () => void }) {
+export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; folders: Record<string, Folder[]>; focus?: PanelScope; channels: boolean; onChannels: () => void; sidebarOpen: boolean; onSidebar: () => void }) {
   return (
     <header className="topbar" data-tauri-drag-region>
       <div className="topbar-side" data-tauri-drag-region>
@@ -32,7 +35,7 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
       <button className="head-btn channels-switch" role="switch" aria-checked={props.channels} title={props.channels ? "Back to the canvas and panel tabs" : "See everything as channels: panels in a rail, groups as channels, conversations as messages"} onClick={props.onChannels}>
         <Hash size={16} aria-hidden /><span>Channels</span><i aria-hidden />
       </button>
-      <Bellbox waiting={props.waiting} panels={props.panels} />
+      <Bellbox waiting={props.waiting} panels={props.panels} folders={props.folders} />
     </header>
   );
 }
@@ -40,7 +43,7 @@ export function TopBar(props: { waiting: Waiting[]; panels: PanelsState; focus?:
 type Tab = "needs" | "git";
 
 /** One bell, two tabs: conversations waiting on you, and code-host news (CI, deploys, PR comments) by repo. Opens on whichever fired last. */
-function Bellbox({ waiting, panels }: { waiting: Waiting[]; panels: PanelsState }) {
+function Bellbox({ waiting, panels, folders }: { waiting: Waiting[]; panels: PanelsState; folders: Record<string, Folder[]> }) {
   const feed = useGitFeed();
   const { statuses } = useRepos();
   const [open, setOpen] = useState(false);
@@ -73,7 +76,7 @@ function Bellbox({ waiting, panels }: { waiting: Waiting[]; panels: PanelsState 
   const go = (link: string) => { location.hash = link; setOpen(false); };
 
   const label = waiting.length ? "Needs you" : ci.failing.length ? `CI ${ci.failing.length} failing` : feed.unread ? "Git news" : ci.running ? `CI ${ci.running} running` : "All clear";
-  const count = waiting.length + feed.unread;
+  const count = waiting.length || feed.unread; // amber counts only what waits for you; git news has its own tab
   return (
     <div className="needs-you-wrap" ref={box}>
       <button className="needs-you" data-waiting={waiting.length > 0 || undefined} data-kind={!waiting.length && (ci.failing.length || failingUnread) ? "err" : undefined}
@@ -91,11 +94,15 @@ function Bellbox({ waiting, panels }: { waiting: Waiting[]; panels: PanelsState 
           {tab === "needs" && (waiting.length === 0 ? <p className="dim">No conversation is waiting on you.</p> : waiting.map((w) => (
             <section key={w.conv.id} className="needs-item">
               <header>
-                <b>{w.conv.title}</b>
+                <AgentIcon agent={w.conv.agent} size={16} />
+                <div>
+                  <b>{w.conv.title || "New conversation"}</b>
+                  <small>{[agentOf(w.conv.agent).label, ...w.conv.folderIds.flatMap((id) => folders[w.conv.panelId]?.find((f) => f.id === id)?.name ?? [])].join(" · ")}</small>
+                </div>
                 <button className="btn-ghost" onClick={() => void goConv(w.conv.id)}>Open conversation</button>
               </header>
               {w.requests.map((r) => (
-                <PermissionCard key={r.id} request={r} agent={w.conv.agent} folders={[]} onAnswer={(...a) => answerPermission(r, ...a)} />
+                <PermissionCard key={r.id} request={r} agent={w.conv.agent} folders={folders[w.conv.panelId] ?? []} onAnswer={(...a) => answerPermission(r, ...a)} />
               ))}
             </section>
           )))}

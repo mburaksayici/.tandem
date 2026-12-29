@@ -84,14 +84,15 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
   const many = props.panels.panels.length > 1;
   const { convs } = useConversationsOf(props.panels.panels.map((p) => p.id));
   const [{ sidebarLatest, channels }] = useSettings();
-  const latest = [...convs].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, sidebarLatest);
+  const asking = new Set(props.waiting.map((w) => w.conv.id));
+  const latest = convs.filter((c) => !asking.has(c.id)) // those are listed just above.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, sidebarLatest);
   const shortcut = (id: SectionId) => sections.findIndex((s) => s.id === id) + 1;
 
   const item = (id: SectionId) => {
     const found = sections.find((x) => x.id === id)!;
     const s = id === "canvas" && channels ? { label: "Channels", icon: Hash } : found;
     const n = shortcut(id);
-    const badge = id === "canvas" && props.waiting.length > 0 ? props.waiting.length : 0;
+    const badge = id === "canvas" && !props.open ? props.waiting.length : 0; // open, the list below says it
     return (
       <button key={id} className="side-item" aria-current={props.active === id ? "page" : undefined}
         aria-label={props.open ? undefined : s.label} aria-keyshortcuts={n < 10 ? `Control+${n}` : undefined}
@@ -147,9 +148,9 @@ export function Sidebar(props: { active: SectionId; onSelect: (id: SectionId) =>
             onClick={(e) => { e.currentTarget.blur(); setTheme(nextTheme); }}>
             {theme === "dark" ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
           </button>
-          <div className="side-health" tabIndex={0} role="status" aria-live="polite" aria-label={healthText(health)} title={healthText(health)}>
+          {health.state !== "ok" && <div className="side-health" tabIndex={0} role="status" aria-live="polite" aria-label={healthText(health)} title={healthText(health)}>
             <span className="health-dot" data-state={health.state} />
-          </div>
+          </div>}
         </div>
       </div>
     </nav>

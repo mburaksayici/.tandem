@@ -42,23 +42,11 @@
 .bar-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-faint); font-weight: 400; }
 .canvas-voice { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--s2); pointer-events: none; }
 .canvas-voice > * { pointer-events: auto; }
-.canvas-voice .composer-mic { /* the canvas's own way in: a filled accent button with a soft glow, not a grey icon */
-  isolation: isolate; width: 68px; height: 68px; background: var(--accent); color: var(--accent-fg);
-  box-shadow: var(--shadow-primary), 0 0 0 6px var(--accent-soft), 0 10px 32px color-mix(in srgb, var(--accent) 32%, transparent);
-  transition: transform 140ms var(--ease-out), box-shadow 140ms ease-out;
-}
-.canvas-voice .composer-mic::before { /* light that turns inside the button under the pointer and while it listens */
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%;
-  background: conic-gradient(var(--accent), var(--mic-hi), var(--accent), var(--mic-lo), var(--accent));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4); animation: card-spin 8s linear infinite paused;
-}
-.canvas-voice .composer-mic:is(:hover, [aria-pressed="true"])::before { animation-play-state: running; } /* still at rest: an idle window costs no battery */
-.canvas-voice .composer-mic svg { width: 28px; height: 28px; }
-.canvas-voice .composer-mic:hover:not(:disabled) { background: var(--accent); color: var(--accent-fg); transform: scale(1.06); }
-.canvas-voice .composer-mic[aria-pressed="true"] { color: var(--accent-fg); animation: mic-halo 1.4s ease-out infinite; }
-.canvas-voice .composer-mic[aria-pressed="true"]::after { inset: -8px; } /* the listening arc runs outside the fill */
-@keyframes mic-halo { from { box-shadow: var(--shadow-pop), 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } to { box-shadow: var(--shadow-pop), 0 0 0 22px transparent; } }
-@media (prefers-reduced-motion: reduce) { .canvas-voice .composer-mic[aria-pressed="true"] { animation: none; } }
+.canvas-voice .composer-mic { width: 52px; height: 52px; background: var(--surface-2); color: var(--text); box-shadow: var(--shadow-pop); transition: background-color var(--d-micro) ease-out, color var(--d-micro) ease-out; } /* quiet until it listens */
+.canvas-voice .composer-mic svg { width: 22px; height: 22px; }
+.canvas-voice .composer-mic:hover:not(:disabled) { background: var(--surface-3); }
+.canvas-voice .composer-mic[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.canvas-voice .composer-mic[aria-pressed="true"]::after { inset: -6px; } /* the listening arc runs outside the fill */
 .canvas-voice-hint { max-width: min(560px, 80vw); text-align: center; padding: 6px 14px; border-radius: var(--r-pill);  font-size: var(--t-meta); font-weight: 500; }
 .canvas-empty {
   position: absolute;
@@ -95,32 +83,22 @@
   background: var(--card-fill);
   box-shadow: var(--shadow-card);
   transform-origin: 50% 40%;
-  transition: transform 260ms var(--ease-glide), box-shadow 260ms ease-out, border-color 140ms ease-out;
-  animation: rise 640ms var(--ease-glide) backwards;
+  transition: background-color var(--d-micro) ease-out, border-color var(--d-micro) ease-out;
 }
-/* cards come up one after another; past the sixth they share the last beat, so a full canvas is never slow */
-.react-flow__node:nth-child(2) .card { animation-delay: 50ms; } .react-flow__node:nth-child(3) .card { animation-delay: 100ms; }
-.react-flow__node:nth-child(4) .card { animation-delay: 150ms; } .react-flow__node:nth-child(5) .card { animation-delay: 200ms; }
-.react-flow__node:nth-child(n + 6) .card { animation-delay: 250ms; }
-@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
-.card::after { /* light runs over the glass under the pointer */
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(112deg, transparent 42%, color-mix(in srgb, var(--edge) 16%, transparent) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat;
-}
-.react-flow__node:hover .card::after { background-position: -40% 0; transition: background-position 1s var(--ease-glide); }
+/* the one arrival: the cards come up once, when the app opens (main.tsx takes data-launch away) */
+[data-launch] .card { animation: rise var(--d-medium) var(--ease-out) backwards; }
+[data-launch] .react-flow__node:nth-child(n + 2) .card { animation-delay: 40ms; } [data-launch] .react-flow__node:nth-child(n + 4) .card { animation-delay: 80ms; } [data-launch] .react-flow__node:nth-child(n + 7) .card { animation-delay: 120ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 .card > .state { margin-top: 4px; align-self: start; }
-.react-flow__node:hover .card {
-  transform: scale(1.08);
-  box-shadow: var(--shadow-pop);
-}
-.react-flow__node.dragging .card { transform: scale(1.03); }
+.react-flow__node:hover .card { background: var(--surface-2); }
+.react-flow__node.dragging .card { box-shadow: var(--shadow-pop); }
 
 .card-aside { display: flex; align-items: center; gap: var(--s1); height: 24px; }
 .card-time { font-size: var(--t-meta); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .card-close {
-  width: 24px;
-  height: 24px;
-  margin-right: -6px;
+  width: var(--h-sm);
+  height: var(--h-sm);
+  margin: -2px -6px -2px 0;
   display: none;
   place-items: center;
   border: 0;
@@ -155,16 +133,13 @@
   line-clamp: 3;
   overflow: hidden;
 }
-.react-flow__node:hover .card-summary { -webkit-line-clamp: 7; line-clamp: 7; color: var(--text); }
+/* resting on a card, or arriving by arrows, opens the whole summary; passing over it moves nothing */
+:is(.react-flow__node:hover, [data-keys] .react-flow__node:focus) .card-summary { animation: summary-open 1ms 300ms forwards; }
+@keyframes summary-open { to { -webkit-line-clamp: 7; line-clamp: 7; } }
 .card-meta { grid-column: 2 / -1; display: flex; align-items: center; gap: var(--s2); min-width: 0; margin-top: var(--s1); font-size: var(--t-meta); color: var(--text-faint); }
 .card-meta:not(:has(.chip, .card-model)) { display: none; }
 .card-model { white-space: nowrap; font-family: var(--mono); }
 
-/* latest: active in the last 10 minutes (else the 5 newest) glow softly; needs-you keeps its amber edge */
-.react-flow__node.card-latest .card { box-shadow: var(--shadow-card), 0 0 30px color-mix(in srgb, var(--accent) 16%, transparent); }
-.react-flow__node.card-latest .card:not([data-state="needs-you"]) { border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
-.react-flow__node.card-latest:hover .card { box-shadow: var(--shadow-pop), 0 0 40px color-mix(in srgb, var(--accent) 26%, transparent); }
-.react-flow__node.card-latest .card-time { color: var(--accent); }
 
 /* running: a thin light travels round the border, wherever the card is.
    A static gradient spun with transform, so the compositor animates it instead of a repaint per frame */
@@ -186,14 +161,9 @@
   .card-ring::before { animation: none; background: var(--accent); } /* a still accent ring */
 }
 
-/* needs-you: warm glass and an edge that breathes; error shows in its icon only */
-.card[data-state="needs-you"] { background: linear-gradient(165deg, color-mix(in srgb, var(--amber) 16%, var(--surface)), var(--surface) 62%); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
-.card[data-state="needs-you"]::before {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
-  box-shadow: inset 0 0 0 1px var(--warn), 0 0 34px color-mix(in srgb, var(--amber) 30%, transparent); animation: breathe 3.6s ease-in-out 12; /* ~40 s, then it stays lit */
-}
-[data-inactive] .card[data-state="needs-you"]::before { animation-play-state: paused; }
-@keyframes breathe { 50% { opacity: 0.35; } }
+/* needs-you: warm, with a full amber edge that holds still; error shows in its icon only */
+.card[data-state="needs-you"] { background: linear-gradient(165deg, color-mix(in srgb, var(--amber) 16%, var(--surface)), var(--surface) 62%); border-color: var(--warn); }
+.react-flow__node:hover .card[data-state="needs-you"] { background: color-mix(in srgb, var(--amber) 16%, var(--surface)); }
 
 /* ---- state icon (StateBadge): shape first, colour second ---- */
 .state { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; color: var(--text-faint); }
@@ -219,10 +189,9 @@
   background: color-mix(in srgb, var(--bg) 55%, transparent);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  animation: fade-in 200ms ease-out;
+  animation: fade-in var(--d-small) ease-out;
 }
-.expanded :is(.msg-user, .tool, .perm) { animation: rise 420ms var(--ease-glide) backwards; }
-.expanded[data-closing]::before { animation: fade-out 200ms ease-out forwards; }
+.expanded[data-closing]::before { animation: fade-out var(--d-small) ease-out forwards; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 .expanded-box {
@@ -256,7 +225,7 @@
   display: flex;
   align-items: center;
   gap: var(--s2);
-  height: 48px;
+  height: var(--h-row2);
   padding: 0 var(--s3);
   border: 1px solid transparent;
   border-radius: var(--r2);
@@ -301,9 +270,9 @@
   background: var(--bg);
   box-shadow: var(--shadow-pop);
   transform-origin: 50% 0;
-  animation: card-grow 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: card-grow var(--d-small) var(--ease-out);
 }
-.react-flow__node:hover .card.card-open { transform: none; }
+.react-flow__node:hover .card.card-open { background: var(--bg); }
 @keyframes card-grow { from { opacity: 0.6; transform: scale(0.6, 0.35); } }
 @media (prefers-reduced-motion: reduce) { .card.card-open { animation: none; } }
 
@@ -314,7 +283,7 @@
 
 .feature-box {
   position: absolute;
-  animation: feature-in 400ms ease-out;
+  animation: feature-in var(--d-small) ease-out;
   box-sizing: border-box;
   pointer-events: auto;
   cursor: pointer;
@@ -348,12 +317,12 @@
 
 /* ---- top-right tools, and the newest-first shuffle ---- */
 @keyframes feature-in { from { opacity: 0; } }
-.canvas[data-tween] .react-flow__node { transition: transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 300ms ease-out; }
+.canvas[data-tween] .react-flow__node { transition: transform var(--d-medium) var(--ease-out), opacity var(--d-medium) ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .canvas[data-tween] .react-flow__node { transition: none; }
   .feature-box { animation: none; }
 }
-.react-flow__node { transition: opacity 300ms ease-out; }
+.react-flow__node { transition: opacity var(--d-medium) ease-out; }
 .card-dim { opacity: 0.2; pointer-events: none; }
 .canvas-find { width: 280px; font-size: var(--t-ui); }
 .canvas-find-n { font-variant-numeric: tabular-nums; opacity: 0.7; }
@@ -379,14 +348,14 @@
 .suggest-keep label:hover { background: var(--fill-1); }
 .suggest-keep label > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest-item { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s3); border-top: var(--hairline) solid var(--line); }
-.suggest-item[data-off] { opacity: 0.45; }
+.suggest-item[data-off] { color: var(--text-faint); }
 .suggest-head { display: flex; align-items: center; gap: var(--s2); font-weight: 500; }
 .suggest-item ul { margin: 0; padding-left: var(--s5); font-size: var(--t-ui); }
 
 /* ---- import from Claude Code ---- */
 .import-find { width: 100%; }
 .import-list { display: flex; flex-direction: column; gap: var(--s1); max-height: 50vh; overflow-y: auto; }
-.import-row { height: 44px; flex: none; }
+.import-row { height: var(--h-row2); flex: none; }
 .import-cwd { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--text-dim); }
 .import-age { width: 4.5em; flex: none; text-align: right; font-size: var(--t-meta); color: var(--text-dim); }
 
@@ -396,8 +365,8 @@
 .head-menu-wrap { position: relative; }
 .head-menu { top: calc(100% + var(--s2)); bottom: auto; left: 0; right: auto; /* opens over the canvas, never back under the sidebar */ max-height: 60vh; overflow-y: auto; }
 .pop:is(.head-menu, .suggest-panel) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } /* solid, not glass: cards behind must not show through the words */
-.head-menu [aria-checked="true"] { background: var(--fill-1); font-weight: 600; }
-.groups-btn { height: 36px; padding: 0 var(--s3); font-size: var(--t-ui); font-weight: 500; max-width: 240px; }
+.head-menu [aria-checked="true"] { font-weight: 600; }
+.groups-btn { height: var(--h-md); padding: 0 var(--s3); font-size: var(--t-ui); font-weight: 500; max-width: 240px; }
 .groups-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .show-hidden { margin-left: 2px; font-size: var(--t-meta); color: var(--text-dim); }
 .show-menu { min-width: 340px; }
@@ -408,34 +377,17 @@
 .suggest-max { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-ui); white-space: nowrap; }
 .suggest-max input { width: 3.5em; }
 
-/* arrow keys travel the groups and cards: a thin bright line with two lights chasing round it, and a glow that moves with them, says where you are.
-   Keyed on data-keys, not :focus-visible, which macOS WebKit denies after a mouse click. It runs ~40 s, then stays lit (battery) */
+/* arrow keys travel the groups and cards: a still, thick, bright line says where you are. It never spins: moving light means an agent works.
+   Keyed on data-keys, not :focus-visible, which macOS WebKit denies after a mouse click */
 .canvas :is(.react-flow__node, .feature-box):focus { outline: none; }
-.focus-ring { display: none; position: absolute; inset: -2px; z-index: 1; border-radius: inherit; pointer-events: none; --px: calc(1px / var(--zoom, 1)); /* one screen pixel at any zoom */ }
-[data-keys] .canvas :is(.react-flow__node:focus > .card, .feature-box:focus) { border-color: transparent; }
-[data-keys] .canvas :is(.react-flow__node:focus > .card, .feature-box:focus) > .focus-ring { display: block; animation: ring-in 280ms var(--ease-glide); }
-[data-keys] .canvas .react-flow__node:focus > .card > .card-ring { display: none; } /* one light at a time */
-.focus-ring i {
-  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; padding: calc(var(--px) * 2.5);
-  background: color-mix(in srgb, var(--accent) 45%, transparent); /* the line itself, between the lights */
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-.focus-ring i::before {
-  content: ""; position: absolute; left: 50%; top: 50%; width: var(--spin-size, 150%); aspect-ratio: 1; translate: -50% -50%;
-  background: conic-gradient(transparent 4%, var(--accent) 36%, var(--mic-hi) 47%, var(--edge) 49.5%, transparent 50% 54%, var(--accent) 86%, var(--mic-hi) 97%, var(--edge) 99.5%, transparent);
-  animation: card-spin 3.6s linear 11;
-}
-.focus-bloom { position: absolute; inset: calc(var(--px) * -3); border-radius: inherit; filter: blur(calc(var(--px) * 9)); }
-.focus-bloom i { padding: calc(var(--px) * 9); background: color-mix(in srgb, var(--accent) 35%, transparent); }
-@keyframes ring-in { from { opacity: 0; transform: scale(1.03); } }
+.focus-ring { display: none; position: absolute; inset: calc(-5px / var(--zoom, 1)); z-index: 1; border: calc(3px / var(--zoom, 1)) solid var(--accent); border-radius: calc(var(--r2) + 4px); pointer-events: none; } /* three screen pixels at any zoom */
+[data-keys] .canvas :is(.react-flow__node:focus > .card, .feature-box:focus) > .focus-ring { display: block; }
 [data-keys] .canvas .feature-box:focus { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 [data-keys] .canvas:has(.feature-box:focus) .feature-box:not(:focus) { border-color: color-mix(in srgb, var(--accent) 70%, transparent); } /* the other groups arrows can reach */
-[data-inactive] .canvas :is(.card-ring, .focus-ring i)::before { animation-play-state: paused; }
+[data-inactive] .canvas .card-ring::before { animation-play-state: paused; }
 [data-keys] .canvas .react-flow__node:focus > .card-open { outline: 3px solid var(--accent); }
 .expanded .chat-scroll:focus { outline: none; }
 [data-keys] .expanded .chat-scroll:focus { box-shadow: inset 0 0 0 2px var(--accent); } /* out of the text box: arrows scroll, Enter types */
-@media (prefers-reduced-motion: reduce) { [data-keys] .canvas .focus-ring, .focus-ring i::before { animation: none !important; } }
 
 /* forks: a mark on the card and a line back to its original */
 .card-fork { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-ink); font-size: var(--t-meta); font-weight: 500; }

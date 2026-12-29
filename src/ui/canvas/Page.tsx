@@ -32,6 +32,7 @@ const nodeTypes = { conv: Card };
 const GROW_MS = 200;
 let lastComposerAt: { x: number; y: number; featureId?: string } | null = null; // survives leaving the canvas
 const RECENT_GAP = 40;
+const MOVE_MS = 320; // --d-medium: the view and the cards travel together
 // xyflow reads a bare number as pixels (0.2 became 0px): clear the toolbar on top and the mic below
 const FIT_PAD = { top: "44px", bottom: "128px", left: "48px", right: "48px" } as const;
 /** As many columns as fit at full size (readable type beats more cards), at least two. */
@@ -170,7 +171,7 @@ function Canvas() {
     const left = lastSub.current;
     lastSub.current = sub;
     if (left === sub) return; // the first run (and StrictMode's rerun of it): nothing entered or left
-    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : 500 }).then(() => {
+    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : MOVE_MS }).then(() => {
       const at = document.activeElement;
       if (at !== document.body && !at?.matches(".card-grouped")) return; // a tab or control the user is on keeps the focus
       const box = !sub && left && wrap.current?.querySelector<HTMLElement>(`.feature-box[data-id="${left}"]`);
@@ -184,7 +185,7 @@ function Canvas() {
     if (recent) return;
     setTween(true);
     const done = setTimeout(() => setTween(false), 1600);
-    const ms = reducedMotion() ? 0 : 700;
+    const ms = reducedMotion() ? 0 : MOVE_MS;
     if (matches?.size) {
       findView.current ??= flow.getViewport();
       setTimeout(() => void flow.fitView({ nodes: [...matches].map((id) => ({ id })), padding: "15%", maxZoom: 1, duration: ms }), 60);
@@ -196,7 +197,7 @@ function Canvas() {
   }, [matchKey]);
 
   const toggleRecent = () => {
-    const ms = reducedMotion() ? 0 : 700;
+    const ms = reducedMotion() ? 0 : MOVE_MS;
     setLassoing(false);
     setPicked(null);
     setTween(true);
@@ -300,7 +301,7 @@ function Canvas() {
     setConvs(moved);
     Promise.all(moved.filter((c) => { const o = was.get(c.id); return !o || o.x !== c.x || o.y !== c.y || o.featureId !== c.featureId; })
       .map((c) => api("PATCH /api/conversations/:id", { params: { id: c.id }, body: { x: c.x, y: c.y, featureId: c.featureId } }))).catch((err: Error) => setError(err.message));
-    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : 700 }), 60);
+    setTimeout(() => void flow.fitView({ padding: FIT_PAD, maxZoom: 1, duration: reducedMotion() ? 0 : MOVE_MS }), 60);
   };
 
   /** Put the lassoed conversations in `feature`, then tidy the canvas round the change. */
@@ -363,7 +364,7 @@ function Canvas() {
     const r = el.getBoundingClientRect(), w = wrap.current!.getBoundingClientRect();
     if (r.left >= w.left + 48 && r.right <= w.right - 48 && r.top >= w.top + 96 && r.bottom <= w.bottom - 128) return; // FIT_PAD
     const c = flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    void flow.setCenter(c.x, c.y, { zoom: flow.getZoom(), duration: reducedMotion() ? 0 : 300 });
+    void flow.setCenter(c.x, c.y, { zoom: flow.getZoom(), duration: reducedMotion() ? 0 : MOVE_MS });
   };
 
   /** A click that just misses a lit card still opens it: the nearest within 48px. */
@@ -514,7 +515,7 @@ function Canvas() {
             <Search size={16} aria-hidden />
             <input ref={findInput} autoFocus value={find} onChange={(e) => setFind(e.target.value)} spellCheck={false}
               placeholder="Find in conversations…" aria-label="Find on canvas"
-              onKeyDown={(e) => { if (e.key === "Enter" && matches?.size) void flow.fitView({ nodes: [...matches].map((id) => ({ id })), padding: "15%", maxZoom: 1, duration: 300 }); }} />
+              onKeyDown={(e) => { if (e.key === "Enter" && matches?.size) void flow.fitView({ nodes: [...matches].map((id) => ({ id })), padding: "15%", maxZoom: 1, duration: MOVE_MS }); }} />
             {matches && <span className="canvas-find-n">{matches.size}</span>}
           </label>
         )}

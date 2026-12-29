@@ -2,19 +2,17 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  --hcol: 760px;
+  --hcol: 860px;
 }
 
 /* ---- search + filters ---- */
-.history-top {
-  padding: var(--s5) var(--s5) var(--s3);
-}
-.hsearch, .hfilters { max-width: var(--hcol); margin: 0 auto; }
-.hsearch { height: 44px; padding: 0 var(--s3) 0 var(--s4); gap: var(--s3); }
+.history-top { padding: var(--s2) var(--s5) var(--s3); }
+.hfilters { max-width: var(--hcol); margin: 0 auto; }
+.history .page-head-in { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--hcol)) 1fr; }
 .hsearch input { font-size: var(--t-body); }
 .hsearch-keys { display: flex; align-items: center; gap: var(--s4); font-size: var(--t-meta); white-space: nowrap; }
 
-.hfilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-top: var(--s3); }
+.hfilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
 
 /* ---- results ---- */
 .history-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s3) var(--s5) var(--s7); scrollbar-gutter: stable; }

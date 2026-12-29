@@ -27,6 +27,10 @@ if (import.meta.env.PROD) {
   });
 }
 
+// the cards arrive once, when the app opens; every later page change is instant (canvas.css)
+html.dataset.launch = "";
+setTimeout(() => { delete html.dataset.launch; }, 3000);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
