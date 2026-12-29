@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><b>The bottleneck isn't the human, it's the IDE.</b><br>A desktop IDE for running many coding agents without getting lost in chat windows.</p>
+<p align="center"><b>.tandem, optimised for your focus.</b><br>The bottleneck isn't the human, it's the IDE.<br>A desktop IDE for running many coding agents without getting lost in chat windows.</p>
 
 ---
 
