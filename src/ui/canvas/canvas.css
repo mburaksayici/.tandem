@@ -38,7 +38,11 @@
 /* ---- header: folders left; find, recent, group, new right; the mic sits bottom centre ---- */
 .canvas-head { position: absolute; top: 0; left: 0; right: 0; z-index: 10; height: var(--canvas-head); }
 .canvas-head { container-type: inline-size; }
-@container (max-width: 1040px) { .canvas-head .head-fold, .canvas-head .bar-names { display: none; } } /* narrow: icons; the tooltip and the label keep the name */
+/* narrower: the folder names go, then the shortcut and the counts, then (with a group list) the title and the folder count; the buttons keep their words until nothing else is left */
+@container (max-width: 1360px) { .canvas-head .bar-names { display: none; } }
+@container (max-width: 1240px) { .canvas-head :is(.btn-primary, .btn-ghost) kbd, .canvas-head .show-hidden { display: none; } }
+@container (max-width: 1140px) { .canvas-head:has(.groups-btn) > h1 { position: absolute; clip-path: inset(50%); } .canvas-head:has(.groups-btn) > h1 + button { font-size: 0; gap: 0; } }
+@container (max-width: 1000px) { .canvas-head .head-fold { display: none; } } /* icons; the tooltip and the label keep the name */
 .bar-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-faint); font-weight: 400; }
 .canvas-voice { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--s2); pointer-events: none; }
 .canvas-voice > * { pointer-events: auto; }

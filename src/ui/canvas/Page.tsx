@@ -3,7 +3,7 @@ import type { GroupProposal } from "@shared/api";
 import type { AgentKind, Conversation, Feature, PermissionMode } from "@shared/types";
 import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesInitialized, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { ArrowDownWideNarrow, ChevronDown, Clock, Download, Eye, FolderGit2, Group, Layers, LayoutGrid, Plus, Search, Sparkles, SquarePlus, Undo2 } from "lucide-react";
+import { ChevronDown, Clock, Download, Eye, FolderGit2, Group, Layers, LayoutGrid, Plus, Search, Sparkles, SquarePlus, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatView } from "../chat/ChatView";
 import type { Image } from "../chat/useChat";
@@ -564,13 +564,16 @@ function Canvas() {
             ))}
           </Menu>
         )}
-        <Menu label="Arrange" title="Order the cards, or sort them into groups" pressed={recent || lassoing || !!suggest} disabled={!visible.length}
-          button={<><ArrowDownWideNarrow size={16} aria-hidden /> <span className="head-fold">{recent ? "Newest first" : lassoing ? "Draw a loop…" : "Arrange"}</span> <ChevronDown size={14} aria-hidden /></>}>
-          <button role="menuitemcheckbox" aria-checked={recent} title="Choose it again to put the cards back" onClick={toggleRecent}><Clock size={16} aria-hidden /> Newest first</button>
-          <button role="menuitemcheckbox" aria-checked={lassoing} disabled={recent || !!sub} title="Draw a loop round conversations to group them" onClick={() => { setLassoing(!lassoing); setPicked(null); }}><Group size={16} aria-hidden /> Group by drawing a loop</button>
-          <button role="menuitemcheckbox" aria-checked={!!suggest} disabled={recent || !!sub} title="An agent sorts the conversations into groups; nothing moves until you approve"
-            onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, count: 5, keep: [], busy: false, proposals: null })}><Sparkles size={16} aria-hidden /> Suggest groups</button>
-        </Menu>
+        <button className="head-btn" aria-label="Newest first" aria-pressed={recent} disabled={!visible.length} title="Lay the cards out newest first; press again to put them back" onClick={toggleRecent}>
+          <Clock size={16} aria-hidden /> <span className="head-fold">Newest first</span>
+        </button>
+        <button className="head-btn" aria-label="Group" aria-pressed={lassoing} disabled={recent || !!sub || !visible.length} title="Draw a loop round conversations to group them" onClick={() => { setLassoing(!lassoing); setPicked(null); }}>
+          <Group size={16} aria-hidden /> <span className="head-fold">Group</span>
+        </button>
+        <button className="head-btn" aria-label="Suggest groups" aria-pressed={!!suggest} disabled={recent || !!sub || !visible.length} title="An agent sorts the conversations into groups; nothing moves until you approve"
+          onClick={() => setSuggest(suggest ? null : { agent: getSettings().defaultAgent, count: 5, keep: [], busy: false, proposals: null })}>
+          <Sparkles size={16} aria-hidden /> <span className="head-fold">Suggest groups</span>
+        </button>
         <button className="head-btn" disabled={recent || !visible.length}
           title={untidy ? "Undo tidy" : "Line up groups and conversations, newest first"}
           onClick={() => (untidy ? place(convs.map((c) => ({ ...c, ...untidy.get(c.id) }))) : tidyNow())}>
