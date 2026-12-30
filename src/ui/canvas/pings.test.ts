@@ -1,6 +1,6 @@
 import type { Conversation, Feature } from "@shared/types";
 import { expect, test } from "bun:test";
-import { channelsOf, dayLabel, GENERAL, nextPing, pingsOf } from "./pings";
+import { channelName, channelsOf, dayLabel, GENERAL, nextPing, pingsOf } from "./pings";
 
 const conv = (id: string, o: Partial<Conversation> = {}) => ({ id, panelId: "p", featureId: null, state: "idle", createdAt: 0, updatedAt: 0, ...o }) as Conversation;
 const group = (id: string, name: string, panelId = "p"): Feature => ({ id, name, panelId, createdAt: 0 });
@@ -8,7 +8,11 @@ const group = (id: string, name: string, panelId = "p"): Feature => ({ id, name,
 test("a panel's channels: general first, groups by name, messages oldest first, other panels left out", () => {
   const convs = [conv("late", { createdAt: 9 }), conv("early", { createdAt: 1 }), conv("w", { featureId: "web" }), conv("a", { featureId: "api" }), conv("x", { panelId: "q" })];
   const got = channelsOf("p", convs, [group("web", "Web"), group("api", "API"), group("none", "Empty"), group("far", "Far", "q")]);
-  expect(got.map((c) => [c.name, c.convs.map((m) => m.id)])).toEqual([["general", ["early", "late"]], ["API", ["a"]], ["Web", ["w"]]]);
+  expect(got.map((c) => [c.name, c.convs.map((m) => m.id)])).toEqual([["general", ["early", "late"]], ["api", ["a"]], ["web", ["w"]]]);
+});
+
+test("a channel's name: lowercase, a dash for spaces and signs, any alphabet", () => {
+  expect(["Payment Flow", "  Auth & login (v2) ", "already-fine_1", "Ödeme Akışı", "!!"].map(channelName)).toEqual(["payment-flow", "auth-login-v2", "already-fine_1", "ödeme-akışı", "group"]);
 });
 
 test("a conversation whose group has not loaded shows in general", () => {

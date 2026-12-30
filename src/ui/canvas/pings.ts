@@ -5,6 +5,9 @@ export const GENERAL = "";
 export type Alerts = Record<string, SessionState>;
 export interface Channel { id: string; name: string; convs: Conversation[] }
 
+/** A group's name as a channel: lowercase, "-" for spaces and signs. Letters of any alphabet stay. Display only: the group keeps its name. */
+export const channelName = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_]+/gu, "-").replace(/^-|-$/g, "") || "group";
+
 /** One panel's channels: general, then its groups by name; in each, conversations by the day they began, oldest first. */
 export function channelsOf(panelId: string, convs: Conversation[], features: Feature[]): Channel[] {
   const mine = convs.filter((c) => c.panelId === panelId).sort((a, b) => a.createdAt - b.createdAt);
@@ -12,7 +15,7 @@ export function channelsOf(panelId: string, convs: Conversation[], features: Fea
   const known = new Set(groups.map((f) => f.id));
   return [
     { id: GENERAL, name: "general", convs: mine.filter((c) => !c.featureId || !known.has(c.featureId)) }, // a group not loaded yet hides nothing
-    ...groups.map((f) => ({ id: f.id, name: f.name, convs: mine.filter((c) => c.featureId === f.id) })).filter((c) => c.convs.length),
+    ...groups.map((f) => ({ id: f.id, name: channelName(f.name), convs: mine.filter((c) => c.featureId === f.id) })).filter((c) => c.convs.length),
   ];
 }
 

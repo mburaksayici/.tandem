@@ -65,57 +65,63 @@ export function PhoneItem({ conv, onError }: { conv: Conversation; onError: (mes
   </button>;
 }
 
-/** Folders and branch of one conversation, under the composer. */
-export function ConvControls({ conv, folders, onError }: { conv: Conversation; folders: Folder[]; onError: (message: string) => void }) {
+/** The folders an agent works in, as a chip with a list. The first is the main one (cwd); newly ticked ones go last, and the last one cannot be unticked. */
+export function FolderChip({ folders, picked, onPick, onAdd }: { folders: Folder[]; picked: string[]; onPick: (ids: string[]) => void; onAdd?: () => void }) {
   const [open, setOpen] = useState(false);
-  const [branch, setBranch] = useState<string | null>(null);
-  const primary = conv.folderIds[0];
-  useEffect(() => {
-    setBranch(null);
-    if (primary) void api("GET /api/folders/:id/branch", { params: { id: primary } }).then((r) => setBranch(r.branch), () => undefined);
-  }, [primary, conv.state]); // a turn may switch branches
   const box = useRef<HTMLDivElement>(null);
-  const patch = usePatch(conv, onError);
-  const addFolder = useAddFolder(conv, onError);
-
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => box.current?.contains(e.target as Node) || setOpen(false);
     window.addEventListener("mousedown", onDown);
     return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
-
-  // the first folder is the primary (cwd); newly ticked ones go last, and the last one cannot be unticked
   const toggle = (id: string) => {
-    const on = conv.folderIds.includes(id);
-    if (on && conv.folderIds.length === 1) return;
-    void patch({ folderIds: on ? conv.folderIds.filter((x) => x !== id) : [...conv.folderIds, id] });
+    const on = picked.includes(id);
+    if (on && picked.length === 1) return;
+    onPick(on ? picked.filter((x) => x !== id) : [...picked, id]);
   };
+  return (
+    <div className="conv-folders" ref={box}>
+      <button type="button" className="conv-chip" aria-expanded={open} title="Folders in this conversation" onClick={() => setOpen((o) => !o)}>
+        <FolderIcon size={16} aria-hidden /><span className="conv-chip-label">{folders.find((f) => f.id === picked[0])?.name ?? "No folder"}</span>
+        {picked.length > 1 && <span className="conv-chip-more">+{picked.length - 1}</span>}
+        <ChevronDown size={14} aria-hidden />
+      </button>
+      {open && (
+        <div className="pop conv-folders-pop" role="dialog" aria-label="Folders in this conversation">
+          {folders.map((f) => (
+            <button key={f.id} type="button" className="conv-folder" aria-pressed={picked.includes(f.id)} title={f.path} onClick={() => toggle(f.id)}>
+              <span className="pick-mark">{picked.includes(f.id) && <Check size={14} aria-hidden />}</span>
+              {f.isGit ? <FolderGit2 size={16} aria-hidden /> : <FolderIcon size={16} aria-hidden />}
+              <span>{f.name}</span>
+              {picked[0] === f.id && <span className="pick-primary">Main</span>}
+            </button>
+          ))}
+          {onAdd && (
+            <button type="button" className="conv-folder conv-folder-add" onClick={() => { setOpen(false); onAdd(); }}>
+              <span className="pick-mark" /><FolderPlus size={16} aria-hidden /><span>Add another folder…</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Folders and branch of one conversation, under the composer. */
+export function ConvControls({ conv, folders, onError }: { conv: Conversation; folders: Folder[]; onError: (message: string) => void }) {
+  const [branch, setBranch] = useState<string | null>(null);
+  const primary = conv.folderIds[0];
+  useEffect(() => {
+    setBranch(null);
+    if (primary) void api("GET /api/folders/:id/branch", { params: { id: primary } }).then((r) => setBranch(r.branch), () => undefined);
+  }, [primary, conv.state]); // a turn may switch branches
+  const patch = usePatch(conv, onError);
+  const addFolder = useAddFolder(conv, onError);
 
   return (
     <div className="conv-controls">
-      <div className="conv-folders" ref={box}>
-        <button type="button" className="conv-chip" aria-expanded={open} title="Folders in this conversation" onClick={() => setOpen((o) => !o)}>
-          <FolderIcon size={16} aria-hidden /><span className="conv-chip-label">{folders.find((f) => f.id === primary)?.name ?? "No folder"}</span>
-          {conv.folderIds.length > 1 && <span className="conv-chip-more">+{conv.folderIds.length - 1}</span>}
-          <ChevronDown size={14} aria-hidden />
-        </button>
-        {open && (
-          <div className="pop conv-folders-pop" role="dialog" aria-label="Folders in this conversation">
-            {folders.map((f) => (
-              <button key={f.id} type="button" className="conv-folder" aria-pressed={conv.folderIds.includes(f.id)} title={f.path} onClick={() => toggle(f.id)}>
-                <span className="pick-mark">{conv.folderIds.includes(f.id) && <Check size={14} aria-hidden />}</span>
-                {f.isGit ? <FolderGit2 size={16} aria-hidden /> : <FolderIcon size={16} aria-hidden />}
-                <span>{f.name}</span>
-                {conv.folderIds[0] === f.id && <span className="pick-primary">Main</span>}
-              </button>
-            ))}
-            <button type="button" className="conv-folder conv-folder-add" onClick={() => { setOpen(false); void addFolder(); }}>
-              <span className="pick-mark" /><FolderPlus size={16} aria-hidden /><span>Add another folder…</span>
-            </button>
-          </div>
-        )}
-      </div>
+      <FolderChip folders={folders} picked={conv.folderIds} onPick={(folderIds) => void patch({ folderIds })} onAdd={() => void addFolder()} />
       {branch && <span className="conv-chip conv-branch" title="Branch of the main folder"><GitBranch size={16} aria-hidden /><span className="conv-chip-label">{branch}</span></span>}
     </div>
   );

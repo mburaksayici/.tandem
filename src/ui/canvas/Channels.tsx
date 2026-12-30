@@ -10,7 +10,7 @@ import { PermissionCard } from "../chat/PermissionCard";
 import { answerPermission } from "../chat/useChat";
 import { FocusContext, useSeen } from "../focus/Page";
 import { api } from "../lib/api";
-import { getDraft, NEW } from "../lib/drafts";
+import { channelDraft, getDraft, NEW, setDraft } from "../lib/drafts";
 import { FolderDrawer } from "../panels/Folders";
 import { usePanelsContext } from "../panels/usePanels";
 import { EmptyState } from "../shell/EmptyState";
@@ -18,8 +18,8 @@ import { WaitingContext } from "../shell/useNeedsYou";
 import { ImportSessions } from "./ImportSessions";
 import "./canvas.css"; // the .expanded overlay
 import "./channels.css";
-import { channelsOf, dayLabel, GENERAL, isPing, nextPing, pingsOf, waits } from "./pings";
-import { Choice, NewConversation, startIn, type Started } from "./NewConversation";
+import { channelName, channelsOf, dayLabel, GENERAL, isPing, nextPing, pingsOf, waits } from "./pings";
+import { NewConversation, startIn, type Started } from "./NewConversation";
 import { StateBadge } from "./StateBadge";
 import { since } from "./time";
 
@@ -38,19 +38,21 @@ export function Channels() {
   useEffect(() => { kept = { panelId: active?.id ?? "", catchUp, thread }; }, [active?.id, catchUp, thread]);
   const [picked, setPicked] = useState(() => localStorage.getItem(CHANNEL_KEY + active?.id) ?? GENERAL);
   const [wide, setWide] = useState(false); // the thread over the whole page
-  const [composing, setComposing] = useState<string | null>(() => (getDraft(NEW) ? picked : null)); // the channel a new conversation goes to; a half-written one reopens
+  const [write, setWrite] = useState(0); // counts up to put the cursor in the message box
+  const [brought, setBrought] = useState(0); // counts up when another page hands over text: the box reads its draft again
   const [naming, setNaming] = useState(false); // the "add a channel" field
-  const [added, setAdded] = useState<string | null>(null); // a channel named but still empty: its group is made with the first conversation
+  const [added, setAdded] = useState<string | null>(null); // a channel named but still empty: its group is made with the first message
   const [drawer, setDrawer] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
   const channels = active ? channelsOf(active.id, convs, data.features) : [];
+  if (added !== null) channels.push({ id: NEW, name: added, convs: [] });
   const channel = channels.find((c) => c.id === picked) ?? channels[0]; // its last conversation closed: back to general
   const conv = convs.find((c) => c.id === thread);
   const pings = pingsOf(convs, alerts);
-  const channelName = (c: Conversation) => data.features.find((f) => f.id === c.featureId)?.name ?? "general";
+  const channelOf = (c: Conversation) => { const group = data.features.find((f) => f.id === c.featureId); return group ? channelName(group.name) : "general"; };
   const panelName = (id: string) => panels.find((p) => p.id === id)?.name ?? "";
   useSeen(conv?.id);
 
@@ -60,11 +62,12 @@ export function Channels() {
     setCatchUp(false);
     setThread(null);
     setWide(false);
+    setWrite((n) => n + 1);
   };
   /** Opens a conversation's thread, in whichever panel and channel it is. The hash is how the rest of the app does it too (the bell, History, the sidebar). */
   const go = (c: Conversation) => { kept = { panelId: c.panelId, catchUp, thread }; select(c.panelId); location.hash = `#/canvas/${c.id}`; };
 
-  // `#/canvas/<convId>` opens that thread, `#/canvas/new` a new conversation
+  // `#/canvas/<convId>` opens that thread, `#/canvas/new` the message box, with the text another page wrote for it
   const [target, setTarget] = useState(() => location.hash.split("/")[2]);
   useEffect(() => {
     const onHash = () => setTarget(location.hash.split("/")[2]);
@@ -73,25 +76,32 @@ export function Channels() {
   }, []);
   useEffect(() => {
     const hit = convs.find((c) => c.id === target);
-    if (target !== NEW && !hit) return; // not loaded yet
+    if (target === NEW ? !active : !hit) return; // not loaded yet
     history.replaceState(null, "", "#/canvas");
     setTarget(undefined);
-    if (!hit) { setComposing(channel?.id ?? GENERAL); return; }
+    if (!hit) {
+      const text = getDraft(NEW), box = channelDraft(active!.id, channel!.id);
+      if (text) { setDraft(box, [getDraft(box), text].filter(Boolean).join("\n")); setDraft(NEW, ""); setBrought((n) => n + 1); }
+      compose();
+      return;
+    }
     if (hit.panelId === active?.id) { setPicked(hit.featureId ?? GENERAL); localStorage.setItem(CHANNEL_KEY + active.id, hit.featureId ?? GENERAL); }
     setThread(hit.id);
-  }, [target, convs]);
+  }, [target, convs, active?.id]);
+
+  useEffect(() => { if (write) root.current?.querySelector<HTMLElement>(".channel-box textarea")?.focus(); }, [write]);
 
   useEffect(() => { root.current?.querySelector(".msg[aria-current]")?.scrollIntoView({ block: "nearest" }); }, [conv?.id, picked, catchUp]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || composing !== null || importing) return;
+      if (e.defaultPrevented || importing) return;
       if (e.altKey && e.shiftKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
         const next = nextPing(pings, thread, e.key === "ArrowDown" ? 1 : -1);
         if (next) { e.preventDefault(); go(next); }
       } else if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "n") {
         e.preventDefault();
-        setComposing(channel?.id ?? GENERAL);
+        compose();
       } else if (e.key === "Escape" && conv && !drawer) {
         e.preventDefault();
         const pane = root.current?.querySelector<HTMLElement>(".thread"), at = e.target as HTMLElement;
@@ -104,17 +114,15 @@ export function Channels() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const compose = (id: string) => { setThread(null); setComposing(id); };
+  /** The message box of the channel you are in, ready to type. */
+  const compose = () => { setCatchUp(false); setThread(null); setWide(false); setWrite((n) => n + 1); };
   const create = async (...started: Started) => {
-    let featureId = composing!;
-    if (added !== null && featureId === NEW) featureId = (await api("POST /api/features", { body: { panelId: active!.id, name: added } })).id;
-    const made = await startIn(active!.id, featureId, ...started);
-    setComposing(null);
-    setAdded(null);
-    pick(featureId);
-    setThread(made.id);
+    let featureId = channel!.id;
+    if (featureId === NEW) featureId = (await api("POST /api/features", { body: { panelId: active!.id, name: added! } })).id;
+    await startIn(active!.id, featureId, ...started);
+    if (channel!.id === NEW) { setAdded(null); pick(featureId); }
+    root.current?.querySelector(".messages-scroll")?.scrollTo({ top: 0 }); // the list is upside down: 0 is the newest
   };
-  const cancel = () => { setComposing(null); setAdded(null); };
 
   const message = (c: Conversation, where?: string) => {
     const step = c.steps.at(-1), asks = waits(c), agent = agentOf(c.agent).label;
@@ -152,7 +160,7 @@ export function Channels() {
         <nav className="channel-list" aria-label="Channels">
           <header>
             <h2>{active?.name}</h2>
-            <button className="icon-btn" disabled={!active} aria-label="New conversation" title={`New conversation  ${keys("⌘N")}`} aria-keyshortcuts="Meta+N" onClick={() => compose(channel?.id ?? GENERAL)}><SquarePen size={16} aria-hidden /></button>
+            <button className="icon-btn" disabled={!active} aria-label="New conversation" title={`New conversation  ${keys("⌘N")}`} aria-keyshortcuts="Meta+N" onClick={compose}><SquarePen size={16} aria-hidden /></button>
           </header>
           <button className="side-item" aria-current={catchUp ? "page" : undefined} data-unread={pings.length > 0 || undefined} onClick={() => { setCatchUp(true); setThread(null); setWide(false); }}>
             <Inbox size={16} aria-hidden /><span className="side-label">Catch up</span>{pings.length > 0 && <span className="side-badge" data-quiet={!pings.some(waits) || undefined}>{pings.length}</span>}
@@ -173,14 +181,14 @@ export function Channels() {
             <input autoFocus className="channel-name" aria-label="Channel name" placeholder="Channel name" maxLength={80} onBlur={() => setNaming(false)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") { e.stopPropagation(); setNaming(false); }
-                const name = e.currentTarget.value.trim();
-                if (e.key !== "Enter" || e.nativeEvent.isComposing || !name) return;
+                if (e.key !== "Enter" || e.nativeEvent.isComposing || !e.currentTarget.value.trim()) return;
+                const name = channelName(e.currentTarget.value);
                 e.preventDefault();
                 setNaming(false);
-                const same = channels.find((c) => c.name.toLowerCase() === name.toLowerCase());
+                const same = channels.find((c) => c.name === name);
                 if (same) return pick(same.id);
                 setAdded(name);
-                compose(NEW);
+                pick(NEW);
               }} />
           )}
           <div className="channel-group"><span>Panel</span></div>
@@ -203,7 +211,7 @@ export function Channels() {
                 {sections.filter((s) => s.convs.length).map((s) => (
                   <div key={s.name}><h2 className="day">{s.name}</h2>{s.convs.map((c) => (
                     <div key={c.id}>
-                      {message(c, `${panels.length > 1 ? `${panelName(c.panelId)} › ` : ""}#${channelName(c)}`)}
+                      {message(c, `${panels.length > 1 ? `${panelName(c.panelId)} › ` : ""}#${channelOf(c)}`)}
                       {/* answered right here, unless its thread beside the list already asks */}
                       {c.id !== conv?.id && waiting.find((w) => w.conv.id === c.id)?.requests.map((r) => (
                         <div key={r.id} className="msg-ask"><PermissionCard request={r} agent={c.agent} folders={data.folders[c.panelId] ?? []}
@@ -222,12 +230,13 @@ export function Channels() {
                 return <div key={c.id}>{first && <h2 className="day">{label}</h2>}{message(c)}</div>;
               })}
             </div></div>
-          ) : (
-            <EmptyState icon={Hash} title={folders.length ? "No messages yet" : `Connect folders to ${active?.name ?? "this panel"}`}
-              text={folders.length ? "Write a message to start a conversation. The agent answers in its thread." : "Conversations work in the folders you connect to a panel."}
-              action={folders.length ? "New conversation" : "Connect folders"} onAction={() => (folders.length ? compose(channel?.id ?? GENERAL) : setDrawer(true))} />
+          ) : folders.length ? <p className="messages-none">No messages yet. Write the first one below: the agent answers in its thread.</p> : (
+            <EmptyState icon={Hash} title={`Connect folders to ${active?.name ?? "this panel"}`} text="Conversations work in the folders you connect to a panel."
+              action="Connect folders" onAction={() => setDrawer(true)} />
           )}
-          {!catchUp && channel && channel.convs.length > 0 && <button className="messages-new" onClick={() => compose(channel.id)}><Plus size={16} aria-hidden /> New conversation in #{channel.name}</button>}
+          {!catchUp && channel && folders.length > 0 && (
+            <NewConversation key={`${channel.id} ${brought}`} folders={folders} onCreate={create} channel={{ name: channel.name, draft: channelDraft(active!.id, channel.id) }} />
+          )}
         </section>
 
         {conv && (
@@ -235,7 +244,7 @@ export function Channels() {
             <header className="messages-head">
               <StateBadge state={conv.state} />
               <ConvTitle conv={conv} as="h2" />
-              <span className="messages-hint">{panels.length > 1 && `${panelName(conv.panelId)} › `}#{channelName(conv)}</span>
+              <span className="messages-hint">{panels.length > 1 && `${panelName(conv.panelId)} › `}#{channelOf(conv)}</span>
               <span className="page-head-fill" />
               <button className="icon-btn" aria-label="Close conversation" title={`Close "${conv.title}": moves it to History`}
                 onClick={() => api("POST /api/conversations/:id/close", { params: { id: conv.id } }).then(() => setThread(null), (err: Error) => setError(err.message))}><Archive size={16} aria-hidden /></button>
@@ -251,15 +260,6 @@ export function Channels() {
 
       {drawer && <FolderDrawer onClose={() => setDrawer(false)} />}
       {importing && active && <ImportSessions panelId={active.id} folders={folders} onClose={() => setImporting(false)} />}
-      {composing !== null && (
-        <div className="expanded" data-fill>
-          <div className="expanded-box">
-            <NewConversation folders={folders} onCreate={create} onCancel={cancel} onConnectFolders={() => { cancel(); setDrawer(true); }}>
-              <Choice legend="Channel" items={[...channels, ...(added === null ? [] : [{ id: NEW, name: added }])]} chosen={composing} onChoose={setComposing} />
-            </NewConversation>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
