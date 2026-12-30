@@ -522,6 +522,17 @@ currently what we have, commit push to main, and then start applying those princ
 RAN THE SWARM OF  AGENTS AS WE HAVE 100 JOHNNY IVE
 ```
 
+### 61
+```
+few fixes.  in channel mode, each channel text sugroup is slack format. i belivev its  space is - , and all lowercase. 
+
+and clicking new convo shouldnt open up new conversation window. we are on the panel and group already right? people should just type like slack. 
+
+another thing, in canvas mode one of the design makes compact for arrange grup by and suggest. convert them to button again. its confusing now. 
+
+fix and deploy and release
+```
+
 ---
 
 ## B. Product mottos (extended)
