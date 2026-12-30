@@ -122,6 +122,24 @@ const scenes: Record<string, (p: Page) => Promise<void>> = {
     await click(p, cards.first(), 2400);
     await key(p, "Escape", 600);
   },
+  // the seeded UI has no groups: run this one on the ad sandbox (AIDEMarketing/video/focus-ads/setup.sh), whose cast has them
+  channels: async (p) => {
+    await caption(p, "Channels: one switch turns the canvas into channels");
+    await go(p, "canvas"); await wait(p, 1200);
+    await click(p, p.locator(".channels-switch"), 1300);
+    await caption(p, "Groups are channels, conversations are messages");
+    const channel = (name: string) => p.locator(".channel-list .side-item", { hasText: name });
+    await click(p, channel("refunds"), 1100);
+    await click(p, channel("checkout"), 1100);
+    await caption(p, "Type in the channel: the agent answers in a thread");
+    await click(p, p.locator(".channel-box textarea"), 300);
+    await p.keyboard.type("Add Google Pay next to Apple Pay.", { delay: 40 });
+    await key(p, "Enter", 1600);
+    await click(p, p.locator(".msg", { hasText: "Add Google Pay" }), 3200);
+    await caption(p, "Catch up: every agent that needs you, from every panel");
+    await click(p, channel("Catch up"), 1300);
+    await click(p, p.getByRole("button", { name: "Allow", exact: true }), 2200);
+  },
   apps: async (p) => {
     await caption(p, "Apps: the internal tools your agents built");
     await go(p, "apps"); await wait(p, 800);
@@ -163,7 +181,7 @@ const OVERLAY = () => addEventListener("DOMContentLoaded", () => {
   }, true);
 });
 
-const browser = await chromium.launch(executablePath && existsSync(executablePath) ? { executablePath } : {});
+const browser = await chromium.launch(executablePath && existsSync(executablePath) ? { executablePath } : { channel: "chrome" }); // no Playwright browser downloaded: the installed Chrome
 for (const [name, play] of Object.entries(scenes).filter(([n]) => !only.length || only.includes(n))) {
   const frameDir = join(tmpdir(), `tandem-gif-${name}`);
   rmSync(frameDir, { recursive: true, force: true });

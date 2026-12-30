@@ -64,6 +64,13 @@ I had the same complaints, so I built **.tandem**:
 </td>
 </tr>
 <tr>
+<td colspan="2" valign="top">
+<h3>Channels: your agents, like Slack</h3>
+<p>One switch turns the canvas into channels. Each panel is a workspace, each group a channel, each conversation a message. Type in the channel and the agent answers in a thread. Catch up lists every agent that needs you or just finished, from every panel.</p>
+<img src="assets/gifs/channels.gif" alt="Channels: your agents, like Slack">
+</td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 <h3>Repos: CI/CD and PRs are part of the work</h3>
 <p>GitHub, GitLab, Bitbucket, Azure DevOps, Gitea/Forgejo and AWS CodeCommit. An inbox of what needs a decision, and a lane per environment with the deployed commit, its branch or tag, and the conversation that made it. Hand review-bot comments (CodeRabbit and others) to any agent, then push and reply on each thread in one click.</p>
